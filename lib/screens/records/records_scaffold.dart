@@ -5,7 +5,6 @@ import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/add_bar.dart';
-import '../../widgets/app_form_sheet.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
 import '../reminders/widgets/reminder_tile.dart';
@@ -15,7 +14,7 @@ class RecordsScaffold extends ConsumerWidget {
   const RecordsScaffold({
     required this.title,
     required this.petId,
-    required this.form,
+    required this.onAdd,
     required this.body,
     super.key,
   });
@@ -23,8 +22,8 @@ class RecordsScaffold extends ConsumerWidget {
   final String title;
   final String petId;
 
-  /// Opened by the "Ajouter" button.
-  final Widget form;
+  /// Null while adding is not possible.
+  final VoidCallback? onAdd;
   final Widget body;
 
   @override
@@ -47,7 +46,7 @@ class RecordsScaffold extends ConsumerWidget {
         ],
       ),
       body: body,
-      bottomNavigationBar: AddBar(onPressed: () => showFormSheet(context, form)),
+      bottomNavigationBar: AddBar(onPressed: onAdd),
     );
   }
 }

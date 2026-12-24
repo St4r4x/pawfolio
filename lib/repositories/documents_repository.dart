@@ -1,0 +1,72 @@
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
+
+import '../documents.dart';
+import '../models/pet_document.dart';
+
+const petDocumentsBucket = 'pet-documents';
+
+/// Long enough to open a file on a slow connection.
+const _linkLifetime = Duration(minutes: 5);
+
+class DocumentsRepository {
+  DocumentsRepository(this._client);
+
+  final SupabaseClient _client;
+
+  StorageFileApi get _files => _client.storage.from(petDocumentsBucket);
+
+  Future<List<PetDocument>> fetchForPet(String petId) async {
+    final rows = await _client
+        .from('documents')
+        .select()
+        .eq('pet_id', petId)
+        .order('created_at', ascending: false);
+    return rows.map(PetDocument.fromJson).toList();
+  }
+
+  /// Sends [file], for a pet as a whole or for one of its records.
+  Future<void> add(PickedDocument file, {required String petId, DocumentRecord? record}) async {
+    final ownerId = _client.auth.currentUser!.id;
+    final path = '$ownerId/$petId/${const Uuid().v4()}.${file.type.extension}';
+    await _files.uploadBinary(
+      path,
+      file.bytes,
+      fileOptions: FileOptions(contentType: file.type.mimeType),
+    );
+    try {
+      await _client.from('documents').insert({
+        'pet_id': petId,
+        'source': record?.source.json,
+        'record_id': record?.id,
+        'name': file.name,
+        'path': path,
+        'mime_type': file.type.mimeType,
+      });
+    } catch (_) {
+      // Nothing would ever show the file.
+      await _deleteFile(path);
+      rethrow;
+    }
+  }
+
+  Future<void> delete(PetDocument document) async {
+    await _client.from('documents').delete().eq('id', document.id);
+    await _deleteFile(document.path);
+  }
+
+  /// A link to the file, which stops working after a few minutes.
+  Future<Uri> link(PetDocument document) async =>
+      Uri.parse(await _files.createSignedUrl(document.path, _linkLifetime.inSeconds));
+
+  /// Failing to clean up is not worth reporting: the document is gone from the
+  /// app, and its file is private.
+  Future<void> _deleteFile(String path) async {
+    try {
+      await _files.remove([path]);
+    } catch (error) {
+      debugPrint('Could not delete a document file: $error');
+    }
+  }
+}

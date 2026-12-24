@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../formatting.dart';
+import '../../models/pet_document.dart';
+import '../../providers/documents_provider.dart';
 import '../../providers/vaccinations_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
@@ -18,10 +20,12 @@ class VaccinationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A detail that can wait: the list doesn't.
+    final documents = ref.watch(documentsProvider(petId)).value ?? const <PetDocument>[];
     return RecordsScaffold(
       title: 'Vaccins',
       petId: petId,
-      form: VaccinationForm(petId: petId),
+      onAdd: () => showFormSheet(context, VaccinationForm(petId: petId)),
       body: AsyncBody(
         value: ref.watch(vaccinationsProvider(petId)),
         onRetry: () => ref.invalidate(vaccinationsProvider(petId)),
@@ -41,6 +45,7 @@ class VaccinationsScreen extends ConsumerWidget {
                   'Fait le ${shortDate(vaccination.dateAdministered)}',
                   if (vaccination.nextDueDate case final due?) 'rappel le ${shortDate(due)}',
                   ?vaccination.notes,
+                  ?documentCountLabel(documents, (source: ReminderSource.vaccination, id: vaccination.id)),
                 ],
                 onEdit: () =>
                     showFormSheet(context, VaccinationForm(petId: petId, existing: vaccination)),

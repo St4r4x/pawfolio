@@ -34,6 +34,7 @@ class Vaccination {
   // Optional values are always sent, even null: toInsertJson is reused for
   // update(), and an omitted key would keep what the user just removed.
   Map<String, dynamic> toInsertJson() => {
+        'id': id,
         'pet_id': petId,
         'name': name,
         'date_administered': dateOnly(dateAdministered),

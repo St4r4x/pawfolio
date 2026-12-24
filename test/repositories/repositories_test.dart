@@ -3,13 +3,15 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
+import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/repositories/documents_repository.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/repositories/reminders_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
 
 void main() {
   test('fetchUpcoming tells what each reminder comes from', () async {
@@ -36,15 +38,19 @@ void main() {
     ]);
   });
 
-  test('deleting a pet also deletes its photo, and survives a storage failure', () async {
+  test('deleting a pet also deletes its files, and survives a storage failure', () async {
     final requests = <String>[];
     final client = SupabaseClient(
       'http://localhost',
       'key',
       httpClient: MockClient((request) async {
         requests.add('${request.method} ${request.url.path}?${request.url.query} ${request.body}');
-        final isStorage = request.url.path.startsWith('/storage');
-        return Response(isStorage ? '{"message":"down"}' : '', isStorage ? 500 : 204, request: request);
+        if (request.url.path.startsWith('/storage')) {
+          return Response('{"message":"down"}', 500, request: request);
+        }
+        return request.method == 'GET'
+            ? Response('[{"path":"u1/p1/a.pdf"},{"path":"u1/p1/b.jpg"}]', 200, request: request)
+            : Response('', 204, request: request);
       }),
     );
     addTearDown(client.dispose);
@@ -59,9 +65,13 @@ void main() {
       ),
     );
 
-    expect(requests.first, startsWith('DELETE /rest/v1/pets?id=eq.p1'));
-    expect(requests[1], startsWith('DELETE /storage/v1/object/pet-photos'));
-    expect(requests[1], contains('u1/1.jpg'));
+    expect(requests, hasLength(4));
+    expect(requests[0], startsWith('GET /rest/v1/documents?select=path&pet_id=eq.p1'));
+    expect(requests[1], startsWith('DELETE /rest/v1/pets?id=eq.p1'));
+    expect(requests[2], startsWith('DELETE /storage/v1/object/pet-photos'));
+    expect(requests[2], contains('u1/1.jpg'));
+    expect(requests[3], startsWith('DELETE /storage/v1/object/pet-documents'));
+    expect(requests[3], allOf(contains('u1/p1/a.pdf'), contains('u1/p1/b.jpg')));
   });
 
   test('"Fait" and "Reporter" match what the database expects', () async {
@@ -82,7 +92,7 @@ void main() {
     await repository.renew(
       't1',
       Treatment(
-        id: '',
+        id: 't2',
         petId: 'p1',
         type: 'dewormer',
         name: 'Milbemax',
@@ -99,6 +109,7 @@ void main() {
       {
         'previous_id': 't1',
         'renewed': {
+          'id': 't2',
           'pet_id': 'p1',
           'type': 'dewormer',
           'name': 'Milbemax',
@@ -110,6 +121,105 @@ void main() {
         },
       },
       {'snoozed_until': '2026-12-25'},
+    ]);
+  });
+
+  group('documents', () {
+    // Signed in, without any server: an access token that is still valid.
+    final session = jsonEncode({
+      'access_token': [
+        for (final part in [
+          {'alg': 'HS256', 'typ': 'JWT'},
+          {'sub': 'u1', 'exp': 4102444800},
+        ])
+          base64Url.encode(utf8.encode(jsonEncode(part))).replaceAll('=', ''),
+        'signature',
+      ].join('.'),
+      'token_type': 'bearer',
+      'refresh_token': 'r',
+      'expires_in': 3600,
+      'user': {
+        'id': 'u1',
+        'aud': 'authenticated',
+        'app_metadata': <String, dynamic>{},
+        'user_metadata': <String, dynamic>{},
+        'created_at': '2026-01-01T00:00:00Z',
+      },
+    });
+    final file = PickedDocument.check('Ordonnance.pdf', utf8.encode('%PDF-1.7'));
+
+    Future<(DocumentsRepository, List<Request>)> repository({bool refuseRow = false}) async {
+      final requests = <Request>[];
+      final client = SupabaseClient(
+        'http://localhost',
+        'key',
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          final isRow = request.url.path == '/rest/v1/documents';
+          if (isRow && refuseRow) return Response('{"message":"no"}', 403, request: request);
+          return isRow
+              ? Response('', 201, request: request)
+              : Response('{"Key":"k","Id":"i"}', 200, request: request);
+        }),
+      );
+      addTearDown(client.dispose);
+      await client.auth.setInitialSession(session);
+      return (DocumentsRepository(client), requests);
+    }
+
+    test("go in the owner's own folder, then get a row", () async {
+      final (documents, requests) = await repository();
+
+      await documents.add(
+        file,
+        petId: 'p1',
+        record: (source: ReminderSource.vetVisit, id: 'r1'),
+      );
+
+      expect(
+        requests.first.url.path,
+        matches(r'^/storage/v1/object/pet-documents/u1/p1/[0-9a-f-]{36}\.pdf$'),
+      );
+      final row = jsonDecode(requests.last.body) as Map<String, dynamic>;
+      expect(row, {
+        'pet_id': 'p1',
+        'source': 'vet_visit',
+        'record_id': 'r1',
+        'name': 'Ordonnance.pdf',
+        'path': requests.first.url.path.split('/pet-documents/').last,
+        'mime_type': 'application/pdf',
+      });
+    });
+
+    test('do not leave a file behind when the row is refused', () async {
+      final (documents, requests) = await repository(refuseRow: true);
+
+      await expectLater(documents.add(file, petId: 'p1'), throwsA(isA<PostgrestException>()));
+
+      expect(requests.last.method, 'DELETE');
+      expect(requests.last.body, contains(requests.first.url.path.split('/pet-documents/').last));
+    });
+  });
+
+  test('the target weight is set, and removed, on its own', () async {
+    final bodies = <Object?>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        bodies.add(jsonDecode(request.body));
+        return Response('', 204, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = SupabasePetsRepository(client);
+
+    await repository.setTargetWeight('p1', (min: 30, max: 33.5));
+    await repository.setTargetWeight('p1', null);
+
+    expect(bodies, [
+      {'target_weight_min': 30, 'target_weight_max': 33.5},
+      {'target_weight_min': null, 'target_weight_max': null},
     ]);
   });
 }

@@ -2,69 +2,189 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/weight_entry.dart';
-import 'package:pawfolio/providers/weight_entries_provider.dart';
+import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
+import 'package:pawfolio/weights.dart';
 import 'package:pawfolio/widgets/empty_state.dart';
+import 'package:pawfolio/widgets/record_tile.dart';
+
+import '../due_item.dart';
+import '../fake_records.dart';
+
+class _FakePets implements PetsRepository {
+  _FakePets(this.target);
+
+  WeightRange? target;
+
+  @override
+  Future<List<Pet>> fetchAll() async => [
+    Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog', targetWeight: target),
+  ];
+
+  @override
+  Future<void> setTargetWeight(String petId, WeightRange? range) async => target = range;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
-  testWidgets('shows weight entries for the given pet', (tester) async {
-    final entries = [
-      WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024, 3, 1)),
-    ];
+  late _FakePets pets;
 
+  /// One weighing for each of [weights], from the most recent to the oldest.
+  Future<void> pumpScreen(
+    WidgetTester tester,
+    List<(double, DateTime)> weights, {
+    WeightRange? target,
+  }) async {
+    pets = _FakePets(target);
+    tester.view
+      ..physicalSize = const Size(400, 1200)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [weightEntriesProvider('p1').overrideWith((ref) async => entries)],
+        overrides: [
+          petsRepositoryProvider.overrideWithValue(pets),
+          ...FakeRecords(
+            weights: [
+              for (final (index, (weight, date)) in weights.indexed)
+                WeightEntry(id: 'w$index', petId: 'p1', weightKg: weight, recordedAt: date),
+            ],
+          ).overrides,
+        ],
         child: const MaterialApp(home: WeightScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();
+  }
 
-    expect(find.text('12,5 kg'), findsOneWidget);
+  LineChartData chart(WidgetTester tester) => tester.widget<LineChart>(find.byType(LineChart)).data;
+
+  testWidgets('shows the last weight and each weighing', (tester) async {
+    await pumpScreen(tester, [(13, DateTime(2024, 4)), (12.5, DateTime(2024, 3))]);
+
+    expect(find.text('13 kg'), findsNWidgets(2));
+    expect(find.widgetWithText(RecordTile, '12,5 kg'), findsOneWidget);
+    expect(find.text('Le 1er avr. 2024 · +0,5 kg en 31 jours'), findsOneWidget);
   });
 
-  testWidgets('hides the chart with a single entry', (tester) async {
-    final entries = [
-      WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024, 3, 1)),
-    ];
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [weightEntriesProvider('p1').overrideWith((ref) async => entries)],
-        child: const MaterialApp(home: WeightScreen(petId: 'p1')),
-      ),
-    );
-    await tester.pumpAndSettle();
-
+  testWidgets('draws no curve from a single weighing, or from a single day', (tester) async {
+    await pumpScreen(tester, [(12.5, DateTime(2024, 3))]);
     expect(find.byType(LineChart), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpScreen(tester, [(12.6, DateTime(2024, 3)), (12.5, DateTime(2024, 3))]);
+    expect(find.byType(LineChart), findsNothing);
+    expect(find.textContaining('à des dates différentes'), findsOneWidget);
   });
 
-  testWidgets('shows the chart with two or more entries', (tester) async {
-    final entries = [
-      WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024, 3, 1)),
-      WeightEntry(id: 'w2', petId: 'p1', weightKg: 13.0, recordedAt: DateTime(2024, 4, 1)),
-    ];
+  testWidgets('spaces the weighings out by date', (tester) async {
+    await pumpScreen(tester, [
+      (13, DateTime(2024, 5)),
+      (12.8, DateTime(2024, 4)),
+      (12.5, DateTime(2024, 3, 31)),
+    ]);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [weightEntriesProvider('p1').overrideWith((ref) async => entries)],
-        child: const MaterialApp(home: WeightScreen(petId: 'p1')),
-      ),
-    );
+    expect(chart(tester).lineBarsData.single.spots, const [
+      FlSpot(0, 12.5),
+      FlSpot(1, 12.8),
+      FlSpot(31, 13),
+    ]);
+  });
+
+  testWidgets('a period leaves the older weighings out of the curve only', (tester) async {
+    await pumpScreen(tester, [
+      (13, inDays(0)),
+      (12.8, inDays(-30)),
+      (12.5, inDays(-200)),
+      (12, inDays(-900)),
+    ]);
+    int points() => chart(tester).lineBarsData.single.spots.length;
+    expect(points(), 4);
+
+    await tester.tap(find.text('1 an'));
     await tester.pumpAndSettle();
+    expect(points(), 3);
 
-    expect(find.byType(LineChart), findsOneWidget);
+    await tester.tap(find.text('3 mois'));
+    await tester.pumpAndSettle();
+    expect(points(), 2);
+    expect(find.byType(RecordTile), findsNWidgets(4));
+  });
+
+  testWidgets('offers no period when there is nothing older to hide', (tester) async {
+    await pumpScreen(tester, [(13, inDays(0)), (12.8, inDays(-30))]);
+    expect(find.text('3 mois'), findsNothing);
+  });
+
+  group('target weight', () {
+    final weighings = [(33.4, DateTime(2024, 4)), (33.0, DateTime(2024, 3))];
+
+    Future<void> tapAndSettle(WidgetTester tester, String text) async {
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('none is suggested, only the way to add one', (tester) async {
+      await pumpScreen(tester, weighings);
+
+      expect(find.text('Ajoute la fourchette conseillée par ton véto.'), findsOneWidget);
+      expect(chart(tester).rangeAnnotations.horizontalRangeAnnotations, isEmpty);
+    });
+
+    testWidgets('once set, is on the curve, with how far off the pet is', (tester) async {
+      await pumpScreen(tester, weighings);
+
+      await tapAndSettle(tester, 'Poids cible');
+      await tester.enterText(find.byType(TextField).first, '30');
+      await tester.enterText(find.byType(TextField).last, '32,5');
+      await tapAndSettle(tester, 'Enregistrer');
+
+      expect(pets.target, (min: 30.0, max: 32.5));
+      expect(find.text('0,9 kg au-dessus'), findsOneWidget);
+      expect(find.text('30 à 32,5 kg'), findsOneWidget);
+      final data = chart(tester);
+      final zone = data.rangeAnnotations.horizontalRangeAnnotations.single;
+      expect((zone.y1, zone.y2), (30, 32.5));
+      // All of it fits, although every weighing is above.
+      expect(data.minY, lessThan(30));
+    });
+
+    testWidgets('refuses a range that makes no sense', (tester) async {
+      await pumpScreen(tester, weighings);
+      await tapAndSettle(tester, 'Poids cible');
+
+      await tester.enterText(find.byType(TextField).first, '30');
+      await tapAndSettle(tester, 'Enregistrer');
+      expect(find.text('Indique les deux poids, par exemple 4 et 4,5.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, '3');
+      await tapAndSettle(tester, 'Enregistrer');
+      expect(find.text('Le minimum doit être plus petit que le maximum.'), findsOneWidget);
+      expect(pets.target, isNull);
+    });
+
+    testWidgets('can be removed, and put back', (tester) async {
+      await pumpScreen(tester, weighings, target: (min: 32, max: 34));
+      expect(find.text('Dans la cible'), findsOneWidget);
+
+      await tapAndSettle(tester, 'Poids cible');
+      await tapAndSettle(tester, 'Retirer la cible');
+      expect(pets.target, isNull);
+      expect(find.text('Dans la cible'), findsNothing);
+
+      await tapAndSettle(tester, 'Annuler');
+      expect(pets.target, (min: 32.0, max: 34.0));
+      expect(find.text('Dans la cible'), findsOneWidget);
+    });
   });
 
   testWidgets('shows an illustrated empty state when there are no entries', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [weightEntriesProvider('p1').overrideWith((ref) async => <WeightEntry>[])],
-        child: const MaterialApp(home: WeightScreen(petId: 'p1')),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpScreen(tester, []);
 
     expect(find.text('Aucune pesée enregistrée'), findsOneWidget);
     expect(find.byType(EmptyState), findsOneWidget);

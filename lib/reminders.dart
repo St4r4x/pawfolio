@@ -1,6 +1,18 @@
 import 'formatting.dart';
 
-enum ReminderSource { vaccination, treatment, vetVisit }
+/// The kinds of health records, by their name in the database.
+enum ReminderSource {
+  vaccination('vaccination'),
+  treatment('treatment'),
+  vetVisit('vet_visit');
+
+  const ReminderSource(this.json);
+
+  final String json;
+
+  static ReminderSource? fromJson(Object? json) =>
+      values.where((source) => source.json == json).firstOrNull;
+}
 
 class DueItem {
   const DueItem({

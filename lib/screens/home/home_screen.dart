@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/tips.dart';
 import '../../formatting.dart';
 import '../../models/pet.dart';
 import '../../providers/clock_provider.dart';
@@ -17,6 +18,7 @@ import '../../widgets/record_tile.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
 import '../reminders/widgets/reminder_tile.dart';
+import '../tips/tips_screen.dart';
 import 'widgets/pet_form.dart';
 
 const _sidePadding = EdgeInsets.symmetric(horizontal: 20);
@@ -53,6 +55,8 @@ class HomeScreen extends ConsumerWidget {
                         const Padding(padding: _sidePadding, child: _ToDo()),
                         const SizedBox(height: 14),
                         _Pets(pets),
+                        const SizedBox(height: 20),
+                        Padding(padding: _sidePadding, child: _TipOfTheDay(pets)),
                       ],
               ),
             ],
@@ -171,6 +175,30 @@ class _NothingToDo extends StatelessWidget {
         next == null
             ? 'Les rappels de vaccins, de traitements et de rendez-vous arriveront ici.'
             : 'Prochain rappel : ${next.label} (${next.petName}), le ${shortDate(next.dueDate)}.',
+      ),
+    );
+  }
+}
+
+class _TipOfTheDay extends ConsumerWidget {
+  const _TipOfTheDay(this.pets);
+
+  final List<Pet> pets;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final tip = tipOfTheDay(ref.watch(clockProvider)(), {for (final pet in pets) pet.species});
+    return Card(
+      // Set apart from what there is to do: this can wait.
+      color: theme.colorScheme.primaryContainer,
+      elevation: 0,
+      child: ListTile(
+        leading: Icon(tipIcon(tip.theme), color: theme.colorScheme.onPrimaryContainer),
+        title: Text(tip.title),
+        subtitle: Text('Conseil du jour · ${tip.theme.label}'),
+        trailing: Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.onSurfaceVariant),
+        onTap: () => context.push('/conseils'),
       ),
     );
   }

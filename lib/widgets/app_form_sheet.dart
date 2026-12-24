@@ -46,7 +46,10 @@ class AppFormSheet extends ConsumerStatefulWidget {
 
   /// Says what is missing, or null when the form can be saved.
   final String? Function() validate;
-  final Future<void> Function() onSave;
+
+  /// Receives the app's provider container rather than closing over a `ref`: with
+  /// documents to send, saving can outlast the sheet.
+  final Future<void> Function(ProviderContainer container) onSave;
 
   /// Below the save button: deleting, when editing.
   final Widget? footer;
@@ -66,15 +69,20 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
       _saving = problem == null;
     });
     if (problem != null) return;
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      await widget.onSave();
+      await widget.onSave(ProviderScope.containerOf(context, listen: false));
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
+      final message = errorMessage(error);
       if (mounted) {
         setState(() {
-          _error = errorMessage(error);
+          _error = message;
           _saving = false;
         });
+      } else {
+        // The sheet was closed in the meantime: say that nothing was saved.
+        messenger.showSnackBar(SnackBar(content: Text('${widget.title} : $message')));
       }
     }
   }
@@ -117,7 +125,7 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
                 if (_error != null) InlineError(_error!),
                 FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: const Text('Enregistrer'),
+                  child: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
                 ),
                 // Out of the way while typing, when every line of the screen
                 // counts.

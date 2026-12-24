@@ -1,0 +1,63 @@
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../documents.dart';
+import '../formatting.dart';
+import '../models/pet_document.dart';
+import '../repositories/documents_repository.dart';
+import 'current_user_id_provider.dart';
+
+final documentsRepositoryProvider = Provider(
+  (ref) => DocumentsRepository(Supabase.instance.client),
+);
+
+final documentsProvider = FutureProvider.family<List<PetDocument>, String>((ref, petId) {
+  // Watched only to invalidate this cache when the signed-in user changes;
+  // the id itself isn't used (see current_user_id_provider.dart).
+  ref.watch(currentUserIdProvider);
+  return ref.watch(documentsRepositoryProvider).fetchForPet(petId);
+});
+
+enum DocumentOrigin { camera, gallery, pdf }
+
+/// Lets the user choose files on their phone. Returns none when they cancel.
+typedef DocumentPicker = Future<List<PickedDocument>> Function(DocumentOrigin origin);
+
+final documentPickerProvider = Provider<DocumentPicker>((ref) => _pickDocuments);
+
+Future<List<PickedDocument>> _pickDocuments(DocumentOrigin origin) async {
+  final files = switch (origin) {
+    DocumentOrigin.camera => [
+      ?await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        imageQuality: _photoQuality,
+        maxWidth: _photoSize,
+        maxHeight: _photoSize,
+      ),
+    ],
+    DocumentOrigin.gallery => await ImagePicker().pickMultiImage(
+      imageQuality: _photoQuality,
+      maxWidth: _photoSize,
+      maxHeight: _photoSize,
+    ),
+    DocumentOrigin.pdf => await openFiles(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'PDF', extensions: ['pdf'], mimeTypes: ['application/pdf']),
+      ],
+    ),
+  };
+  return [
+    for (final file in files)
+      PickedDocument.check(
+        // A photo's own name is a string of digits.
+        origin == DocumentOrigin.pdf ? file.name : 'Photo du ${shortDate(DateTime.now())}',
+        await file.readAsBytes(),
+      ),
+  ];
+}
+
+/// Small print has to stay readable.
+const _photoSize = 2400.0;
+const _photoQuality = 85;

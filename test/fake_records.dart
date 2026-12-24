@@ -1,16 +1,24 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:pawfolio/documents.dart';
+import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
+import 'package:pawfolio/providers/documents_provider.dart';
+import 'package:pawfolio/providers/favorite_vets_provider.dart';
 import 'package:pawfolio/providers/treatments_provider.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/providers/vet_visits_provider.dart';
 import 'package:pawfolio/providers/weight_entries_provider.dart';
+import 'package:pawfolio/repositories/documents_repository.dart';
+import 'package:pawfolio/repositories/favorite_vets_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
 import 'package:pawfolio/repositories/vaccinations_repository.dart';
 import 'package:pawfolio/repositories/vet_visits_repository.dart';
 import 'package:pawfolio/repositories/weight_entries_repository.dart';
+import 'package:pawfolio/vets/vet_clinic.dart';
 
 /// One in-memory table standing in for each of the four record repositories.
 class _Store<T> {
@@ -89,6 +97,69 @@ class FakeWeights extends _Store<WeightEntry> implements WeightEntriesRepository
     : super([...rows], (row) => row.id, (row) => row.petId);
 }
 
+class FakeDocuments implements DocumentsRepository {
+  FakeDocuments([List<PetDocument> rows = const []]) : rows = [...rows];
+
+  final List<PetDocument> rows;
+
+  Object? failure;
+
+  void _attempt() {
+    if (failure != null) throw failure!;
+  }
+
+  @override
+  Future<List<PetDocument>> fetchForPet(String petId) async => [
+    for (final row in rows)
+      if (row.petId == petId) row,
+  ];
+
+  @override
+  Future<void> add(PickedDocument file, {required String petId, DocumentRecord? record}) async {
+    _attempt();
+    rows.add(
+      PetDocument(
+        id: 'd${rows.length + 1}',
+        petId: petId,
+        name: file.name,
+        path: 'u1/$petId/${rows.length + 1}.${file.type.extension}',
+        mimeType: file.type.mimeType,
+        createdAt: DateTime(2026, 12, 24),
+        record: record,
+      ),
+    );
+  }
+
+  @override
+  Future<void> delete(PetDocument document) async {
+    _attempt();
+    rows.remove(document);
+  }
+
+  @override
+  Future<Uri> link(PetDocument document) async => Uri.parse('https://files.test/${document.path}');
+}
+
+class FakeFavoriteVets implements FavoriteVetsRepository {
+  FakeFavoriteVets([List<FavoriteVet> rows = const []]) : rows = [...rows];
+
+  final List<FavoriteVet> rows;
+
+  @override
+  Future<List<FavoriteVet>> fetchAll() async => [...rows];
+
+  @override
+  Future<void> add(VetClinic clinic) async =>
+      rows.add(FavoriteVet(id: 'f${rows.length + 1}', clinic: clinic));
+
+  @override
+  Future<void> update(FavoriteVet vet) async =>
+      rows[rows.indexWhere((row) => row.id == vet.id)] = vet;
+
+  @override
+  Future<void> remove(String id) async => rows.removeWhere((row) => row.id == id);
+}
+
 /// Every record of a pet, kept in memory. Empty unless told otherwise.
 class FakeRecords {
   FakeRecords({
@@ -96,20 +167,28 @@ class FakeRecords {
     List<Treatment> treatments = const [],
     List<VetVisit> vetVisits = const [],
     List<WeightEntry> weights = const [],
+    List<PetDocument> documents = const [],
+    List<FavoriteVet> favoriteVets = const [],
   }) : vaccinations = FakeVaccinations(vaccinations),
        treatments = FakeTreatments(treatments),
        vetVisits = FakeVetVisits(vetVisits),
-       weights = FakeWeights(weights);
+       weights = FakeWeights(weights),
+       documents = FakeDocuments(documents),
+       favoriteVets = FakeFavoriteVets(favoriteVets);
 
   final FakeVaccinations vaccinations;
   final FakeTreatments treatments;
   final FakeVetVisits vetVisits;
   final FakeWeights weights;
+  final FakeDocuments documents;
+  final FakeFavoriteVets favoriteVets;
 
   List<Override> get overrides => [
     vaccinationsRepositoryProvider.overrideWithValue(vaccinations),
     treatmentsRepositoryProvider.overrideWithValue(treatments),
     vetVisitsRepositoryProvider.overrideWithValue(vetVisits),
     weightEntriesRepositoryProvider.overrideWithValue(weights),
+    documentsRepositoryProvider.overrideWithValue(documents),
+    favoriteVetsRepositoryProvider.overrideWithValue(favoriteVets),
   ];
 }

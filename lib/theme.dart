@@ -271,6 +271,8 @@ ThemeData _buildTheme(_Palette p) {
       focusedErrorBorder: fieldBorder(BorderSide(color: p.status.late.strong, width: 2)),
       labelStyle: text.bodyLarge!.copyWith(color: p.muted),
       hintStyle: text.bodyLarge!.copyWith(color: p.muted),
+      // A unit is part of the value, not a hint.
+      suffixStyle: text.bodyLarge!.copyWith(color: p.ink),
       errorStyle: text.bodySmall!.copyWith(color: p.status.late.strong),
     ),
     filledButtonTheme: FilledButtonThemeData(

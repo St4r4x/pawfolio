@@ -11,6 +11,10 @@ String buildPetExportJson(PetExportData data) {
       'species': pet.species,
       if (pet.breed != null) 'breed': pet.breed,
       if (pet.birthDate != null) 'birthDate': dateOnly(pet.birthDate!),
+      'sex': ?pet.sex,
+      'neutered': ?pet.neutered,
+      'microchip': ?pet.microchip,
+      'allergies': ?pet.allergies,
     },
     'vaccinations': [
       for (final v in data.vaccinations)

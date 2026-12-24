@@ -125,14 +125,18 @@ accidentel, et le mode sombre passe AA.
 **Terminé quand :** traiter un rappel depuis l'accueil prend deux gestes au maximum.
 
 ### Lot 3 : features santé 🔴
-- [ ] **Identité complète** 🟢 : sexe, stérilisation, numéro de puce, allergies. Reprise dans
+- [x] **Identité complète** 🟢 : sexe, stérilisation, numéro de puce, allergies. Reprise dans
       l'export PDF.
-- [ ] **Poids cible** 🟡 : fourchette saisie par l'utilisateur ou son véto, zone sur la
+- [x] **Poids cible** 🟡 : fourchette saisie par l'utilisateur ou son véto, zone sur la
       courbe, alerte en cas de sortie. Pas de valeur imposée par race.
-- [ ] **Documents** 🟡 : photos et PDF d'ordonnances ou d'analyses liés à une entrée. Bucket
+- [x] **Documents** 🟡 : photos et PDF d'ordonnances ou d'analyses liés à une entrée. Bucket
       **privé** avec URL signées ; celui des photos d'animaux est public.
-- [ ] **Vétérinaire favori** 🟡 : table `favorite_vets`, appel et itinéraire, lien avec les
+- [x] **Vétérinaire favori** 🟡 : table `favorite_vets`, appel et itinéraire, lien avec les
       RDV. Le téléphone n'est pas encore lu depuis OpenStreetMap.
+- [x] **Conseil du jour** 🟢 : un conseil par jour sur l'accueil, choisi selon les espèces
+      de l'utilisateur, et une page de tous les conseils par thème (voyage, alimentation,
+      bien-être). Textes embarqués dans l'app, donc lisibles hors ligne. Demandé le
+      24 décembre 2026.
 
 ### Lot 4 : identité et publication 🟡
 - [x] Icône adaptative Android, icône de notification et icônes web (`docs/design/app_icon.svg`).

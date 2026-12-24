@@ -7,6 +7,7 @@ class VetClinic {
     required this.latitude,
     required this.longitude,
     this.address,
+    this.phone,
   });
 
   final String id;
@@ -14,6 +15,7 @@ class VetClinic {
   final double latitude;
   final double longitude;
   final String? address;
+  final String? phone;
 
   factory VetClinic.fromOverpassElement(Map<String, dynamic> element) {
     final tags = element['tags'] as Map<String, dynamic>? ?? const {};
@@ -29,6 +31,11 @@ class VetClinic {
       latitude: (element['lat'] as num).toDouble(),
       longitude: (element['lon'] as num).toDouble(),
       address: addressParts.isEmpty ? null : addressParts.join(' '),
+      phone: switch (tags['phone'] ?? tags['contact:phone']) {
+        // Several numbers are separated by semicolons.
+        final String phones => phones.split(';').first.trim(),
+        _ => null,
+      },
     );
   }
 
@@ -47,6 +54,17 @@ class VetClinic {
       address: etablissement['adresse'] as String?,
     );
   }
+
+  /// Opens the dialer, without calling. Null without a phone number.
+  Uri? get callLink => phone == null
+      ? null
+      : Uri(scheme: 'tel', path: phone!.replaceAll(RegExp(r'[^\d+]'), ''));
+
+  /// Opens the way there in the maps app, or in the browser without one.
+  Uri get directionsLink => Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1',
+    'destination': '$latitude,$longitude',
+  });
 
   double distanceMetersFrom(LatLng origin) =>
       const Distance().distance(origin, LatLng(latitude, longitude));

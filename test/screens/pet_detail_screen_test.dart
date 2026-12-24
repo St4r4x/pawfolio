@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pet_exporter.dart';
@@ -159,6 +160,7 @@ void main() {
       WidgetTester tester, {
       required FakeRecords records,
       List<DueItem> reminders = const [],
+      Pet pet = const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
     }) async {
       tester.view
         ..physicalSize = const Size(400, 1600)
@@ -167,9 +169,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            petsProvider.overrideWith(
-              (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
-            ),
+            petsProvider.overrideWith((ref) async => [pet]),
             upcomingRemindersProvider.overrideWith((ref) async => reminders),
             ...records.overrides,
           ],
@@ -214,6 +214,69 @@ void main() {
       expect(find.text('Donné le 24 sept. 2024'), findsOneWidget);
       expect(find.text('Prévu le 12 janv.'), findsOneWidget);
       expect(find.text('+0,3 kg en 3 mois'), findsOneWidget);
+    });
+
+    testWidgets('the weight is compared with the target, when there is one', (tester) async {
+      await pumpPage(
+        tester,
+        pet: const Pet(
+          id: 'p1',
+          ownerId: 'u1',
+          name: 'Rex',
+          species: 'dog',
+          targetWeight: (min: 30, max: 32),
+        ),
+        records: FakeRecords(
+          weights: [
+            WeightEntry(id: 'w1', petId: 'p1', weightKg: 32.4, recordedAt: DateTime(2024)),
+          ],
+        ),
+      );
+
+      expect(find.text('0,4 kg au-dessus'), findsOneWidget);
+    });
+
+    testWidgets('an empty identity invites to complete it', (tester) async {
+      await pumpPage(tester, records: FakeRecords());
+
+      await tester.tap(find.text("Compléter l'identité"));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Modifier Rex'), findsOneWidget);
+    });
+
+    testWidgets('the identity shows what is known, and copies the microchip', (tester) async {
+      Object? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') copied = call.arguments;
+          return null;
+        },
+      );
+      await pumpPage(
+        tester,
+        pet: const Pet(
+          id: 'p1',
+          ownerId: 'u1',
+          name: 'Rex',
+          species: 'dog',
+          sex: 'male',
+          neutered: true,
+          microchip: '250269812345678',
+          allergies: 'Poulet',
+        ),
+        records: FakeRecords(),
+      );
+
+      expect(find.text('Mâle, stérilisé'), findsOneWidget);
+      expect(find.text('Poulet'), findsOneWidget);
+      expect(find.text("Compléter l'identité"), findsNothing);
+
+      await tester.tap(find.text('250 269 812 345 678'));
+      await tester.pumpAndSettle();
+      expect(copied, {'text': '250269812345678'});
+      expect(find.text('Numéro de puce copié'), findsOneWidget);
     });
 
     testWidgets('the history goes from the latest record to the oldest, year by year', (

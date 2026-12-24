@@ -5,6 +5,8 @@ import '../models/vaccination.dart';
 
 abstract class VaccinationsRepository {
   Future<List<Vaccination>> fetchForPet(String petId);
+
+  /// Safe to call again after a lost answer: the id is chosen by the app.
   Future<void> create(Vaccination vaccination);
   Future<void> update(Vaccination vaccination);
   Future<void> delete(String id);
@@ -34,7 +36,7 @@ class SupabaseVaccinationsRepository implements VaccinationsRepository {
 
   @override
   Future<void> create(Vaccination vaccination) async {
-    await _client.from('vaccinations').insert(vaccination.toInsertJson());
+    await _client.from('vaccinations').upsert(vaccination.toInsertJson());
   }
 
   @override

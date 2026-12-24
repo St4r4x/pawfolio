@@ -22,6 +22,16 @@ class PetExportData {
   final List<VetVisit> vetVisits;
 }
 
+/// Who the pet is, one line per thing known about it.
+List<String> identityLines(Pet pet) => [
+      speciesLabel(pet.species),
+      ?pet.breed,
+      if (pet.birthDate case final birthDate?) 'Né(e) le ${dateOnly(birthDate)}',
+      ?sexLabel(pet),
+      if (pet.microchip case final microchip?) 'Puce : ${microchipLabel(microchip)}',
+      if (pet.allergies case final allergies?) 'Allergies : $allergies',
+    ];
+
 /// Shared row shape ([name, date, nextDue, notes]) — vaccinations and
 /// treatments look the same in both the CSV and PDF export.
 List<String> vaccinationFields(Vaccination v) => [

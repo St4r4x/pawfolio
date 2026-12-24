@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/vaccination.dart';
 import '../../providers/reminders_provider.dart';
@@ -8,6 +9,7 @@ import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
+import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
 
@@ -29,6 +31,13 @@ class VaccinationForm extends ConsumerStatefulWidget {
 }
 
 class _VaccinationFormState extends ConsumerState<VaccinationForm> {
+  // Chosen here rather than by the database, so that documents can point to a
+  // record that isn't saved yet.
+  late final _id = widget.existing?.id ?? const Uuid().v4();
+  late final _documents = DocumentsDraft(
+    petId: widget.petId,
+    record: (source: ReminderSource.vaccination, id: _id),
+  );
   late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late DateTime _date = widget.existing?.dateAdministered ?? DateTime.now();
@@ -50,10 +59,10 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
     final vaccination = Vaccination(
-      id: existing?.id ?? '',
+      id: _id,
       petId: widget.petId,
       name: _name.text.trim(),
       dateAdministered: _date,
@@ -62,14 +71,17 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
       snoozedUntil: _dueDate == existing?.nextDueDate ? existing?.snoozedUntil : null,
       notes: notesOrNull(_notes),
     );
-    final repository = ref.read(vaccinationsRepositoryProvider);
+    // Documents first: if one can't be sent, nothing is saved, and trying again
+    // picks up where it stopped.
+    await _documents.save(container);
+    final repository = container.read(vaccinationsRepositoryProvider);
     await switch ((existing, widget.renews)) {
       (null, null) => repository.create(vaccination),
       (null, final renews?) => repository.renew(renews.id, vaccination),
       _ => repository.update(vaccination),
     };
-    ref.invalidate(vaccinationsProvider(widget.petId));
-    ref.invalidate(upcomingRemindersProvider);
+    container.invalidate(vaccinationsProvider(widget.petId));
+    container.invalidate(upcomingRemindersProvider);
   }
 
   @override
@@ -113,6 +125,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
           onChanged: (date) => setState(() => _dueDate = date),
         ),
         NotesField(controller: _notes, hint: 'Lot, vétérinaire, réaction…'),
+        DocumentsField(_documents),
       ],
     );
   }

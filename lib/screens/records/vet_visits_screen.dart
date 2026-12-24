@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../formatting.dart';
+import '../../models/favorite_vet.dart';
+import '../../models/pet_document.dart';
+import '../../providers/documents_provider.dart';
+import '../../providers/favorite_vets_provider.dart';
 import '../../providers/vet_visits_provider.dart';
+import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
@@ -17,10 +22,16 @@ class VetVisitsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A detail that can wait: the list doesn't.
+    final documents = ref.watch(documentsProvider(petId)).value ?? const <PetDocument>[];
+    final vetNames = {
+      for (final vet in ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[])
+        vet.id: vet.clinic.name,
+    };
     return RecordsScaffold(
       title: 'Rendez-vous',
       petId: petId,
-      form: VetVisitForm(petId: petId),
+      onAdd: () => showFormSheet(context, VetVisitForm(petId: petId)),
       body: AsyncBody(
         value: ref.watch(vetVisitsProvider(petId)),
         onRetry: () => ref.invalidate(vetVisitsProvider(petId)),
@@ -36,7 +47,10 @@ class VetVisitsScreen extends ConsumerWidget {
                 icon: Icons.medical_services_outlined,
                 title: visit.reason,
                 details: [
-                  shortDate(visit.visitDate), ?visit.notes
+                  shortDate(visit.visitDate),
+                  ?vetNames[visit.vetId],
+                  ?visit.notes,
+                  ?documentCountLabel(documents, (source: ReminderSource.vetVisit, id: visit.id)),
                 ],
                 onEdit: () =>
                     showFormSheet(context, VetVisitForm(petId: petId, existing: visit)),

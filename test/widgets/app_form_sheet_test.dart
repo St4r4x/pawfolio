@@ -21,7 +21,7 @@ void main() {
                 AppFormSheet(
                   title: 'Titre',
                   validate: () => null,
-                  onSave: () async {},
+                  onSave: (_) async {},
                   fields: [
                     for (var i = 1; i <= 6; i++)
                       LabeledField(label: 'Champ $i', child: TextField(key: Key('$i'))),

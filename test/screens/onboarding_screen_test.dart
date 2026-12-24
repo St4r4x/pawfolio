@@ -6,6 +6,7 @@ import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
+import 'package:pawfolio/weights.dart';
 
 class _FakePetsRepository implements PetsRepository {
   _FakePetsRepository({this.createError});
@@ -31,6 +32,9 @@ class _FakePetsRepository implements PetsRepository {
 
   @override
   Future<Pet> update(Pet pet) async => pet;
+
+  @override
+  Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
   Future<void> delete(Pet pet) async {}

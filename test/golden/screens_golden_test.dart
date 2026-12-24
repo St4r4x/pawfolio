@@ -7,7 +7,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pawfolio/app_shell.dart';
+import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
@@ -22,10 +24,15 @@ import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
+import 'package:pawfolio/screens/records/documents_screen.dart';
 import 'package:pawfolio/screens/records/vaccinations_screen.dart';
+import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
+import 'package:pawfolio/screens/tips/tips_screen.dart';
+import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/theme.dart';
+import 'package:pawfolio/vets/vet_clinic.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -47,6 +54,11 @@ final _pets = [
     species: 'dog',
     breed: 'Berger Allemand',
     birthDate: inDays(-5 * 365 - 90),
+    sex: 'male',
+    neutered: true,
+    microchip: '250269812345678',
+    allergies: 'Poulet',
+    targetWeight: (min: 30, max: 32),
   ),
   Pet(
     id: 'mia',
@@ -121,7 +133,50 @@ final _visits = [
     visitDate: DateTime(2026, 9, 3),
     reason: 'Boiterie patte avant',
     notes: 'Repos 10 jours',
+    vetId: 'lilas',
   ),
+];
+
+const _vets = [
+  FavoriteVet(
+    id: 'lilas',
+    clinic: VetClinic(
+      id: 'node/1',
+      name: 'Clinique des Lilas',
+      address: '12 rue des Lilas, Lyon',
+      phone: '04 72 00 00 00',
+      latitude: 45.75,
+      longitude: 4.85,
+    ),
+  ),
+  FavoriteVet(
+    id: 'nac',
+    clinic: VetClinic(
+      id: 'node/2',
+      name: 'Cabinet du Parc',
+      address: '3 avenue du Parc, Lyon',
+      latitude: 45.77,
+      longitude: 4.86,
+    ),
+  ),
+];
+
+final _documents = [
+  for (final (name, mimeType, source, record) in [
+    ('Radio patte avant', 'image/jpeg', ReminderSource.vetVisit, 'r1'),
+    ('Ordonnance.pdf', 'application/pdf', ReminderSource.vetVisit, 'r1'),
+    ('Certificat antirabique.pdf', 'application/pdf', ReminderSource.vaccination, 'v1'),
+    ('Passeport', 'image/jpeg', null, null),
+  ])
+    PetDocument(
+      id: name,
+      petId: 'rex',
+      name: name,
+      path: name,
+      mimeType: mimeType,
+      createdAt: DateTime(2026, 9, 3),
+      record: source == null ? null : (source: source, id: record!),
+    ),
 ];
 
 final _weights = [
@@ -143,7 +198,7 @@ GoRouter _router(String location) => GoRouter(
         for (final (path, screen) in [
           ('/', const HomeScreen()),
           ('/reminders', const RemindersScreen()),
-          ('/vets', const SizedBox()),
+          ('/vets', const VetsScreen()),
           ('/profile', const ProfileScreen()),
         ])
           StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, _) => screen)]),
@@ -161,6 +216,15 @@ GoRouter _router(String location) => GoRouter(
       path: '/pets/:id/poids',
       builder: (_, state) => WeightScreen(petId: state.pathParameters['id']!),
     ),
+    GoRoute(
+      path: '/pets/:id/rendez-vous',
+      builder: (_, state) => VetVisitsScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/documents',
+      builder: (_, state) => DocumentsScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(path: '/conseils', builder: (_, _) => const TipsScreen()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
   ],
@@ -202,6 +266,8 @@ void main() {
             treatments: _treatments,
             vetVisits: _visits,
             weights: _weights,
+            documents: _documents,
+            favoriteVets: _vets,
           ).overrides,
         ],
         child: MaterialApp.router(
@@ -229,6 +295,15 @@ void main() {
     'poids': ('/', [rex, find.text('Poids').first]),
     'formulaire_vaccin': ('/', [rex, find.text('Vaccins'), find.text('Leptospirose')]),
     'formulaire_animal': ('/', [find.text('Noisette'), find.byTooltip('Modifier Noisette')]),
+    'formulaire_visite': (
+      '/',
+      [rex, find.text('Rendez-vous'), find.text('Boiterie patte avant')],
+    ),
+    'cible': ('/', [rex, find.text('Poids').first, find.text('Poids cible')]),
+    'identite': ('/', [rex, find.text('Allergies')]),
+    'documents': ('/', [rex, find.text('Documents')]),
+    'vetos': ('/vets', []),
+    'conseils': ('/', [find.textContaining('Conseil du jour')]),
     'profil': ('/profile', []),
     'connexion': ('/login', []),
     'premier_animal': ('/onboarding', [find.text('Continuer')]),
