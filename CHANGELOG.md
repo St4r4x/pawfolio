@@ -6,7 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- "Fait" on a reminder opens the new record already filled in, with the next
+  due date after the same interval as last time. Saving it settles the
+  reminder: two taps from the home screen.
+- "Reporter" postpones a reminder by a day or a week, and can be undone. The
+  date it was really due is kept.
+- The Rappels tab shows how many reminders are late.
+
 ### Changed
+- A pet's page opens on its portrait, then shows where vaccinations,
+  treatments, visits, and weight stand, and everything done so far, year by
+  year. Each kind of record has its own page.
+- The home screen starts with what is late or due this week, followed by the
+  pets. A pet is now edited from its own page.
+- A planned visit is shown in green: it is booked, there is nothing to do.
+- Screens show their outline while loading, and a pet's portrait moves from
+  its card to its page. Both stay still when animations are turned off.
+- New pet photos are kept in a higher resolution, since they fill the top of
+  the page.
 - New visual foundations, in light and dark: neutral surfaces instead of
   accidental pink ones, terracotta kept for the brand and actions, and red,
   amber, and green kept for late, soon, and on track. Text contrast meets

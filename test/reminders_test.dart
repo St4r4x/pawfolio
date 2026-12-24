@@ -1,13 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/reminders.dart';
 
+import 'due_item.dart';
+
 void main() {
   final now = DateTime(2024, 6, 15);
 
   test('keeps overdue vaccinations and treatments, listed first', () {
     final items = [
-      DueItem(petId: 'p1', petName: 'Rex', label: 'Vermifuge', dueDate: DateTime(2024, 6, 15)),
-      DueItem(petId: 'p1', petName: 'Rex', label: 'Rage', dueDate: DateTime(2024, 6, 14)),
+      dueItem('Vermifuge', DateTime(2024, 6, 15)),
+      dueItem('Rage', DateTime(2024, 6, 14)),
     ];
     final result = sortUpcoming(items, now: now);
     expect(result.map((item) => item.label), ['Rage', 'Vermifuge']);
@@ -15,8 +17,8 @@ void main() {
 
   test('leaves out past appointments but keeps today\'s, whatever the time of day', () {
     final items = [
-      DueItem(petId: 'p1', petName: 'Rex', label: 'Hier', dueDate: DateTime(2024, 6, 14), isAppointment: true),
-      DueItem(petId: 'p1', petName: 'Rex', label: 'Ce matin', dueDate: DateTime(2024, 6, 15), isAppointment: true),
+      dueItem('Hier', DateTime(2024, 6, 14), source: ReminderSource.vetVisit),
+      dueItem('Ce matin', DateTime(2024, 6, 15), source: ReminderSource.vetVisit),
     ];
     final result = sortUpcoming(items, now: DateTime(2024, 6, 15, 23));
     expect(result.map((item) => item.label), ['Ce matin']);
@@ -24,8 +26,8 @@ void main() {
 
   test('sorts remaining items by due date ascending', () {
     final items = [
-      DueItem(petId: 'p1', petName: 'Rex', label: 'B', dueDate: DateTime(2024, 7, 1)),
-      DueItem(petId: 'p1', petName: 'Rex', label: 'A', dueDate: DateTime(2024, 6, 20)),
+      dueItem('B', DateTime(2024, 7, 1)),
+      dueItem('A', DateTime(2024, 6, 20)),
     ];
     final result = sortUpcoming(items, now: now);
     expect(result.map((item) => item.label), ['A', 'B']);
@@ -70,5 +72,59 @@ void main() {
 
   test('reminderUrgency classifies an item due after 7 days as later', () {
     expect(reminderUrgency(DateTime(2024, 6, 25), now: now), ReminderUrgency.later);
+  });
+
+  test('shortDueLabel fits a pill, and says when an appointment is planned', () {
+    String label(DateTime date, [ReminderSource source = ReminderSource.vaccination]) =>
+        shortDueLabel(dueItem('Rage', date, source: source), now: now);
+
+    expect(label(DateTime(2024, 5, 11)), '35 j de retard');
+    expect(label(DateTime(2024, 6, 15)), "Aujourd'hui");
+    expect(label(DateTime(2024, 6, 19)), 'Dans 4 jours');
+    expect(label(DateTime(2024, 6, 19), ReminderSource.vetVisit), 'Prévu le 19 juin');
+    expect(label(DateTime(2024, 6, 16), ReminderSource.vetVisit), 'Demain');
+  });
+
+  group('renewedDueDate keeps the interval of the last time', () {
+    DateTime? renewed(DateTime given, DateTime due, DateTime doneOn) =>
+        renewedDueDate(given: given, due: due, doneOn: doneOn);
+
+    test('in months, whatever the length of each', () {
+      expect(
+        renewed(DateTime(2023, 11, 19), DateTime(2024, 11, 19), DateTime(2024, 12, 24)),
+        DateTime(2025, 12, 24),
+      );
+      expect(
+        renewed(DateTime(2024, 2), DateTime(2024, 5), DateTime(2024, 5, 4)),
+        DateTime(2024, 8, 4),
+      );
+      // 31 January plus one month is the last day of February.
+      expect(
+        renewed(DateTime(2023, 1, 31), DateTime(2023, 2, 28), DateTime(2023, 3)),
+        DateTime(2023, 4),
+      );
+      expect(
+        renewed(DateTime(2021, 6, 15), DateTime(2024, 6, 15), DateTime(2024, 6, 15)),
+        DateTime(2027, 6, 15),
+      );
+    });
+
+    test('in days otherwise, across a clock change too', () {
+      expect(
+        renewed(DateTime(2024, 3, 20), DateTime(2024, 4, 4), DateTime(2024, 4, 5)),
+        DateTime(2024, 4, 20),
+      );
+    });
+
+    test('and proposes nothing when there was none', () {
+      expect(renewed(DateTime(2024, 5), DateTime(2024, 5), now), isNull);
+      expect(renewed(DateTime(2024, 5), DateTime(2024, 4), now), isNull);
+    });
+  });
+
+  test('postponedDate counts from today when late, from the due date otherwise', () {
+    expect(postponedDate(DateTime(2024, 5, 11), 1, now: now), DateTime(2024, 6, 16));
+    expect(postponedDate(DateTime(2024, 6, 15), 7, now: now), DateTime(2024, 6, 22));
+    expect(postponedDate(DateTime(2024, 6, 19), 1, now: now), DateTime(2024, 6, 20));
   });
 }

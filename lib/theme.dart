@@ -222,19 +222,11 @@ ThemeData _buildTheme(_Palette p) {
       backgroundColor: colors.surface,
       foregroundColor: p.ink,
       titleTextStyle: text.titleLarge,
+      // Lined up with the content below.
+      titleSpacing: 20,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-    ),
-    tabBarTheme: TabBarThemeData(
-      // Four tabs share the width of a phone: "Traitements" needs all of its
-      // quarter.
-      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-      labelStyle: text.titleSmall,
-      unselectedLabelStyle: text.titleSmall,
-      labelColor: p.onPrimarySoft,
-      unselectedLabelColor: p.muted,
-      dividerColor: p.border,
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 68,

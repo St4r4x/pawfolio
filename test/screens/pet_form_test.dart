@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/pet_photo_uploader_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
@@ -8,6 +10,9 @@ import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
+import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
+
+import '../fake_records.dart';
 
 class _FakePetsRepository implements PetsRepository {
   _FakePetsRepository(this.pets);
@@ -18,7 +23,7 @@ class _FakePetsRepository implements PetsRepository {
   Object? deleteError;
 
   @override
-  Future<List<Pet>> fetchAll() async => pets;
+  Future<List<Pet>> fetchAll() async => [...pets];
 
   @override
   Future<Pet> create(Pet pet) async {
@@ -39,6 +44,39 @@ class _FakePetsRepository implements PetsRepository {
   }
 }
 
+/// The home screen and the pet's page, as they are linked in the app.
+Future<void> pumpApp(
+  WidgetTester tester,
+  PetsRepository repo, {
+  Future<String?> Function(ImageSource source)? uploadPhoto,
+}) async {
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
+      GoRoute(path: '/pets/:id', builder: (_, _) => const PetDetailScreen(petId: 'p1')),
+    ],
+  );
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        petsRepositoryProvider.overrideWithValue(repo),
+        upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
+        if (uploadPhoto != null) petPhotoUploaderProvider.overrideWithValue(uploadPhoto),
+        ...FakeRecords().overrides,
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> openEditForm(WidgetTester tester) async {
+  await tester.tap(find.text('Rex'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Modifier Rex'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('editing a pet pre-fills the sheet and calls update', (
     tester,
@@ -46,19 +84,9 @@ void main() {
     final pet = const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog');
     final repo = _FakePetsRepository([pet]);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          petsRepositoryProvider.overrideWithValue(repo),
-          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-        ],
-        child: const MaterialApp(home: HomeScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, repo);
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await tester.pumpAndSettle();
+    await openEditForm(tester);
 
     expect(find.text('Rex'), findsWidgets);
 
@@ -82,19 +110,9 @@ void main() {
       );
       final repo = _FakePetsRepository([pet]);
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            petsRepositoryProvider.overrideWithValue(repo),
-            upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-          ],
-          child: const MaterialApp(home: HomeScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await pumpApp(tester, repo);
 
-      await tester.tap(find.byIcon(Icons.edit_outlined));
-      await tester.pumpAndSettle();
+      await openEditForm(tester);
 
       expect(find.widgetWithText(TextField, 'Labrador'), findsOneWidget);
 
@@ -112,18 +130,9 @@ void main() {
   ) async {
     final repo = _FakePetsRepository([]);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          petsRepositoryProvider.overrideWithValue(repo),
-          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-        ],
-        child: const MaterialApp(home: HomeScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, repo);
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(Icons.add).last);
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'Mia');
@@ -141,19 +150,9 @@ void main() {
     final pet = const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog');
     final repo = _FakePetsRepository([pet]);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          petsRepositoryProvider.overrideWithValue(repo),
-          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-        ],
-        child: const MaterialApp(home: HomeScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, repo);
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await tester.pumpAndSettle();
+    await openEditForm(tester);
 
     await tester.tap(find.byIcon(Icons.camera_alt_outlined).last);
     await tester.pumpAndSettle();
@@ -171,19 +170,9 @@ void main() {
     );
     final repo = _FakePetsRepository([pet]);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          petsRepositoryProvider.overrideWithValue(repo),
-          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-        ],
-        child: const MaterialApp(home: HomeScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, repo);
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await tester.pumpAndSettle();
+    await openEditForm(tester);
 
     await tester.tap(find.byIcon(Icons.camera_alt_outlined).last);
     await tester.pumpAndSettle();
@@ -201,19 +190,13 @@ void main() {
   testWidgets('choosing a gallery photo uploads it and saves the returned URL', (tester) async {
     final repo = _FakePetsRepository([]);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          petsRepositoryProvider.overrideWithValue(repo),
-          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-          petPhotoUploaderProvider.overrideWithValue((source) async => 'https://example.com/mia.jpg'),
-        ],
-        child: const MaterialApp(home: HomeScreen()),
-      ),
+    await pumpApp(
+      tester,
+      repo,
+      uploadPhoto: (source) async => 'https://example.com/mia.jpg',
     );
-    await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(Icons.add).last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.camera_alt_outlined).last);
@@ -232,18 +215,9 @@ void main() {
   testWidgets('typing a partial breed suggests matching dog breeds, but free text still saves', (tester) async {
     final repo = _FakePetsRepository([]);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          petsRepositoryProvider.overrideWithValue(repo),
-          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-        ],
-        child: const MaterialApp(home: HomeScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, repo);
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(Icons.add).last);
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'Rex');
@@ -263,18 +237,9 @@ void main() {
   testWidgets('breed suggestions are species-specific: a cat breed is not suggested for a dog', (tester) async {
     final repo = _FakePetsRepository([]);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          petsRepositoryProvider.overrideWithValue(repo),
-          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-        ],
-        child: const MaterialApp(home: HomeScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, repo);
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(Icons.add).last);
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(1), 'Siamois');
@@ -290,25 +255,15 @@ void main() {
 
     Future<_FakePetsRepository> openDeleteDialog(WidgetTester tester, {Object? deleteError}) async {
       final repo = _FakePetsRepository([pet])..deleteError = deleteError;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            petsRepositoryProvider.overrideWithValue(repo),
-            upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-          ],
-          child: const MaterialApp(home: HomeScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.edit_outlined));
-      await tester.pumpAndSettle();
+      await pumpApp(tester, repo);
+      await openEditForm(tester);
       await tester.tap(find.text('Supprimer Rex'));
       await tester.pumpAndSettle();
       expect(find.text('Supprimer Rex ?'), findsOneWidget);
       return repo;
     }
 
-    testWidgets('removes it from the list once confirmed', (tester) async {
+    testWidgets('goes back to the home screen, without it, once confirmed', (tester) async {
       final repo = await openDeleteDialog(tester);
 
       await tester.tap(find.text('Supprimer'));
@@ -340,18 +295,7 @@ void main() {
   });
 
   testWidgets('the pet list shows the species in French', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          petsRepositoryProvider.overrideWithValue(
-            _FakePetsRepository([const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')]),
-          ),
-          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
-        ],
-        child: const MaterialApp(home: HomeScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, _FakePetsRepository([const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')]));
 
     expect(find.text('Chien'), findsOneWidget);
     expect(find.text('dog'), findsNothing);

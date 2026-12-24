@@ -1,4 +1,5 @@
 import '../date_only.dart';
+import '../formatting.dart';
 
 class Pet {
   const Pet({
@@ -44,3 +45,9 @@ class Pet {
 const _speciesLabels = {'dog': 'Chien', 'cat': 'Chat', 'other': 'Autre'};
 
 String speciesLabel(String species) => _speciesLabels[species] ?? species;
+
+/// "Berger Allemand · 5 ans"
+String petDescription(Pet pet) => [
+  pet.breed ?? speciesLabel(pet.species),
+  if (pet.birthDate case final birthDate?) ageLabel(birthDate),
+].join(' · ');

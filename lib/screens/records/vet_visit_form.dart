@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../models/vet_visit.dart';
-import '../../../providers/reminders_provider.dart';
-import '../../../providers/vet_visits_provider.dart';
-import '../../../widgets/app_form_sheet.dart';
-import '../../../widgets/date_field.dart';
-import '../../../widgets/delete_record_button.dart';
-import '../../../widgets/labeled_field.dart';
-import '../../../widgets/notes_field.dart';
+import '../../models/vet_visit.dart';
+import '../../providers/reminders_provider.dart';
+import '../../providers/vet_visits_provider.dart';
+import '../../widgets/app_form_sheet.dart';
+import '../../widgets/date_field.dart';
+import '../../widgets/delete_record_button.dart';
+import '../../widgets/labeled_field.dart';
+import '../../widgets/notes_field.dart';
 
 class VetVisitForm extends ConsumerStatefulWidget {
   const VetVisitForm({required this.petId, this.existing, super.key});

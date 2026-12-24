@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/providers/vet_visits_provider.dart';
 import 'package:pawfolio/repositories/vet_visits_repository.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/vet_visits_tab.dart';
+import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 
 void main() {
   testWidgets('editing a vet visit pre-fills the sheet and calls update', (tester) async {
@@ -23,7 +23,7 @@ void main() {
             _FakeVetVisitsRepository([visit], onUpdate: (v) => updated = v),
           ),
         ],
-        child: const MaterialApp(home: VetVisitsTab(petId: 'p1')),
+        child: const MaterialApp(home: VetVisitsScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();

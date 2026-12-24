@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/providers/weight_entries_provider.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/weight_tab.dart';
+import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/widgets/empty_state.dart';
 
 void main() {
@@ -16,7 +16,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [weightEntriesProvider('p1').overrideWith((ref) async => entries)],
-        child: const MaterialApp(home: WeightTab(petId: 'p1')),
+        child: const MaterialApp(home: WeightScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();
@@ -32,7 +32,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [weightEntriesProvider('p1').overrideWith((ref) async => entries)],
-        child: const MaterialApp(home: WeightTab(petId: 'p1')),
+        child: const MaterialApp(home: WeightScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();
@@ -49,7 +49,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [weightEntriesProvider('p1').overrideWith((ref) async => entries)],
-        child: const MaterialApp(home: WeightTab(petId: 'p1')),
+        child: const MaterialApp(home: WeightScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();
@@ -61,7 +61,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [weightEntriesProvider('p1').overrideWith((ref) async => <WeightEntry>[])],
-        child: const MaterialApp(home: WeightTab(petId: 'p1')),
+        child: const MaterialApp(home: WeightScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();

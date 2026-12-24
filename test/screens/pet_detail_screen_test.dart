@@ -1,18 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pet_exporter.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/models/vaccination.dart';
+import 'package:pawfolio/models/vet_visit.dart';
+import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
-import 'package:pawfolio/providers/vaccinations_provider.dart';
-import 'package:pawfolio/providers/weight_entries_provider.dart';
-import 'package:pawfolio/providers/treatments_provider.dart';
-import 'package:pawfolio/providers/vet_visits_provider.dart';
+import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/widgets/pet_avatar.dart';
 
+import '../due_item.dart';
+import '../fake_records.dart';
+
 void main() {
-  testWidgets("shows the pet's name, species, and breed in the header", (tester) async {
+  testWidgets("shows the pet's portrait, name and breed", (tester) async {
     final pets = [
       const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog', breed: 'Labrador'),
     ];
@@ -21,20 +28,18 @@ void main() {
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => pets),
-          vaccinationsProvider('p1').overrideWith((ref) async => []),
-          weightEntriesProvider('p1').overrideWith((ref) async => []),
-          treatmentsProvider('p1').overrideWith((ref) async => []),
-          vetVisitsProvider('p1').overrideWith((ref) async => []),
+          upcomingRemindersProvider.overrideWith((ref) async => []),
+          ...FakeRecords().overrides,
         ],
         child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Rex'), findsOneWidget);
-    expect(find.text('Chien'), findsOneWidget);
+    // The second one is the title bar's, there once the portrait has scrolled away.
+    expect(find.text('Rex'), findsNWidgets(2));
     expect(find.text('Labrador'), findsOneWidget);
-    expect(find.byType(PetAvatar), findsOneWidget);
+    expect(find.byType(PetPortrait), findsOneWidget);
   });
 
   testWidgets('the export button offers PDF, CSV, and JSON', (tester) async {
@@ -44,10 +49,8 @@ void main() {
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => pets),
-          vaccinationsProvider('p1').overrideWith((ref) async => []),
-          weightEntriesProvider('p1').overrideWith((ref) async => []),
-          treatmentsProvider('p1').overrideWith((ref) async => []),
-          vetVisitsProvider('p1').overrideWith((ref) async => []),
+          upcomingRemindersProvider.overrideWith((ref) async => []),
+          ...FakeRecords().overrides,
         ],
         child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
       ),
@@ -70,10 +73,8 @@ void main() {
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => pets),
-          vaccinationsProvider('p1').overrideWith((ref) async => []),
-          weightEntriesProvider('p1').overrideWith((ref) async => []),
-          treatmentsProvider('p1').overrideWith((ref) async => []),
-          vetVisitsProvider('p1').overrideWith((ref) async => []),
+          upcomingRemindersProvider.overrideWith((ref) async => []),
+          ...FakeRecords().overrides,
           petExporterProvider.overrideWithValue((pet, format) async => requestedFormat = format),
         ],
         child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
@@ -98,10 +99,8 @@ void main() {
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => pets),
-          vaccinationsProvider('p1').overrideWith((ref) async => []),
-          weightEntriesProvider('p1').overrideWith((ref) async => []),
-          treatmentsProvider('p1').overrideWith((ref) async => []),
-          vetVisitsProvider('p1').overrideWith((ref) async => []),
+          upcomingRemindersProvider.overrideWith((ref) async => []),
+          ...FakeRecords().overrides,
         ],
         child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
       ),
@@ -126,10 +125,8 @@ void main() {
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => pets),
-          vaccinationsProvider('p1').overrideWith((ref) async => []),
-          weightEntriesProvider('p1').overrideWith((ref) async => []),
-          treatmentsProvider('p1').overrideWith((ref) async => []),
-          vetVisitsProvider('p1').overrideWith((ref) async => []),
+          upcomingRemindersProvider.overrideWith((ref) async => []),
+          ...FakeRecords().overrides,
         ],
         child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
       ),
@@ -146,10 +143,8 @@ void main() {
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => pets),
-          vaccinationsProvider('p1').overrideWith((ref) async => []),
-          weightEntriesProvider('p1').overrideWith((ref) async => []),
-          treatmentsProvider('p1').overrideWith((ref) async => []),
-          vetVisitsProvider('p1').overrideWith((ref) async => []),
+          upcomingRemindersProvider.overrideWith((ref) async => []),
+          ...FakeRecords().overrides,
         ],
         child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
       ),
@@ -157,5 +152,136 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.info_outline), findsNothing);
+  });
+
+  group('health', () {
+    Future<void> pumpPage(
+      WidgetTester tester, {
+      required FakeRecords records,
+      List<DueItem> reminders = const [],
+    }) async {
+      tester.view
+        ..physicalSize = const Size(400, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            petsProvider.overrideWith(
+              (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
+            ),
+            upcomingRemindersProvider.overrideWith((ref) async => reminders),
+            ...records.overrides,
+          ],
+          child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('each tile shows what is most pressing, or else what was last done', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        records: FakeRecords(
+          treatments: [
+            Treatment(
+              id: 't1',
+              petId: 'p1',
+              type: 'dewormer',
+              name: 'Milbemax',
+              dateGiven: DateTime(2024, 9, 24),
+            ),
+          ],
+          weights: [
+            WeightEntry(id: 'w2', petId: 'p1', weightKg: 32.4, recordedAt: DateTime(2024, 12, 2)),
+            WeightEntry(id: 'w1', petId: 'p1', weightKg: 32.1, recordedAt: DateTime(2024, 9, 3)),
+          ],
+        ),
+        reminders: [
+          dueItem('Rage', inDays(-35)),
+          dueItem('Typhus', inDays(4)),
+          dueItem('Contrôle', DateTime(2099, 1, 12), source: ReminderSource.vetVisit),
+          dueItem("Un autre animal", inDays(-1), petId: 'p2'),
+        ],
+      );
+
+      expect(find.text('Rage'), findsOneWidget);
+      expect(find.text('35 j de retard'), findsOneWidget);
+      expect(find.text('Typhus'), findsNothing);
+      expect(find.text('Un autre animal'), findsNothing);
+      expect(find.text('Donné le 24 sept. 2024'), findsOneWidget);
+      expect(find.text('Prévu le 12 janv.'), findsOneWidget);
+      expect(find.text('+0,3 kg en 3 mois'), findsOneWidget);
+    });
+
+    testWidgets('the history goes from the latest record to the oldest, year by year', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        records: FakeRecords(
+          vaccinations: [
+            Vaccination(
+              id: 'v1',
+              petId: 'p1',
+              name: 'Rage',
+              dateAdministered: DateTime(2023, 11, 19),
+              notes: 'Lot A12',
+            ),
+          ],
+          vetVisits: [
+            VetVisit(id: 'r1', petId: 'p1', visitDate: DateTime(2099), reason: 'À venir'),
+            VetVisit(id: 'r2', petId: 'p1', visitDate: DateTime(2024, 9, 3), reason: 'Boiterie'),
+          ],
+        ),
+      );
+
+      double top(String text) => tester.getTopLeft(find.text(text).last).dy;
+      expect(top('Historique'), lessThan(top('2024')));
+      expect(top('2024'), lessThan(top('Boiterie')));
+      expect(top('Boiterie'), lessThan(top('2023')));
+      expect(top('2023'), lessThan(top('Rage')));
+      expect(find.text('Vaccin · Lot A12'), findsOneWidget);
+      // Only what has been done: the visit to come is on its tile.
+      expect(find.text('2099'), findsNothing);
+    });
+
+    testWidgets('a line of the history opens it for editing', (tester) async {
+      final records = FakeRecords(
+        weights: [
+          WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024)),
+        ],
+      );
+      await pumpPage(tester, records: records);
+
+      await tester.tap(find.text('12,5 kg').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '12,7');
+      final answer = Completer<void>();
+      records.weights.delay = answer.future;
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      // The page keeps what it shows, and its position, until the answer comes.
+      expect(find.text('12,5 kg'), findsNWidgets(2));
+      answer.complete();
+      await tester.pumpAndSettle();
+
+      expect(records.weights.rows.single.weightKg, 12.7);
+      expect(find.text('12,7 kg'), findsNWidgets(2));
+    });
+  });
+
+  testWidgets('says so when the pet does not exist any more', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [petsProvider.overrideWith((ref) async => [])],
+        child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text("Cet animal n'existe plus"), findsOneWidget);
   });
 }

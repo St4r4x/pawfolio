@@ -9,15 +9,17 @@ import 'inline_error.dart';
 import 'pet_avatar.dart';
 
 /// Opens [form], a widget built on [AppFormSheet], from the bottom of the
-/// screen.
-Future<void> showFormSheet(BuildContext context, Widget form) => showModalBottomSheet<void>(
-  context: context,
-  // Above the navigation bar, not wedged on top of it.
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  builder: (_) => form,
-);
+/// screen. Returns whether it was saved.
+Future<bool> showFormSheet(BuildContext context, Widget form) async =>
+    await showModalBottomSheet<bool>(
+      context: context,
+      // Above the navigation bar, not wedged on top of it.
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => form,
+    ) ??
+    false;
 
 /// Below this height, a header and a button that stay in view would leave no
 /// room to see the field being filled in.
@@ -66,7 +68,7 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
     if (problem != null) return;
     try {
       await widget.onSave();
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {
         setState(() {

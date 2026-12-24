@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../date_only.dart';
 import '../models/vaccination.dart';
 
 abstract class VaccinationsRepository {
@@ -7,6 +8,13 @@ abstract class VaccinationsRepository {
   Future<void> create(Vaccination vaccination);
   Future<void> update(Vaccination vaccination);
   Future<void> delete(String id);
+
+  /// Saves [renewed] and settles the reminder of the record it follows, both
+  /// or neither.
+  Future<void> renew(String previousId, Vaccination renewed);
+
+  /// Postpones a record's reminder. Its due date stays as it was.
+  Future<void> snooze(String id, DateTime until);
 }
 
 class SupabaseVaccinationsRepository implements VaccinationsRepository {
@@ -37,5 +45,21 @@ class SupabaseVaccinationsRepository implements VaccinationsRepository {
   @override
   Future<void> delete(String id) async {
     await _client.from('vaccinations').delete().eq('id', id);
+  }
+
+  @override
+  Future<void> renew(String previousId, Vaccination renewed) async {
+    await _client.rpc<void>(
+      'renew_vaccination',
+      params: {'previous_id': previousId, 'renewed': renewed.toInsertJson()},
+    );
+  }
+
+  @override
+  Future<void> snooze(String id, DateTime until) async {
+    await _client
+        .from('vaccinations')
+        .update({'snoozed_until': dateOnly(until)})
+        .eq('id', id);
   }
 }

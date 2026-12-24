@@ -8,7 +8,7 @@ import '../../reminders.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
-import '../../widgets/reminder_tile.dart';
+import 'widgets/reminder_tile.dart';
 
 const _sectionTitles = {
   ReminderUrgency.overdue: 'En retard',
@@ -52,7 +52,17 @@ class RemindersScreen extends ConsumerWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 28),
-                    child: TileCard(tiles: [for (final item in section) ReminderTile(item)]),
+                    child: TileCard(
+                      tiles: [
+                        for (final item in section)
+                          ReminderTile(
+                            item,
+                            actions: urgency == ReminderUrgency.later
+                                ? ReminderTileActions.none
+                                : ReminderTileActions.all,
+                          ),
+                      ],
+                    ),
                   ),
                 ],
             ],

@@ -2,11 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({required this.illustration, required this.title, this.subtitle, super.key});
+  const EmptyState({
+    required this.illustration,
+    required this.title,
+    this.subtitle,
+    this.action,
+    super.key,
+  });
 
   final Widget illustration;
   final String title;
   final String? subtitle;
+
+  /// A button to get started.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +37,7 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ],
+            if (action != null) ...[const SizedBox(height: 20), action!],
           ],
         ),
       ),

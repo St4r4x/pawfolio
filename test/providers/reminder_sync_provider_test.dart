@@ -8,6 +8,8 @@ import 'package:pawfolio/providers/reminder_sync_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 
+import '../due_item.dart';
+
 class _FakeScheduler implements ReminderScheduler {
   final runs = <List<String>>[];
   bool fails = false;
@@ -31,7 +33,7 @@ void main() {
   setUp(() {
     userIds = StreamController<String?>.broadcast();
     scheduler = _FakeScheduler();
-    reminders = [DueItem(petId: 'p1', petName: 'Rex', label: 'Rage', dueDate: DateTime(2030))];
+    reminders = [dueItem('Rage', DateTime(2030))];
     container = ProviderContainer(
       overrides: [
         currentUserIdProvider.overrideWith((ref) => userIds.stream),
@@ -54,7 +56,7 @@ void main() {
     await pumpEventQueue();
     expect(scheduler.runs, [['Rage']]);
 
-    reminders.add(DueItem(petId: 'p1', petName: 'Rex', label: 'Milbemax', dueDate: DateTime(2031)));
+    reminders.add(dueItem('Milbemax', DateTime(2031)));
     container.invalidate(upcomingRemindersProvider);
     await pumpEventQueue();
     expect(scheduler.runs, [['Rage'], ['Rage', 'Milbemax']]);

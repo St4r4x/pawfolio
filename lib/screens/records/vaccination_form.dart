@@ -1,30 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../models/vaccination.dart';
-import '../../../providers/reminders_provider.dart';
-import '../../../providers/vaccinations_provider.dart';
-import '../../../widgets/app_form_sheet.dart';
-import '../../../widgets/date_field.dart';
-import '../../../widgets/delete_record_button.dart';
-import '../../../widgets/labeled_field.dart';
-import '../../../widgets/notes_field.dart';
+import '../../models/vaccination.dart';
+import '../../providers/reminders_provider.dart';
+import '../../providers/vaccinations_provider.dart';
+import '../../reminders.dart';
+import '../../widgets/app_form_sheet.dart';
+import '../../widgets/date_field.dart';
+import '../../widgets/delete_record_button.dart';
+import '../../widgets/labeled_field.dart';
+import '../../widgets/notes_field.dart';
 
 class VaccinationForm extends ConsumerStatefulWidget {
-  const VaccinationForm({required this.petId, this.existing, super.key});
+  const VaccinationForm({required this.petId, this.existing, this.renews, super.key})
+    : assert(existing == null || renews == null);
 
   final String petId;
+
+  /// The record to change, or null for a new one.
   final Vaccination? existing;
+
+  /// The record a new one follows: same vaccine, done today, and due again after
+  /// the same interval. Saving settles its reminder.
+  final Vaccination? renews;
 
   @override
   ConsumerState<VaccinationForm> createState() => _VaccinationFormState();
 }
 
 class _VaccinationFormState extends ConsumerState<VaccinationForm> {
-  late final _name = TextEditingController(text: widget.existing?.name);
+  late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late DateTime _date = widget.existing?.dateAdministered ?? DateTime.now();
-  late DateTime? _dueDate = widget.existing?.nextDueDate;
+  late DateTime? _dueDate = widget.existing?.nextDueDate ?? _renewedDueDate();
+
+  DateTime? _renewedDueDate() => switch (widget.renews) {
+    Vaccination(:final dateAdministered, :final nextDueDate?) => renewedDueDate(
+      given: dateAdministered,
+      due: nextDueDate,
+      doneOn: _date,
+    ),
+    _ => null,
+  };
 
   @override
   void dispose() {
@@ -41,10 +58,16 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
       name: _name.text.trim(),
       dateAdministered: _date,
       nextDueDate: _dueDate,
+      // Postponed from one due date, not from the next one chosen.
+      snoozedUntil: _dueDate == existing?.nextDueDate ? existing?.snoozedUntil : null,
       notes: notesOrNull(_notes),
     );
     final repository = ref.read(vaccinationsRepositoryProvider);
-    await (existing == null ? repository.create(vaccination) : repository.update(vaccination));
+    await switch ((existing, widget.renews)) {
+      (null, null) => repository.create(vaccination),
+      (null, final renews?) => repository.renew(renews.id, vaccination),
+      _ => repository.update(vaccination),
+    };
     ref.invalidate(vaccinationsProvider(widget.petId));
     ref.invalidate(upcomingRemindersProvider);
   }

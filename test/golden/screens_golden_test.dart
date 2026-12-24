@@ -12,22 +12,25 @@ import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
+import 'package:pawfolio/providers/clock_provider.dart';
+import 'package:pawfolio/providers/first_name_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
-import 'package:pawfolio/providers/treatments_provider.dart';
-import 'package:pawfolio/providers/vaccinations_provider.dart';
-import 'package:pawfolio/providers/vet_visits_provider.dart';
-import 'package:pawfolio/providers/weight_entries_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
+import 'package:pawfolio/screens/records/vaccinations_screen.dart';
+import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
 import 'package:pawfolio/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../due_item.dart';
+import '../fake_records.dart';
 
 // Reference pictures of the key screens, in light and dark. After an intended
 // change, redraw them with `flutter test --update-goldens test/golden` and
@@ -36,12 +39,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 // They only run on Linux, like CI: text is drawn slightly differently on macOS
 // and Windows.
 
-/// Dates shown as a number of days have to stay the same from day to day.
-DateTime _inDays(int days) {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month, now.day + days);
-}
-
 final _pets = [
   Pet(
     id: 'rex',
@@ -49,7 +46,7 @@ final _pets = [
     name: 'Rex',
     species: 'dog',
     breed: 'Berger Allemand',
-    birthDate: _inDays(-5 * 365 - 90),
+    birthDate: inDays(-5 * 365 - 90),
   ),
   Pet(
     id: 'mia',
@@ -57,16 +54,36 @@ final _pets = [
     name: 'Mia',
     species: 'cat',
     breed: 'Maine Coon',
-    birthDate: DateTime(2020, 3, 12),
+    birthDate: inDays(-6 * 365 - 90),
   ),
   const Pet(id: 'noisette', ownerId: 'u1', name: 'Noisette', species: 'other'),
 ];
 
+// Dates shown as a number of days have to stay the same from day to day; the
+// others are fixed, and far enough to stay in the future.
 final _reminders = [
-  DueItem(petId: 'rex', petName: 'Rex', label: 'Rage', dueDate: _inDays(-35)),
-  DueItem(petId: 'rex', petName: 'Rex', label: 'Milbemax', dueDate: _inDays(0)),
-  DueItem(petId: 'mia', petName: 'Mia', label: 'Typhus-coryza', dueDate: _inDays(4)),
-  DueItem(petId: 'noisette', petName: 'Noisette', label: 'Contrôle annuel', dueDate: _inDays(19)),
+  dueItem('Rage', inDays(-35), petId: 'rex'),
+  dueItem(
+    'Milbemax',
+    inDays(0),
+    petId: 'rex',
+    source: ReminderSource.treatment,
+    recordId: 't1',
+  ),
+  dueItem('Typhus-coryza', inDays(4), petId: 'mia', petName: 'Mia'),
+  dueItem(
+    'Contrôle annuel',
+    inDays(19),
+    petId: 'noisette',
+    petName: 'Noisette',
+    source: ReminderSource.vetVisit,
+  ),
+  dueItem(
+    'Contrôle annuel',
+    DateTime(2099, 1, 12),
+    petId: 'rex',
+    source: ReminderSource.vetVisit,
+  ),
 ];
 
 final _vaccinations = [
@@ -136,6 +153,14 @@ GoRouter _router(String location) => GoRouter(
       path: '/pets/:id',
       builder: (_, state) => PetDetailScreen(petId: state.pathParameters['id']!),
     ),
+    GoRoute(
+      path: '/pets/:id/vaccins',
+      builder: (_, state) => VaccinationsScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/poids',
+      builder: (_, state) => WeightScreen(petId: state.pathParameters['id']!),
+    ),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
   ],
@@ -170,10 +195,14 @@ void main() {
         overrides: [
           petsProvider.overrideWith((ref) async => _pets),
           upcomingRemindersProvider.overrideWith((ref) async => _reminders),
-          vaccinationsProvider('rex').overrideWith((ref) async => _vaccinations),
-          treatmentsProvider('rex').overrideWith((ref) async => _treatments),
-          vetVisitsProvider('rex').overrideWith((ref) async => _visits),
-          weightEntriesProvider('rex').overrideWith((ref) async => _weights),
+          firstNameProvider.overrideWith((ref) => Stream.value('Camille')),
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 24)),
+          ...FakeRecords(
+            vaccinations: _vaccinations,
+            treatments: _treatments,
+            vetVisits: _visits,
+            weights: _weights,
+          ).overrides,
         ],
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
@@ -194,11 +223,12 @@ void main() {
   final screens = <String, (String, List<Finder>)>{
     'accueil': ('/', []),
     'rappels': ('/reminders', []),
-    'fiche_vaccins': ('/', [rex]),
-    'fiche_poids': ('/', [rex, find.text('Poids')]),
-    'fiche_traitements': ('/', [rex, find.text('Traitements')]),
-    'formulaire_vaccin': ('/', [rex, find.text('Rage')]),
-    'formulaire_animal': ('/', [find.byTooltip('Modifier Mia')]),
+    'fiche': ('/', [rex]),
+    'fiche_chat': ('/', [find.text('Mia')]),
+    'vaccins': ('/', [rex, find.text('Vaccins')]),
+    'poids': ('/', [rex, find.text('Poids').first]),
+    'formulaire_vaccin': ('/', [rex, find.text('Vaccins'), find.text('Leptospirose')]),
+    'formulaire_animal': ('/', [find.text('Noisette'), find.byTooltip('Modifier Noisette')]),
     'profil': ('/profile', []),
     'connexion': ('/login', []),
     'premier_animal': ('/onboarding', [find.text('Continuer')]),
@@ -213,6 +243,8 @@ void main() {
         try {
           await open(tester, location, themeMode);
           for (final target in taps) {
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
             await tester.tap(target);
             await tester.pumpAndSettle();
           }

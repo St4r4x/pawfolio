@@ -7,7 +7,7 @@ import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/repositories/vaccinations_repository.dart';
 
-class _CountingVaccinationsRepository implements VaccinationsRepository {
+class _CountingVaccinationsRepository extends Fake implements VaccinationsRepository {
   int fetchForPetCallCount = 0;
 
   @override

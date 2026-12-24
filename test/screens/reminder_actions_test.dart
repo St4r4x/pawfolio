@@ -1,0 +1,203 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/formatting.dart';
+import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/models/vaccination.dart';
+import 'package:pawfolio/models/vet_visit.dart';
+import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/screens/home/home_screen.dart';
+import 'package:pawfolio/screens/reminders/reminders_screen.dart';
+
+import '../due_item.dart';
+import '../fake_records.dart';
+
+void main() {
+  late FakeRecords records;
+  late List<DueItem> reminders;
+  late int reminderFetches;
+
+  setUp(() {
+    // Yearly, and 35 days late.
+    final due = inDays(-35);
+    records = FakeRecords(
+      vaccinations: [
+        Vaccination(
+          id: 'v1',
+          petId: 'p1',
+          name: 'Rage',
+          dateAdministered: DateTime(due.year - 1, due.month, due.day),
+          nextDueDate: due,
+          notes: 'Lot A12',
+        ),
+      ],
+      treatments: [
+        Treatment(
+          id: 't1',
+          petId: 'p1',
+          type: 'antiparasitic',
+          name: 'Collier',
+          dateGiven: inDays(-10),
+          nextDueDate: inDays(0),
+          reference: '340093',
+        ),
+      ],
+      vetVisits: [VetVisit(id: 'r1', petId: 'p1', visitDate: inDays(3), reason: 'Contrôle')],
+    );
+    reminders = [dueItem('Rage', due)];
+    reminderFetches = 0;
+  });
+
+  Future<void> pump(WidgetTester tester, Widget screen) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          petsProvider.overrideWith(
+            (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
+          ),
+          upcomingRemindersProvider.overrideWith((ref) async {
+            reminderFetches++;
+            return [...reminders];
+          }),
+          ...records.overrides,
+        ],
+        child: MaterialApp(home: screen),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('from the home screen, two taps deal with a late vaccination', (tester) async {
+    final vibrations = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'HapticFeedback.vibrate') vibrations.add(call.arguments);
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pump(tester, const HomeScreen());
+
+    await tap(tester, 'Fait');
+    // Settled on the server, the reminder is gone by the time it is reloaded.
+    reminders.clear();
+    await tap(tester, 'Enregistrer');
+
+    expect(records.vaccinations.renewed, ['v1']);
+    final saved = records.vaccinations.rows.last;
+    expect(saved.name, 'Rage');
+    expect(DateUtils.dateOnly(saved.dateAdministered), inDays(0));
+    final today = inDays(0);
+    expect(saved.nextDueDate, DateTime(today.year + 1, today.month, today.day));
+    // The batch number is that of the last dose.
+    expect(saved.notes, isNull);
+
+    expect(reminderFetches, 2);
+    expect(find.text('Rien à faire cette semaine'), findsOneWidget);
+    expect(find.text("Rage : c'est noté pour Rex."), findsOneWidget);
+    expect(vibrations, ['HapticFeedbackType.mediumImpact']);
+  });
+
+  testWidgets('a treatment keeps its type and reference', (tester) async {
+    reminders = [
+      dueItem('Collier', inDays(0), source: ReminderSource.treatment, recordId: 't1'),
+    ];
+    await pump(tester, const RemindersScreen());
+
+    await tap(tester, 'Fait');
+    await tap(tester, 'Enregistrer');
+
+    expect(records.treatments.renewed, ['t1']);
+    expect(find.text("Collier : c'est noté pour Rex."), findsOneWidget);
+    final saved = records.treatments.rows.last;
+    expect((saved.type, saved.name, saved.reference), ('antiparasitic', 'Collier', '340093'));
+    expect(DateUtils.dateOnly(saved.dateGiven), inDays(0));
+    expect(saved.nextDueDate, inDays(10));
+  });
+
+  testWidgets('closing the form without saving changes nothing', (tester) async {
+    await pump(tester, const HomeScreen());
+
+    await tap(tester, 'Fait');
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+
+    expect(records.vaccinations.rows, hasLength(1));
+    expect(records.vaccinations.renewed, isEmpty);
+    expect(find.textContaining("c'est noté"), findsNothing);
+    expect(find.text('Fait'), findsOneWidget);
+  });
+
+  testWidgets('a record deleted meanwhile takes its reminder away, with a message', (
+    tester,
+  ) async {
+    records.vaccinations.rows.clear();
+    await pump(tester, const HomeScreen());
+
+    reminders.clear();
+    await tap(tester, 'Fait');
+
+    expect(find.text("Ce rappel n'existe plus."), findsOneWidget);
+    expect(find.text('Rien à faire cette semaine'), findsOneWidget);
+  });
+
+  for (final (days, choice) in [(1, "D'un jour"), (7, "D'une semaine")]) {
+    testWidgets('"Reporter" $choice counts from today when late, and can be undone', (
+      tester,
+    ) async {
+      await pump(tester, const RemindersScreen());
+
+      await tap(tester, 'Reporter');
+      expect(find.text(capitalized(weekdayDate(inDays(days)))), findsOneWidget);
+      await tap(tester, choice);
+
+      expect(records.vaccinations.snoozes, [('v1', inDays(days))]);
+      expect(find.text('Rappel reporté au ${dayMonth(inDays(days))}'), findsOneWidget);
+      expect(reminderFetches, 2);
+
+      await tap(tester, 'Annuler');
+      expect(records.vaccinations.snoozes.last, ('v1', inDays(-35)));
+      expect(reminderFetches, 3);
+    });
+  }
+
+  testWidgets('a failure to postpone is explained', (tester) async {
+    records.vaccinations.failure = Exception('PGRST301');
+    await pump(tester, const RemindersScreen());
+
+    await tap(tester, 'Reporter');
+    await tap(tester, "D'un jour");
+
+    expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
+    expect(find.textContaining('reporté'), findsNothing);
+  });
+
+  testWidgets('an appointment is changed, not done nor postponed', (tester) async {
+    reminders = [
+      dueItem('Contrôle', inDays(3), source: ReminderSource.vetVisit, recordId: 'r1'),
+    ];
+    await pump(tester, const RemindersScreen());
+
+    expect(find.text('Fait'), findsNothing);
+    expect(find.text('Reporter'), findsNothing);
+    await tap(tester, 'Modifier');
+    await tester.enterText(find.byType(TextField).first, 'Contrôle annuel');
+    await tap(tester, 'Enregistrer');
+
+    expect(records.vetVisits.rows.single.reason, 'Contrôle annuel');
+  });
+}

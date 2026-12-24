@@ -14,8 +14,9 @@ Future<String?> _uploadPetPhoto(ImageSource source) async {
   final picked = await ImagePicker().pickImage(
     source: source,
     imageQuality: 85,
-    maxWidth: 512,
-    maxHeight: 512,
+    // As wide as a phone's screen: the pet's page shows it edge to edge.
+    maxWidth: 1280,
+    maxHeight: 1280,
   );
   if (picked == null) return null;
 
