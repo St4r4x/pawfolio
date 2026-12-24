@@ -46,9 +46,12 @@ shipping the matching app version:
 supabase db push
 ```
 
-For the password-reset email to reopen the Android app, add
-`com.pawfolio.pawfolio://reset-password` to the hosted project's redirect URLs
-(Supabase dashboard, Authentication → URL Configuration).
+For the links in emails to reopen the Android app, add
+`com.pawfolio.pawfolio://reset-password` and
+`com.pawfolio.pawfolio://confirm-email` to the hosted project's redirect URLs
+(Supabase dashboard, Authentication → URL Configuration). A link whose address
+is missing there opens the project's site URL instead, which is
+`http://localhost:3000` by default.
 
 ## Project layout
 
