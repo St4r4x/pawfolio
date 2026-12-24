@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/pet.dart';
@@ -11,16 +9,13 @@ import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 
-const _localNotificationsChannel = MethodChannel(
-  'dexterous.com/flutter/local_notifications',
-);
-
 class _FakePetsRepository implements PetsRepository {
   _FakePetsRepository(this.pets);
 
   final List<Pet> pets;
   Pet? updated;
   Pet? created;
+  Object? deleteError;
 
   @override
   Future<List<Pet>> fetchAll() async => pets;
@@ -36,23 +31,15 @@ class _FakePetsRepository implements PetsRepository {
     updated = pet;
     return pet;
   }
+
+  @override
+  Future<void> delete(Pet pet) async {
+    if (deleteError != null) throw deleteError!;
+    pets.remove(pet);
+  }
 }
 
 void main() {
-  setUp(() {
-    AndroidFlutterLocalNotificationsPlugin.registerWith();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          _localNotificationsChannel,
-          (call) async => null,
-        );
-  });
-
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_localNotificationsChannel, null);
-  });
-
   testWidgets('editing a pet pre-fills the sheet and calls update', (
     tester,
   ) async {
@@ -296,5 +283,77 @@ void main() {
     // Only the input field itself shows "Siamois" — no suggestion tile echoes it,
     // since it's a cat breed and this pet's species is dog.
     expect(find.text('Siamois'), findsOneWidget);
+  });
+
+  group('deleting a pet', () {
+    const pet = Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog');
+
+    Future<_FakePetsRepository> openDeleteDialog(WidgetTester tester, {Object? deleteError}) async {
+      final repo = _FakePetsRepository([pet])..deleteError = deleteError;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            petsRepositoryProvider.overrideWithValue(repo),
+            upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
+          ],
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Supprimer Rex'));
+      await tester.pumpAndSettle();
+      expect(find.text('Supprimer Rex ?'), findsOneWidget);
+      return repo;
+    }
+
+    testWidgets('removes it from the list once confirmed', (tester) async {
+      final repo = await openDeleteDialog(tester);
+
+      await tester.tap(find.text('Supprimer'));
+      await tester.pumpAndSettle();
+
+      expect(repo.pets, isEmpty);
+      expect(find.text('Aucun animal pour le moment'), findsOneWidget);
+    });
+
+    testWidgets('does nothing when cancelled', (tester) async {
+      final repo = await openDeleteDialog(tester);
+
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+
+      expect(repo.pets, [pet]);
+    });
+
+    testWidgets('keeps the sheet open with a readable message when it fails', (tester) async {
+      await openDeleteDialog(tester, deleteError: Exception('PGRST301'));
+
+      await tester.tap(find.text('Supprimer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
+      expect(find.textContaining('PGRST301'), findsNothing);
+      expect(find.text('Supprimer Rex'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the pet list shows the species in French', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          petsRepositoryProvider.overrideWithValue(
+            _FakePetsRepository([const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')]),
+          ),
+          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chien'), findsOneWidget);
+    expect(find.text('dog'), findsNothing);
   });
 }

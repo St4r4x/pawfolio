@@ -21,6 +21,9 @@ class _CountingVaccinationsRepository implements VaccinationsRepository {
 
   @override
   Future<void> update(Vaccination vaccination) async {}
+
+  @override
+  Future<void> delete(String id) async {}
 }
 
 void main() {

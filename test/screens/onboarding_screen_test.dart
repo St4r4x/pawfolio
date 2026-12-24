@@ -31,6 +31,9 @@ class _FakePetsRepository implements PetsRepository {
 
   @override
   Future<Pet> update(Pet pet) async => pet;
+
+  @override
+  Future<void> delete(Pet pet) async {}
 }
 
 GoRouter _buildTestRouter() => GoRouter(

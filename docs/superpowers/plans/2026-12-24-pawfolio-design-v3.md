@@ -84,12 +84,12 @@ marqués ✔ ont été reproduits par un test.
 Chaque lot est une PR livrable seule, avec ses tests.
 
 ### Lot 0 : fiabilité 🟡
-- [ ] Corriger les bugs 1 à 9.
-- [ ] Afficher les retards sans faux positifs : ignorer une échéance si une entrée plus
+- [x] Corriger les bugs 1 à 9.
+- [x] Afficher les retards sans faux positifs : ignorer une échéance si une entrée plus
       récente du même nom existe pour cet animal, et ne jamais compter un RDV passé comme
       un retard. Il faut ajouter `source` et `record_id` à la vue `upcoming_reminders`.
-- [ ] Suppression d'un animal (avec confirmation) et des entrées (avec « Annuler »).
-- [ ] CI GitHub Actions : `flutter analyze` et `flutter test`. Il n'y en a pas aujourd'hui.
+- [x] Suppression d'un animal (avec confirmation) et des entrées (avec « Annuler »).
+- [x] CI GitHub Actions : `flutter analyze` et `flutter test`. Il n'y en a pas aujourd'hui.
 
 **Terminé quand :** un vaccin ajouté avec rappel programme sa notification sans autre action,
 et un rappel dépassé reste visible.
@@ -103,6 +103,8 @@ et un rappel dépassé reste visible.
 - [ ] `lib/widgets/` : `AsyncBody` (chargement, erreur, vide), `RecordTile`, `StatusPill`,
       `AppFormSheet`, `DateField`, `SpeciesPicker`. La spec v2 refusait une bibliothèque de
       composants ; les quatre onglets répètent maintenant la même structure sur 843 lignes.
+- [ ] Calendriers et boutons système en français (`flutter_localizations`) : aujourd'hui
+      « Select date », « Cancel » et semaine qui commence le dimanche.
 - [ ] `lib/formatting.dart` : dates, âge et poids en français. `dateOnly` reste pour la base.
 - [ ] Captures de référence (golden tests) des écrans clés, clair et sombre. La spec v2 les
       jugeait excessives, mais elles auraient montré le rose et les textes coupés.

@@ -17,7 +17,7 @@ void main() {
     expect(vaccination.notes, 'Bien toléré');
   });
 
-  test('toInsertJson omits null optional fields', () {
+  test('toInsertJson omits null notes but sends a null next_due_date, so removing a reminder persists', () {
     final vaccination = Vaccination(
       id: '',
       petId: 'p1',
@@ -25,7 +25,8 @@ void main() {
       dateAdministered: DateTime(2024, 1, 15),
     );
     final json = vaccination.toInsertJson();
-    expect(json.containsKey('next_due_date'), isFalse);
+    expect(json.containsKey('next_due_date'), isTrue);
+    expect(json['next_due_date'], isNull);
     expect(json.containsKey('notes'), isFalse);
     expect(json['date_administered'], '2024-01-15');
   });

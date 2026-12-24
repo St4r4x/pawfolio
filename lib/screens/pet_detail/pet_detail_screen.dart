@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/breed_predispositions.dart';
 import '../../date_only.dart';
+import '../../error_message.dart';
 import '../../export/pet_exporter.dart';
 import '../../models/pet.dart';
 import '../../providers/pets_provider.dart';
@@ -41,7 +42,7 @@ class PetDetailScreen extends ConsumerWidget {
     final petsAsync = ref.watch(petsProvider);
     final pet = petsAsync.when(
       loading: () => null,
-      error: (_, __) => null,
+      error: (_, _) => null,
       data: (pets) => _findPet(pets, petId),
     );
 
@@ -184,7 +185,7 @@ void _showExportSheet(BuildContext context, WidgetRef ref, Pet pet) {
                   await ref.read(petExporterProvider)(pet, option.format);
                 } catch (error) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur export: $error')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(error))));
                   }
                 }
               },

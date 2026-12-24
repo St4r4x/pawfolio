@@ -26,11 +26,13 @@ class Vaccination {
         notes: json['notes'] as String?,
       );
 
+  // next_due_date is always sent, even null: toInsertJson is reused for
+  // update(), and an omitted key would keep a reminder the user just removed.
   Map<String, dynamic> toInsertJson() => {
         'pet_id': petId,
         'name': name,
         'date_administered': dateOnly(dateAdministered),
-        if (nextDueDate != null) 'next_due_date': dateOnly(nextDueDate!),
+        'next_due_date': nextDueDate == null ? null : dateOnly(nextDueDate!),
         if (notes != null) 'notes': notes,
       };
 }

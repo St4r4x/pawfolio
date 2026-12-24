@@ -32,16 +32,16 @@ class Treatment {
         reference: json['reference'] as String?,
       );
 
+  // next_due_date and reference are always sent, even null: toInsertJson is
+  // reused for update(), and an omitted key would keep a reminder or a scanned
+  // reference the user just removed.
   Map<String, dynamic> toInsertJson() => {
         'pet_id': petId,
         'type': type,
         'name': name,
         'date_given': dateOnly(dateGiven),
-        if (nextDueDate != null) 'next_due_date': dateOnly(nextDueDate!),
+        'next_due_date': nextDueDate == null ? null : dateOnly(nextDueDate!),
         if (notes != null) 'notes': notes,
-        // Unlike notes/nextDueDate above, always sent (even null): toInsertJson
-        // is reused for update(), and an omitted key would leave a previously
-        // scanned reference stuck instead of letting it be cleared.
         'reference': reference,
       };
 }

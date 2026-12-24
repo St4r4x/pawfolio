@@ -20,6 +20,9 @@ class _FakeVaccinationsRepository implements VaccinationsRepository {
 
   @override
   Future<void> update(Vaccination vaccination) async => updated = vaccination;
+
+  @override
+  Future<void> delete(String id) async {}
 }
 
 void main() {

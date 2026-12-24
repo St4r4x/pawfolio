@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/pet.dart';
@@ -13,8 +11,6 @@ import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/repositories/vaccinations_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
-
-const _localNotificationsChannel = MethodChannel('dexterous.com/flutter/local_notifications');
 
 class FakePetsRepository implements PetsRepository {
   final List<Pet> pets = [];
@@ -35,6 +31,9 @@ class FakePetsRepository implements PetsRepository {
     if (index != -1) pets[index] = pet;
     return pet;
   }
+
+  @override
+  Future<void> delete(Pet pet) async => pets.removeWhere((p) => p.id == pet.id);
 }
 
 class FakeVaccinationsRepository implements VaccinationsRepository {
@@ -52,27 +51,12 @@ class FakeVaccinationsRepository implements VaccinationsRepository {
     final index = vaccinations.indexWhere((v) => v.id == vaccination.id);
     if (index != -1) vaccinations[index] = vaccination;
   }
+
+  @override
+  Future<void> delete(String id) async => vaccinations.removeWhere((v) => v.id == id);
 }
 
 void main() {
-  setUp(() {
-    // flutter_local_notifications 22.x resolves FlutterLocalNotificationsPlatform.instance
-    // via plugin registration, which only happens through GeneratedPluginRegistrant on a
-    // real device/platform channel setup — never in a plain widget test. Without this,
-    // ReminderScheduler.scheduleAll's cancelAll() throws a LateInitializationError before
-    // ever reaching the mocked channel below. Registering the method-channel-backed Android
-    // implementation directly routes calls through the channel we mock.
-    // ponytail: package's own registerWith(), not a hand-rolled fake platform impl.
-    AndroidFlutterLocalNotificationsPlugin.registerWith();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_localNotificationsChannel, (call) async => null);
-  });
-
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_localNotificationsChannel, null);
-  });
-
   testWidgets('add a pet, then add a vaccination, and see it in the list', (tester) async {
     final petsRepo = FakePetsRepository();
     final vaccinationsRepo = FakeVaccinationsRepository();

@@ -56,4 +56,7 @@ class _FakeTreatmentsRepository implements TreatmentsRepository {
 
   @override
   Future<void> update(Treatment treatment) async => onUpdate(treatment);
+
+  @override
+  Future<void> delete(String id) async {}
 }

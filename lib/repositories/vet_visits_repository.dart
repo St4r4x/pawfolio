@@ -23,4 +23,8 @@ class VetVisitsRepository {
   Future<void> update(VetVisit visit) async {
     await _client.from('vet_visits').update(visit.toInsertJson()).eq('id', visit.id);
   }
+
+  Future<void> delete(String id) async {
+    await _client.from('vet_visits').delete().eq('id', id);
+  }
 }

@@ -51,4 +51,7 @@ class _FakeWeightEntriesRepository implements WeightEntriesRepository {
 
   @override
   Future<void> update(WeightEntry entry) async => onUpdate(entry);
+
+  @override
+  Future<void> delete(String id) async {}
 }

@@ -21,6 +21,9 @@ class _CountingPetsRepository implements PetsRepository {
 
   @override
   Future<Pet> update(Pet pet) async => pet;
+
+  @override
+  Future<void> delete(Pet pet) async {}
 }
 
 void main() {

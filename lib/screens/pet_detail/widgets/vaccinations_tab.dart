@@ -3,11 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../date_only.dart';
+import '../../../error_message.dart';
 import '../../../models/vaccination.dart';
+import '../../../providers/reminders_provider.dart';
 import '../../../providers/vaccinations_provider.dart';
 import '../../../theme.dart';
+import '../../../widgets/delete_record_button.dart';
 import '../../../widgets/empty_state.dart';
+import '../../../widgets/inline_error.dart';
+import '../../../widgets/load_error.dart';
 import '../../../widgets/record_leading_icon.dart';
+import '../../../widgets/reminder_date_tile.dart';
 
 class VaccinationsTab extends ConsumerWidget {
   const VaccinationsTab({required this.petId, super.key});
@@ -21,17 +27,9 @@ class VaccinationsTab extends ConsumerWidget {
     return Scaffold(
       body: vaccinationsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Erreur: $error'),
-              TextButton(
-                onPressed: () => ref.invalidate(vaccinationsProvider(petId)),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => LoadError(
+          error: error,
+          onRetry: () => ref.invalidate(vaccinationsProvider(petId)),
         ),
         data: (vaccinations) => vaccinations.isEmpty
             ? EmptyState(
@@ -88,6 +86,7 @@ class VaccinationsTab extends ConsumerWidget {
     final nameController = TextEditingController(text: existing?.name ?? '');
     DateTime dateAdministered = existing?.dateAdministered ?? DateTime.now();
     DateTime? nextDueDate = existing?.nextDueDate;
+    String? saveError;
 
     showModalBottomSheet(
       context: context,
@@ -120,23 +119,11 @@ class VaccinationsTab extends ConsumerWidget {
                   if (picked != null) setState(() => dateAdministered = picked);
                 },
               ),
-              ListTile(
-                title: Text(
-                  nextDueDate == null
-                      ? 'Pas de rappel'
-                      : 'Rappel le ${dateOnly(nextDueDate!)}',
-                ),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: sheetContext,
-                    initialDate: nextDueDate ?? DateTime.now(),
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime(2100),
-                  );
-                  if (picked != null) setState(() => nextDueDate = picked);
-                },
+              ReminderDateTile(
+                date: nextDueDate,
+                onChanged: (date) => setState(() => nextDueDate = date),
               ),
+              if (saveError != null) InlineError(saveError!),
               FilledButton(
                 onPressed: () async {
                   if (nameController.text.trim().isEmpty) return;
@@ -168,17 +155,28 @@ class VaccinationsTab extends ConsumerWidget {
                           );
                     }
                     ref.invalidate(vaccinationsProvider(petId));
+                    ref.invalidate(upcomingRemindersProvider);
                     if (sheetContext.mounted) Navigator.of(sheetContext).pop();
                   } catch (error) {
                     if (sheetContext.mounted) {
-                      ScaffoldMessenger.of(
-                        sheetContext,
-                      ).showSnackBar(SnackBar(content: Text('Erreur: $error')));
+                      setState(() => saveError = errorMessage(error));
                     }
                   }
                 },
                 child: Text(existing == null ? 'Ajouter' : 'Enregistrer'),
               ),
+              if (existing != null)
+                DeleteRecordButton(
+                  deletedMessage: 'Vaccin supprimé',
+                  onDelete: (container) =>
+                      container.read(vaccinationsRepositoryProvider).delete(existing.id),
+                  onRestore: (container) =>
+                      container.read(vaccinationsRepositoryProvider).create(existing),
+                  refreshes: [
+                    vaccinationsProvider(petId),
+                    upcomingRemindersProvider,
+                  ],
+                ),
             ],
           ),
         ),
