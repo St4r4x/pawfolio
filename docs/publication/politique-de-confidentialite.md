@@ -42,7 +42,8 @@ Deux précisions :
 Les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
 
 Une copie du carnet (sans les documents) reste aussi sur ton téléphone, pour le consulter sans
-réseau. Elle est effacée quand tu te déconnectes ou supprimes ton compte.
+réseau. Si tu ajoutes le widget, tes prochains rappels s'affichent sur l'écran d'accueil du
+téléphone. Tout est effacé quand tu te déconnectes ou supprimes ton compte.
 
 ## Ta position
 

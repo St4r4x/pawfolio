@@ -8,6 +8,7 @@ import '../../providers/account_provider.dart';
 import '../../providers/app_version_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
+import '../../providers/reminders_widget_provider.dart';
 import '../../providers/theme_mode_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/brand_logo.dart';
@@ -47,6 +48,20 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
           ),
+          if (ref.watch(canAddWidgetProvider).value ?? false) ...[
+            const _SectionTitle('Widget'),
+            TileCard(
+              tiles: [
+                ListTile(
+                  leading: const Icon(Icons.widgets_outlined),
+                  title: const Text("Rappels sur l'écran d'accueil"),
+                  subtitle: const Text('Ce qui est à faire, sans ouvrir Pawfolio'),
+                  trailing: const Icon(Icons.add, size: 20),
+                  onTap: () => ref.read(remindersWidgetProvider).add(),
+                ),
+              ],
+            ),
+          ],
           const _SectionTitle('À propos'),
           TileCard(
             tiles: [

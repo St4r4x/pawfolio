@@ -21,6 +21,7 @@ import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/providers/reminders_widget_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/auth/forgot_password_screen.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
@@ -283,6 +284,7 @@ Future<void> openSampleApp(
         firstNameProvider.overrideWith((ref) => Stream.value('Camille')),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+        canAddWidgetProvider.overrideWith((ref) async => true),
         copyDateProvider.overrideWithBuild(
           (ref, _) => location == _offline ? DateTime(2026, 12, 23, 18, 5) : null,
         ),

@@ -153,11 +153,12 @@ accidentel, et le mode sombre passe AA.
 - [x] Accessibilité : labels `Semantics`, texte agrandi à 200 %, zones tactiles de 48 px.
 
 ### Plus tard, selon l'usage
-- **Partage avec le foyer** 🔴 : la plus utile des features restantes, mais elle change toutes
-  les règles d'accès (RLS). À planifier à part.
 - **QR code d'urgence** 🟡 : demande une page publique hébergée.
 - **iOS** 🔴 : aucun dossier `ios/` dans le projet.
-- **Mode hors ligne** 🔴 : seulement si des utilisateurs le demandent.
+
+Faits depuis : partage avec le foyer, lecture hors ligne, fiche de garde, widget Android et mises
+à jour depuis GitHub. La suite est dans
+[ameliorations-par-page.md](../../ameliorations-par-page.md).
 
 ---
 

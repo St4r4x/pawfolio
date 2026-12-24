@@ -39,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - "Faire garder Rex", on a pet's page: a PDF to send to the pet-sitter, with
   allergies, meals, habits, the treatments due during the stay, and who to call.
   What is typed is kept for the next time.
+- A widget for the phone's home screen shows the next reminders. It can be added
+  from Profil.
 - Without a connection, the app shows the record as it was at the last one, and
   says from when. The document files themselves, and any change, still need the
   network.

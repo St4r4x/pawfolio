@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/providers/account_provider.dart';
@@ -107,5 +108,22 @@ void main() {
 
     expect(find.textContaining("Ton compte n'a pas été supprimé."), findsOneWidget);
     expect(find.text('Supprimer mon compte'), findsOneWidget);
+  });
+
+  testWidgets('offers the widget where the phone has them', (tester) async {
+    const channel = MethodChannel('pawfolio/reminders_widget');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return true;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+    );
+    await open(tester);
+
+    await tester.tap(find.text("Rappels sur l'écran d'accueil"));
+
+    expect(calls, ['canAdd', 'add']);
   });
 }
