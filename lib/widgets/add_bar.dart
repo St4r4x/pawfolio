@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class AddBar extends StatelessWidget {
   const AddBar({required this.onPressed, super.key});
 
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(

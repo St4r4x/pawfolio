@@ -18,6 +18,7 @@ import 'package:pawfolio/screens/reminders/widgets/reminder_tile.dart';
 import 'package:pawfolio/widgets/empty_state.dart';
 import 'package:pawfolio/widgets/pet_avatar.dart';
 import 'package:pawfolio/widgets/status_pill.dart';
+import 'package:pawfolio/weights.dart';
 
 import '../due_item.dart';
 
@@ -39,6 +40,9 @@ class _SwitchingPetsRepository implements PetsRepository {
 
   @override
   Future<Pet> update(Pet pet) async => pet;
+
+  @override
+  Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
   Future<void> delete(Pet pet) async {}

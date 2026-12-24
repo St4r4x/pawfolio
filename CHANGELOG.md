@@ -13,6 +13,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - "Reporter" postpones a reminder by a day or a week, and can be undone. The
   date it was really due is kept.
 - The Rappels tab shows how many reminders are late.
+- A pet's identity: sex, neutering, microchip number, and allergies, on its page
+  and in the PDF and JSON exports.
+- A target weight, entered by the owner or their vet: the curve shows the range,
+  and the pet's page says how far off it is. The app never suggests one.
+- Documents: photos and PDFs of prescriptions, test results, or a passport, for
+  a pet or for one of its records. They are private: files are only reachable
+  through links that expire.
+- Favorite vets: call them or get directions in one tap, and choose one for a
+  visit.
+- A tip of the day on the home screen, about travel, food, or well-being,
+  chosen for the user's animals. All tips can be read offline.
 - An app icon, half dog and half cat, in place of Flutter's. It follows the
   phone's outline and wallpaper colors, and notifications show a paw.
 
@@ -25,6 +36,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A planned visit is shown in green: it is booked, there is nothing to do.
 - Screens show their outline while loading, and a pet's portrait moves from
   its card to its page. Both stay still when animations are turned off.
+- The weight curve is spaced out by date, and can be limited to the last 3 months
+  or the last year.
 - New pet photos are kept in a higher resolution, since they fill the top of
   the page.
 - New visual foundations, in light and dark: neutral surfaces instead of

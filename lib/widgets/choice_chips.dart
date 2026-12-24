@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// A few options, all visible, of which exactly one is selected.
+/// A few options, all visible, of which one is selected, or none as long as
+/// [value] isn't one of them.
 class ChoiceChips<T> extends StatelessWidget {
   const ChoiceChips({
     required this.options,
@@ -12,6 +13,8 @@ class ChoiceChips<T> extends StatelessWidget {
   /// Label of each option, in display order.
   final Map<T, String> options;
   final T value;
+
+  /// Also called when the selected option is tapped again.
   final ValueChanged<T> onChanged;
 
   @override

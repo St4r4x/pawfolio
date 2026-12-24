@@ -11,6 +11,7 @@ import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
+import 'package:pawfolio/weights.dart';
 
 import '../fake_records.dart';
 
@@ -36,6 +37,9 @@ class _FakePetsRepository implements PetsRepository {
     updated = pet;
     return pet;
   }
+
+  @override
+  Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
   Future<void> delete(Pet pet) async {
@@ -124,6 +128,53 @@ void main() {
       expect(repo.updated?.birthDate, DateTime(2020, 5, 1));
     },
   );
+
+  testWidgets('the identity can be filled in, and taken back', (tester) async {
+    final repo = _FakePetsRepository([
+      const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog', sex: 'male', neutered: true),
+    ]);
+    await pumpApp(tester, repo);
+    await openEditForm(tester);
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Femelle'));
+    await tap(find.text('Stérilisée'));
+    final microchip = find.widgetWithText(TextField, '15 chiffres');
+    await tester.ensureVisible(microchip);
+    await tester.enterText(microchip, '250 269 812');
+    await tester.enterText(find.widgetWithText(TextField, 'Aliment, médicament, pollen…'), 'Poulet');
+    // Nine digits, as on some older chips.
+    await tap(find.text('Enregistrer'));
+
+    final updated = repo.updated!;
+    expect(updated.sex, 'female');
+    expect(updated.neutered, isNull);
+    expect(updated.microchip, '250269812');
+    expect(updated.allergies, 'Poulet');
+  });
+
+  testWidgets('a microchip number with a missing digit is not saved', (tester) async {
+    final repo = _FakePetsRepository([
+      const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+    ]);
+    await pumpApp(tester, repo);
+    await openEditForm(tester);
+
+    final microchip = find.widgetWithText(TextField, '15 chiffres');
+    await tester.ensureVisible(microchip);
+    await tester.enterText(microchip, '25026981234567');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vérifie le numéro de puce : il compte 15 chiffres.'), findsOneWidget);
+    expect(repo.updated, isNull);
+  });
 
   testWidgets('adding a pet with a breed calls create with that breed', (
     tester,

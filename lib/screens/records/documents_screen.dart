@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../error_message.dart';
+import '../../formatting.dart';
+import '../../models/pet_document.dart';
+import '../../providers/documents_provider.dart';
+import '../../providers/pet_records_provider.dart';
+import '../../reminders.dart';
+import '../../widgets/async_body.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../../widgets/document_tile.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/record_tile.dart';
+import 'records_scaffold.dart';
+
+/// Every document of a pet, whether or not it came with a record.
+class DocumentsScreen extends ConsumerStatefulWidget {
+  const DocumentsScreen({required this.petId, super.key});
+
+  final String petId;
+
+  @override
+  ConsumerState<DocumentsScreen> createState() => _DocumentsScreenState();
+}
+
+class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
+  bool _busy = false;
+
+  /// Runs [action] with a progress bar at the top. A failure is explained at the
+  /// bottom, even once this page is closed.
+  Future<void> _run(Future<void> Function(ProviderContainer container) action) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await action(container);
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add() async {
+    final origin = await showDocumentOriginSheet(context);
+    if (origin == null || !mounted) return;
+    await _run((container) async {
+      try {
+        for (final file in await container.read(documentPickerProvider)(origin)) {
+          await container.read(documentsRepositoryProvider).add(file, petId: widget.petId);
+        }
+      } finally {
+        // Some may have been sent before a failure.
+        container.invalidate(documentsProvider(widget.petId));
+      }
+    });
+  }
+
+  Future<void> _delete(PetDocument document) async {
+    final confirmed = await confirmDeletion(
+      context,
+      title: 'Supprimer ce document ?',
+      message: '« ${document.name} » sera supprimé définitivement.',
+    );
+    if (!confirmed || !mounted) return;
+    await _run((container) async {
+      await container.read(documentsRepositoryProvider).delete(document);
+      container.invalidate(documentsProvider(widget.petId));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final records = ref.watch(petRecordsProvider(widget.petId)).value;
+    return RecordsScaffold(
+      title: 'Documents',
+      petId: widget.petId,
+      onAdd: _busy ? null : _add,
+      body: Column(
+        children: [
+          if (_busy) const LinearProgressIndicator(semanticsLabel: 'En cours'),
+          Expanded(
+            child: AsyncBody(
+              value: ref.watch(documentsProvider(widget.petId)),
+              onRetry: () => ref.invalidate(documentsProvider(widget.petId)),
+              empty: const EmptyState(
+                illustration: Icon(Icons.folder_open_outlined, size: 64),
+                title: 'Aucun document',
+                subtitle: 'Garde ici ordonnances, analyses et passeport, en photo ou en PDF.',
+              ),
+              builder: (documents) => RecordList(
+                tiles: [
+                  for (final document in documents)
+                    DocumentTile(
+                      isImage: document.isImage,
+                      name: document.name,
+                      details: switch (_recordLabel(records, document.record)) {
+                        final label? => '$label · ${shortDate(document.createdAt)}',
+                        null => 'Ajouté le ${shortDate(document.createdAt)}',
+                      },
+                      onTap: () => _run((_) => openDocument(context, document)),
+                      onRemove: () => _delete(document),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The name of the record a document came with, unless it is gone.
+String? _recordLabel(PetRecords? records, DocumentRecord? record) {
+  if (records == null || record == null) return null;
+  return switch (record.source) {
+    ReminderSource.vaccination =>
+      records.vaccinations.where((row) => row.id == record.id).firstOrNull?.name,
+    ReminderSource.treatment =>
+      records.treatments.where((row) => row.id == record.id).firstOrNull?.name,
+    ReminderSource.vetVisit =>
+      records.vetVisits.where((row) => row.id == record.id).firstOrNull?.reason,
+  };
+}

@@ -9,14 +9,19 @@ import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/vets/geocoding_service.dart';
 import 'package:pawfolio/vets/vet_search_service.dart';
 
+import '../fake_records.dart';
+
 void main() {
   testWidgets('shows an initial prompt before any search', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: VetsScreen())),
+      ProviderScope(
+        overrides: FakeRecords().overrides,
+        child: const MaterialApp(home: VetsScreen()),
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Cherche des vétérinaires près de chez toi.'), findsOneWidget);
+    expect(find.text('Cherche des vétérinaires près de chez toi'), findsOneWidget);
   });
 
   testWidgets('typing an address and submitting shows the results list', (tester) async {
@@ -33,6 +38,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...FakeRecords().overrides,
           geocodingServiceProvider.overrideWithValue(GeocodingService(client: geocodingClient)),
           vetSearchServiceProvider.overrideWithValue(VetSearchService(client: vetClient)),
         ],
@@ -54,6 +60,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...FakeRecords().overrides,
           geocodingServiceProvider.overrideWithValue(GeocodingService(client: geocodingClient)),
         ],
         child: const MaterialApp(home: VetsScreen()),
@@ -77,6 +84,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...FakeRecords().overrides,
           geocodingServiceProvider.overrideWithValue(GeocodingService(client: geocodingClient)),
           vetSearchServiceProvider.overrideWithValue(VetSearchService(client: vetClient)),
         ],
@@ -106,6 +114,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...FakeRecords().overrides,
           geocodingServiceProvider.overrideWithValue(GeocodingService(client: geocodingClient)),
           vetSearchServiceProvider.overrideWithValue(VetSearchService(client: vetClient)),
         ],
@@ -145,6 +154,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...FakeRecords().overrides,
           geocodingServiceProvider.overrideWithValue(GeocodingService(client: geocodingClient)),
           vetSearchServiceProvider.overrideWithValue(VetSearchService(client: vetClient)),
         ],

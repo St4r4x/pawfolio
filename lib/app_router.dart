@@ -18,19 +18,22 @@ import 'screens/home/home_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/pet_detail/pet_detail_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/records/documents_screen.dart';
 import 'screens/records/treatments_screen.dart';
 import 'screens/records/vaccinations_screen.dart';
 import 'screens/records/vet_visits_screen.dart';
 import 'screens/records/weight_screen.dart';
 import 'screens/reminders/reminders_screen.dart';
+import 'screens/tips/tips_screen.dart';
 import 'screens/vets/vets_screen.dart';
 
-/// The page of each kind of record, under a pet's own.
+/// The pages under a pet's own.
 final _recordScreens = <String, Widget Function(String petId)>{
   'vaccins': (petId) => VaccinationsScreen(petId: petId),
   'traitements': (petId) => TreatmentsScreen(petId: petId),
   'rendez-vous': (petId) => VetVisitsScreen(petId: petId),
   'poids': (petId) => WeightScreen(petId: petId),
+  'documents': (petId) => DocumentsScreen(petId: petId),
 };
 
 /// A page that slides in over the tabs, or appears at once when animations are
@@ -129,6 +132,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/conseils',
+        pageBuilder: (context, state) => _page(context, state, const TipsScreen()),
       ),
       GoRoute(
         path: '/pets/:id',

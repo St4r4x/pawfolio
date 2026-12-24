@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../barcode/barcode_prefill.dart';
 import '../../barcode/barcode_scanner_page.dart';
@@ -12,6 +13,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
+import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
 
@@ -39,6 +41,13 @@ class TreatmentForm extends ConsumerStatefulWidget {
 }
 
 class _TreatmentFormState extends ConsumerState<TreatmentForm> {
+  // Chosen here rather than by the database, so that documents can point to a
+  // record that isn't saved yet.
+  late final _id = widget.existing?.id ?? const Uuid().v4();
+  late final _documents = DocumentsDraft(
+    petId: widget.petId,
+    record: (source: ReminderSource.treatment, id: _id),
+  );
   late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
   late final _reference = TextEditingController(text: (widget.existing ?? widget.renews)?.reference);
   late final _notes = TextEditingController(text: widget.existing?.notes);
@@ -77,11 +86,11 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     );
   }
 
-  Future<void> _save() async {
+  Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
     final reference = _reference.text.trim();
     final treatment = Treatment(
-      id: existing?.id ?? '',
+      id: _id,
       petId: widget.petId,
       type: _type,
       name: _name.text.trim(),
@@ -92,14 +101,17 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
       notes: notesOrNull(_notes),
       reference: reference.isEmpty ? null : reference,
     );
-    final repository = ref.read(treatmentsRepositoryProvider);
+    // Documents first: if one can't be sent, nothing is saved, and trying again
+    // picks up where it stopped.
+    await _documents.save(container);
+    final repository = container.read(treatmentsRepositoryProvider);
     await switch ((existing, widget.renews)) {
       (null, null) => repository.create(treatment),
       (null, final renews?) => repository.renew(renews.id, treatment),
       _ => repository.update(treatment),
     };
-    ref.invalidate(treatmentsProvider(widget.petId));
-    ref.invalidate(upcomingRemindersProvider);
+    container.invalidate(treatmentsProvider(widget.petId));
+    container.invalidate(upcomingRemindersProvider);
   }
 
   @override
@@ -165,6 +177,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
           onChanged: (date) => setState(() => _dueDate = date),
         ),
         NotesField(controller: _notes, hint: 'Dose, réaction…'),
+        DocumentsField(_documents),
       ],
     );
   }

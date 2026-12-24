@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
+import '../../models/favorite_vet.dart';
 import '../../models/vet_visit.dart';
+import '../../providers/favorite_vets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/vet_visits_provider.dart';
+import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
+import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
+import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
+import '../vets/widgets/vet_actions.dart';
 
 class VetVisitForm extends ConsumerStatefulWidget {
   const VetVisitForm({required this.petId, this.existing, super.key});
@@ -21,9 +28,26 @@ class VetVisitForm extends ConsumerStatefulWidget {
 }
 
 class _VetVisitFormState extends ConsumerState<VetVisitForm> {
+  // Chosen here rather than by the database, so that documents can point to a
+  // record that isn't saved yet.
+  late final _id = widget.existing?.id ?? const Uuid().v4();
+  late final _documents = DocumentsDraft(
+    petId: widget.petId,
+    record: (source: ReminderSource.vetVisit, id: _id),
+  );
   late final _reason = TextEditingController(text: widget.existing?.reason);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late DateTime _date = widget.existing?.visitDate ?? DateTime.now();
+
+  /// The favorite vet tapped, once one has been. Null inside means none of them.
+  ({String? id})? _chosenVet;
+
+  /// Who the visit is with. For a new one, the user's vet when they have just one.
+  FavoriteVet? _vetAmong(List<FavoriteVet> vets) => switch (_chosenVet) {
+    (:final id) => vets.where((vet) => vet.id == id).firstOrNull,
+    null when widget.existing == null => vets.singleOrNull,
+    null => vets.where((vet) => vet.id == widget.existing!.vetId).firstOrNull,
+  };
 
   @override
   void dispose() {
@@ -32,24 +56,32 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
+    final vets = container.read(favoriteVetsProvider).value;
     final visit = VetVisit(
-      id: existing?.id ?? '',
+      id: _id,
       petId: widget.petId,
       visitDate: _date,
       reason: _reason.text.trim(),
       notes: notesOrNull(_notes),
+      // Left as it was when the favorites couldn't be loaded.
+      vetId: vets == null ? existing?.vetId : _vetAmong(vets)?.id,
     );
-    final repository = ref.read(vetVisitsRepositoryProvider);
+    // Documents first: if one can't be sent, nothing is saved, and trying again
+    // picks up where it stopped.
+    await _documents.save(container);
+    final repository = container.read(vetVisitsRepositoryProvider);
     await (existing == null ? repository.create(visit) : repository.update(visit));
-    ref.invalidate(vetVisitsProvider(widget.petId));
-    ref.invalidate(upcomingRemindersProvider);
+    container.invalidate(vetVisitsProvider(widget.petId));
+    container.invalidate(upcomingRemindersProvider);
   }
 
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
+    final vets = ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[];
+    final vet = _vetAmong(vets);
     return AppFormSheet(
       title: existing == null ? 'Nouveau rendez-vous' : 'Modifier le rendez-vous',
       petId: widget.petId,
@@ -79,7 +111,28 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
           date: _date,
           onChanged: (date) => setState(() => _date = date),
         ),
+        LabeledField(
+          label: 'Vétérinaire (facultatif)',
+          child: vets.isEmpty
+              ? Text(
+                  "Ajoute ton véto en favori dans l'onglet Vétos pour le retrouver ici.",
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ChoiceChips(
+                      options: {for (final vet in vets) vet.id: vet.clinic.name},
+                      value: vet?.id,
+                      onChanged: (id) =>
+                          setState(() => _chosenVet = (id: id == vet?.id ? null : id)),
+                    ),
+                    if (vet != null) VetActions(vet.clinic),
+                  ],
+                ),
+        ),
         NotesField(controller: _notes, hint: 'Vétérinaire, conseils, ordonnance…'),
+        DocumentsField(_documents),
       ],
     );
   }

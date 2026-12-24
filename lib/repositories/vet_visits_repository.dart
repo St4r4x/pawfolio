@@ -17,7 +17,7 @@ class VetVisitsRepository {
   }
 
   Future<void> create(VetVisit visit) async {
-    await _client.from('vet_visits').insert(visit.toInsertJson());
+    await _client.from('vet_visits').upsert(visit.toInsertJson());
   }
 
   Future<void> update(VetVisit visit) async {

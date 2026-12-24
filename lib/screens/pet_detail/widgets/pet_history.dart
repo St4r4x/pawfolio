@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../formatting.dart';
+import '../../../models/pet_document.dart';
 import '../../../providers/pet_records_provider.dart';
+import '../../../reminders.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/record_tile.dart';
 import '../../records/treatment_form.dart';
@@ -19,13 +21,16 @@ class PetHistory extends StatelessWidget {
   final String petId;
   final PetRecords records;
 
+  String? _documentCount(ReminderSource source, String id) =>
+      documentCountLabel(records.documents, (source: source, id: id));
+
   List<_Entry> _entries() => [
     for (final vaccination in records.vaccinations)
       (
         date: vaccination.dateAdministered,
         icon: Icons.vaccines_outlined,
         title: vaccination.name,
-        details: ['Vaccin', ?vaccination.notes],
+        details: ['Vaccin', ?vaccination.notes, ?_documentCount(ReminderSource.vaccination, vaccination.id)],
         form: VaccinationForm(petId: petId, existing: vaccination),
       ),
     for (final treatment in records.treatments)
@@ -33,7 +38,7 @@ class PetHistory extends StatelessWidget {
         date: treatment.dateGiven,
         icon: Icons.medication_outlined,
         title: treatment.name,
-        details: [treatmentTypeLabels[treatment.type] ?? 'Traitement', ?treatment.notes],
+        details: [treatmentTypeLabels[treatment.type] ?? 'Traitement', ?treatment.notes, ?_documentCount(ReminderSource.treatment, treatment.id)],
         form: TreatmentForm(petId: petId, existing: treatment),
       ),
     for (final visit in records.vetVisits)
@@ -41,7 +46,7 @@ class PetHistory extends StatelessWidget {
         date: visit.visitDate,
         icon: Icons.medical_services_outlined,
         title: visit.reason,
-        details: ['Rendez-vous', ?visit.notes],
+        details: ['Rendez-vous', ?visit.notes, ?_documentCount(ReminderSource.vetVisit, visit.id)],
         form: VetVisitForm(petId: petId, existing: visit),
       ),
     for (final weight in records.weights)

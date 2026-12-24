@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../formatting.dart';
+import '../../../models/pet.dart';
 import '../../../models/weight_entry.dart';
 import '../../../providers/pet_records_provider.dart';
 import '../../../reminders.dart';
+import '../../../weights.dart';
 import '../../../widgets/large_text.dart';
 import '../../../widgets/skeleton.dart';
 import '../../../widgets/status_pill.dart';
@@ -14,9 +16,9 @@ import '../../../widgets/status_pill.dart';
 /// Where a pet's health stands: one tile per kind of record, each opening the
 /// full list.
 class PetTiles extends StatelessWidget {
-  const PetTiles({required this.petId, required this.records, super.key});
+  const PetTiles({required this.pet, required this.records, super.key});
 
-  final String petId;
+  final Pet pet;
   final PetRecords records;
 
   /// The most pressing reminder of one kind, or else the last record.
@@ -31,7 +33,8 @@ class PetTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (:vaccinations, :treatments, :vetVisits, :weights, reminders: _) = records;
+    final petId = pet.id;
+    final (:vaccinations, :treatments, :vetVisits, :weights, documents: _, reminders: _) = records;
     final (vaccination, vaccinationStatus) = _summary(ReminderSource.vaccination, switch (vaccinations.firstOrNull) {
       final last? => (last.name, 'Fait le ${shortDate(last.dateAdministered)}'),
       null => null,
@@ -72,28 +75,22 @@ class PetTiles extends StatelessWidget {
           icon: Icons.monitor_weight_outlined,
           label: 'Poids',
           value: weights.isEmpty ? 'Aucun' : weightLabel(weights.first.weightKg),
-          footer: _Footnote(switch (weights) {
-            [] => 'À compléter',
-            [final only] => 'Le ${shortDate(only.recordedAt)}',
-            [final last, final previous, ...] => weightChangeLabel(last, previous),
-          }),
+          footer: switch ((weights, pet.targetWeight)) {
+            ([], _) => const _Footnote('À compléter'),
+            ([final last, ...], final target?) => switch (targetStatus(last.weightKg, target)) {
+              (:final urgency, :final label) => StatusPill(urgency: urgency, label: label),
+            },
+            ([final only], null) => _Footnote('Le ${shortDate(only.recordedAt)}'),
+            ([final last, final previous, ...], null) => _Footnote(
+              weightChangeLabel(last, previous),
+            ),
+          },
           chart: weights.length < 2 ? null : _Sparkline(weights.take(6).toList().reversed.toList()),
           onTap: () => context.push('/pets/$petId/poids'),
         ),
       ],
     );
   }
-}
-
-/// "+0,3 kg en 3 mois", from one weighing to the next.
-String weightChangeLabel(WeightEntry last, WeightEntry previous) {
-  final grams = ((last.weightKg - previous.weightKg) * 1000).round();
-  final change = grams == 0
-      ? 'Stable'
-      : '${grams > 0 ? '+' : '−'}${weightLabel(grams.abs() / 1000)}';
-  final days = daysUntil(last.recordedAt, now: previous.recordedAt);
-  final months = (days / 30.4).round();
-  return '$change en ${days < 45 ? '$days jour${days > 1 ? 's' : ''}' : '$months mois'}';
 }
 
 /// The page's outline while its records load.

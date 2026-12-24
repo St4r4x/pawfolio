@@ -1,0 +1,199 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/vet_visit.dart';
+import 'package:pawfolio/providers/link_opener_provider.dart';
+import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/providers/vet_search_providers.dart';
+import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/screens/records/vet_visits_screen.dart';
+import 'package:pawfolio/screens/vets/vets_screen.dart';
+import 'package:pawfolio/vets/geocoding_service.dart';
+import 'package:pawfolio/vets/vet_clinic.dart';
+import 'package:pawfolio/vets/vet_search_service.dart';
+
+import '../fake_records.dart';
+
+FavoriteVet _vet(String id, String name, {String? phone}) => FavoriteVet(
+  id: id,
+  clinic: VetClinic(id: 'node/$id', name: name, latitude: 48.5, longitude: 2.25, phone: phone),
+);
+
+void main() {
+  late FakeRecords records;
+  late List<Uri> opened;
+  Object? openFailure;
+
+  setUp(() {
+    opened = [];
+    openFailure = null;
+  });
+
+  Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
+    tester.view
+      ..physicalSize = const Size(400, 1400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...records.overrides,
+          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
+          linkOpenerProvider.overrideWithValue((link) async {
+            if (openFailure case final failure?) throw failure;
+            opened.add(link);
+          }),
+          geocodingServiceProvider.overrideWithValue(
+            GeocodingService(
+              client: MockClient(
+                (_) async =>
+                    http.Response('[{"lat":"48.5","lon":"2.25","display_name":"Ici"}]', 200),
+              ),
+            ),
+          ),
+          vetSearchServiceProvider.overrideWithValue(
+            VetSearchService(
+              client: MockClient(
+                (_) async => http.Response(
+                  '{"elements":[{"type":"node","id":1,"lat":48.5,"lon":2.25,'
+                  '"tags":{"name":"Clinique du Parc","phone":"01 42 00 00 00"}}]}',
+                  200,
+                ),
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(home: screen),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  group('the Vétos tab', () {
+    testWidgets('keeps a search result as a favorite', (tester) async {
+      records = FakeRecords();
+      await pumpScreen(tester, const VetsScreen());
+      await tester.enterText(find.byType(TextField), 'Paris');
+      await tapAndSettle(tester, find.byIcon(Icons.search));
+
+      await tapAndSettle(tester, find.byTooltip('Ajouter aux favoris'));
+      expect(records.favoriteVets.rows.single.clinic.phone, '01 42 00 00 00');
+      expect(find.byTooltip('Retirer des favoris'), findsOneWidget);
+
+      await tapAndSettle(tester, find.byTooltip('Effacer la recherche'));
+      expect(find.text('Mes vétérinaires'), findsOneWidget);
+      expect(find.text('Clinique du Parc'), findsOneWidget);
+    });
+
+    testWidgets('calls a favorite, and shows the way there', (tester) async {
+      records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc', phone: '01 42 00 00 00')]);
+      await pumpScreen(tester, const VetsScreen());
+
+      await tapAndSettle(tester, find.text('Appeler'));
+      await tapAndSettle(tester, find.text('Itinéraire'));
+
+      expect(opened.first, Uri.parse('tel:0142000000'));
+      expect(opened.last.host, 'www.google.com');
+    });
+
+    testWidgets('gives the number when the phone cannot call', (tester) async {
+      openFailure = StateError('no dialer');
+      records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc', phone: '01 42 00 00 00')]);
+      await pumpScreen(tester, const VetsScreen());
+
+      await tapAndSettle(tester, find.text('Appeler'));
+
+      expect(find.text('Appel impossible. Le numéro est le 01 42 00 00 00.'), findsOneWidget);
+    });
+
+    testWidgets('lets a missing number be filled in', (tester) async {
+      records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc')]);
+      await pumpScreen(tester, const VetsScreen());
+      expect(find.text('Appeler'), findsNothing);
+
+      await tapAndSettle(tester, find.text('Ajouter le numéro'));
+      await tester.enterText(find.byType(TextField).at(2), 'demain');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.text('Vérifie le numéro de téléphone.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).at(2), '01 42 00 00 00');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+
+      expect(records.favoriteVets.rows.single.clinic.phone, '01 42 00 00 00');
+      expect(find.text('Appeler'), findsOneWidget);
+    });
+
+    testWidgets('removes a favorite only once confirmed', (tester) async {
+      records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc')]);
+      await pumpScreen(tester, const VetsScreen());
+
+      await tapAndSettle(tester, find.byTooltip('Retirer des favoris'));
+      await tapAndSettle(tester, find.text('Annuler'));
+      expect(records.favoriteVets.rows, hasLength(1));
+
+      await tapAndSettle(tester, find.byTooltip('Retirer des favoris'));
+      await tapAndSettle(tester, find.text('Retirer'));
+      expect(records.favoriteVets.rows, isEmpty);
+      expect(find.text('Clinique du Parc'), findsNothing);
+    });
+  });
+
+  group('a visit', () {
+    const screen = VetVisitsScreen(petId: 'p1');
+    final parc = _vet('1', 'Clinique du Parc');
+    final lilas = _vet('2', 'Clinique des Lilas');
+
+    Future<VetVisit> addVisit(WidgetTester tester, {Finder? choose}) async {
+      await pumpScreen(tester, screen);
+      await tapAndSettle(tester, find.text('Ajouter'));
+      await tester.enterText(find.byType(TextField).first, 'Contrôle');
+      if (choose != null) await tapAndSettle(tester, choose);
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      return records.vetVisits.rows.last;
+    }
+
+    testWidgets("is with the user's vet when they have just one", (tester) async {
+      records = FakeRecords(favoriteVets: [parc]);
+      expect((await addVisit(tester)).vetId, '1');
+      expect(find.textContaining('Clinique du Parc'), findsOneWidget);
+    });
+
+    testWidgets('can be with someone else', (tester) async {
+      records = FakeRecords(favoriteVets: [parc]);
+      final visit = await addVisit(tester, choose: find.text('Clinique du Parc'));
+      expect(visit.vetId, isNull);
+    });
+
+    testWidgets('assumes nothing with several vets', (tester) async {
+      records = FakeRecords(favoriteVets: [parc, lilas]);
+      expect((await addVisit(tester)).vetId, isNull);
+    });
+
+    testWidgets('is with the vet that was tapped', (tester) async {
+      records = FakeRecords(favoriteVets: [parc, lilas]);
+      final visit = await addVisit(tester, choose: find.text('Clinique des Lilas'));
+      expect(visit.vetId, '2');
+    });
+
+    testWidgets('keeps its vet when edited', (tester) async {
+      records = FakeRecords(
+        favoriteVets: [parc, lilas],
+        vetVisits: [
+          VetVisit(id: 'r1', petId: 'p1', visitDate: DateTime(2026), reason: 'Bilan', vetId: '2'),
+        ],
+      );
+      await pumpScreen(tester, screen);
+      await tapAndSettle(tester, find.text('Bilan'));
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.vetVisits.rows.single.vetId, '2');
+    });
+  });
+}

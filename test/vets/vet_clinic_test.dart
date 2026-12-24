@@ -100,4 +100,29 @@ void main() {
 
     expect(clinic.name, 'FAMILYVETS');
   });
+
+  test('the phone number comes from either OpenStreetMap tag, one number only', () {
+    VetClinic clinic(Map<String, String> tags) =>
+        VetClinic.fromOverpassElement({'type': 'node', 'id': 1, 'lat': 48.5, 'lon': 2.25, 'tags': tags});
+
+    expect(clinic({'phone': '+33 1 42 00 00 00;+33 6 00 00 00 00'}).phone, '+33 1 42 00 00 00');
+    expect(clinic({'contact:phone': '01 42 00 00 00'}).phone, '01 42 00 00 00');
+    expect(clinic({}).phone, isNull);
+    expect(clinic({}).callLink, isNull);
+  });
+
+  test('links to the dialer and to directions', () {
+    const clinic = VetClinic(
+      id: 'node/1',
+      name: 'Clinique',
+      latitude: 48.5,
+      longitude: 2.25,
+      phone: '+33 (1) 42.00-00 00',
+    );
+    expect('${clinic.callLink}', 'tel:+33142000000');
+    expect(
+      '${clinic.directionsLink}',
+      'https://www.google.com/maps/dir/?api=1&destination=48.5%2C2.25',
+    );
+  });
 }

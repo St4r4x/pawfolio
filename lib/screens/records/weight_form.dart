@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../formatting.dart';
 import '../../models/weight_entry.dart';
 import '../../providers/weight_entries_provider.dart';
+import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
@@ -31,23 +32,17 @@ class _WeightFormState extends ConsumerState<WeightForm> {
     super.dispose();
   }
 
-  /// Null when the field doesn't hold a weight.
-  double? get _weightKg {
-    final weight = double.tryParse(_weight.text.trim().replaceAll(',', '.'));
-    return weight != null && weight > 0 && weight.isFinite ? weight : null;
-  }
-
-  Future<void> _save() async {
+  Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
     final entry = WeightEntry(
       id: existing?.id ?? '',
       petId: widget.petId,
-      weightKg: _weightKg!,
+      weightKg: parseWeight(_weight.text)!,
       recordedAt: _date,
     );
-    final repository = ref.read(weightEntriesRepositoryProvider);
+    final repository = container.read(weightEntriesRepositoryProvider);
     await (existing == null ? repository.create(entry) : repository.update(entry));
-    ref.invalidate(weightEntriesProvider(widget.petId));
+    container.invalidate(weightEntriesProvider(widget.petId));
   }
 
   @override
@@ -56,7 +51,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
     return AppFormSheet(
       title: existing == null ? 'Nouvelle pesée' : 'Modifier la pesée',
       petId: widget.petId,
-      validate: () => _weightKg == null ? 'Indique un poids, par exemple 4,2.' : null,
+      validate: () => parseWeight(_weight.text) == null ? 'Indique un poids, par exemple 4,2.' : null,
       onSave: _save,
       footer: existing == null
           ? null

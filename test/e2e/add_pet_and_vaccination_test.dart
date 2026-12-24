@@ -9,6 +9,7 @@ import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
+import 'package:pawfolio/weights.dart';
 
 import '../fake_records.dart';
 
@@ -31,6 +32,9 @@ class FakePetsRepository implements PetsRepository {
     if (index != -1) pets[index] = pet;
     return pet;
   }
+
+  @override
+  Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
   Future<void> delete(Pet pet) async => pets.removeWhere((p) => p.id == pet.id);

@@ -3,11 +3,17 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../models/favorite_vet.dart';
+import '../../providers/favorite_vets_provider.dart';
 import '../../providers/location_provider.dart';
 import '../../providers/vet_search_providers.dart';
 import '../../theme.dart';
 import '../../vets/vet_clinic.dart';
+import '../../widgets/app_form_sheet.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/load_error.dart';
+import 'widgets/favorite_vet_form.dart';
+import 'widgets/vet_card.dart';
 
 sealed class _VetsSearchState {
   const _VetsSearchState();
@@ -91,13 +97,25 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _addressController,
-                    decoration: const InputDecoration(labelText: 'Adresse'),
+                    decoration: InputDecoration(
+                      labelText: 'Adresse',
+                      suffixIcon: _state is _Idle || _state is _Loading
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close, size: 20),
+                              tooltip: 'Effacer la recherche',
+                              onPressed: () {
+                                _addressController.clear();
+                                setState(() => _state = const _Idle());
+                              },
+                            ),
+                    ),
                     onSubmitted: (_) => _searchAddress(),
                   ),
                 ),
@@ -121,7 +139,14 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
   }
 
   Widget _buildBody() => switch (_state) {
-    _Idle() => const Center(child: Text('Cherche des vétérinaires près de chez toi.')),
+    _Idle() => switch (ref.watch(favoriteVetsProvider)) {
+      AsyncValue(:final value?) => _Favorites(value),
+      AsyncError(:final error) => LoadError(
+        error: error,
+        onRetry: () => ref.invalidate(favoriteVetsProvider),
+      ),
+      _ => const Center(child: CircularProgressIndicator()),
+    },
     _Loading() => const Center(child: CircularProgressIndicator()),
     _Failure(:final message) => Center(child: Text(message)),
     _Success(:final clinics) when clinics.isEmpty => const EmptyState(
@@ -158,15 +183,20 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
           ),
         ),
         Expanded(
-          child: ListView.builder(
+          child: ListView.separated(
+            padding: const EdgeInsets.all(20),
             itemCount: clinics.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final clinic = clinics[index];
-              return ListTile(
-                title: Text(clinic.name),
-                subtitle: Text(
-                  [if (clinic.address != null) clinic.address!, clinic.formattedDistanceFrom(center)].join(' · '),
-                ),
+              final favorite = (ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[])
+                  .where((vet) => vet.clinic.id == clinic.id)
+                  .firstOrNull;
+              return VetCard(
+                // Corrected by hand, a favorite knows better than the search.
+                clinic: favorite?.clinic ?? clinic,
+                favorite: favorite,
+                distance: clinic.formattedDistanceFrom(center),
                 onTap: () => _mapController.move(LatLng(clinic.latitude, clinic.longitude), 15),
               );
             },
@@ -175,4 +205,37 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
       ],
     ),
   };
+}
+
+/// Shown until something is searched for.
+class _Favorites extends StatelessWidget {
+  const _Favorites(this.vets);
+
+  final List<FavoriteVet> vets;
+
+  @override
+  Widget build(BuildContext context) {
+    if (vets.isEmpty) {
+      return const EmptyState(
+        illustration: Icon(Icons.favorite_border, size: 64),
+        title: 'Cherche des vétérinaires près de chez toi',
+        subtitle: 'Garde le tien en favori pour l\'appeler et y aller en un geste.',
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      children: [
+        Text('Mes vétérinaires', style: Theme.of(context).textTheme.titleLarge),
+        for (final vet in vets)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: VetCard(
+              clinic: vet.clinic,
+              favorite: vet,
+              onTap: () => showFormSheet(context, FavoriteVetForm(vet: vet)),
+            ),
+          ),
+      ],
+    );
+  }
 }

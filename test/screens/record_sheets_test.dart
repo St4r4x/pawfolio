@@ -107,7 +107,7 @@ void main() {
     'Pesée supprimée': (
       screen: const WeightScreen(petId: 'p1'),
       rows: () => records.weights.rows,
-      shown: '12,5 kg',
+      shown: '1er janv. 2024',
       delete: 'Supprimer cette pesée',
       hasReminder: false,
     ),

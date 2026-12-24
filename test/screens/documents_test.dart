@@ -1,0 +1,215 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/documents.dart';
+import 'package:pawfolio/models/pet_document.dart';
+import 'package:pawfolio/models/vaccination.dart';
+import 'package:pawfolio/providers/documents_provider.dart';
+import 'package:pawfolio/providers/link_opener_provider.dart';
+import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/screens/records/documents_screen.dart';
+import 'package:pawfolio/screens/records/vaccinations_screen.dart';
+
+import '../fake_records.dart';
+
+PetDocument _document(String name, {String mimeType = 'application/pdf', DocumentRecord? record}) =>
+    PetDocument(
+      id: name,
+      petId: 'p1',
+      name: name,
+      path: 'u1/p1/$name',
+      mimeType: mimeType,
+      createdAt: DateTime(2026, 12, 2),
+      record: record,
+    );
+
+void main() {
+  late FakeRecords records;
+  late List<Uri> opened;
+  late List<DocumentOrigin> asked;
+  late List<PickedDocument> Function() picked;
+
+  setUp(() {
+    opened = [];
+    asked = [];
+    picked = () => [PickedDocument.check('Ordonnance.pdf', utf8.encode('%PDF-1.4'))];
+  });
+
+  Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
+    tester.view
+      ..physicalSize = const Size(400, 1400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...records.overrides,
+          upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
+          documentPickerProvider.overrideWithValue((origin) async {
+            asked.add(origin);
+            return picked();
+          }),
+          linkOpenerProvider.overrideWithValue((link) async => opened.add(link)),
+        ],
+        child: MaterialApp(home: screen),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  group("a pet's documents", () {
+    const screen = DocumentsScreen(petId: 'p1');
+
+    testWidgets('are added from the chosen place', (tester) async {
+      records = FakeRecords();
+      await pumpScreen(tester, screen);
+      expect(find.text('Aucun document'), findsOneWidget);
+
+      await tapAndSettle(tester, find.text('Ajouter'));
+      await tapAndSettle(tester, find.text('Choisir un PDF'));
+
+      expect(asked, [DocumentOrigin.pdf]);
+      expect(records.documents.rows.single.record, isNull);
+      expect(find.text('Ordonnance.pdf'), findsOneWidget);
+      expect(find.text('Ajouté le 24 déc. 2026'), findsOneWidget);
+    });
+
+    testWidgets('say why a file is refused', (tester) async {
+      records = FakeRecords();
+      picked = () => [PickedDocument.check('notes.txt', Uint8List(3))];
+      await pumpScreen(tester, screen);
+
+      await tapAndSettle(tester, find.text('Ajouter'));
+      await tapAndSettle(tester, find.text('Choisir des photos'));
+
+      expect(find.text('Seuls les photos et les PDF sont acceptés.'), findsOneWidget);
+      expect(records.documents.rows, isEmpty);
+    });
+
+    testWidgets('name the record they came with, as long as it exists', (tester) async {
+      records = FakeRecords(
+        vaccinations: [
+          Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2026)),
+        ],
+        documents: [
+          _document('a.pdf', record: (source: ReminderSource.vaccination, id: 'v1')),
+          _document('b.pdf', record: (source: ReminderSource.vaccination, id: 'gone')),
+        ],
+      );
+      await pumpScreen(tester, screen);
+
+      expect(find.text('Rage · 2 déc. 2026'), findsOneWidget);
+      expect(find.text('Ajouté le 2 déc. 2026'), findsOneWidget);
+    });
+
+    testWidgets('are deleted only once confirmed', (tester) async {
+      records = FakeRecords(documents: [_document('a.pdf')]);
+      await pumpScreen(tester, screen);
+
+      await tapAndSettle(tester, find.byTooltip('Supprimer a.pdf'));
+      await tapAndSettle(tester, find.text('Annuler'));
+      expect(records.documents.rows, hasLength(1));
+
+      await tapAndSettle(tester, find.byTooltip('Supprimer a.pdf'));
+      await tapAndSettle(tester, find.text('Supprimer'));
+      expect(records.documents.rows, isEmpty);
+      expect(find.text('Aucun document'), findsOneWidget);
+    });
+
+    testWidgets("open in the phone's reader, or in the app for a photo", (tester) async {
+      records = FakeRecords(
+        documents: [_document('a.pdf'), _document('b.jpg', mimeType: 'image/jpeg')],
+      );
+      await pumpScreen(tester, screen);
+
+      await tapAndSettle(tester, find.text('a.pdf'));
+      expect(opened, [Uri.parse('https://files.test/u1/p1/a.pdf')]);
+
+      await tapAndSettle(tester, find.text('b.jpg'));
+      expect(opened, hasLength(1));
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+    });
+  });
+
+  group('the documents of a record', () {
+    const screen = VaccinationsScreen(petId: 'p1');
+
+    setUp(() => records = FakeRecords());
+
+    Future<void> fillIn(WidgetTester tester) async {
+      await pumpScreen(tester, screen);
+      await tapAndSettle(tester, find.text('Ajouter'));
+      await tester.enterText(find.byType(TextField).first, 'Rage');
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Joindre une photo ou un PDF'));
+      await tapAndSettle(tester, find.text('Choisir un PDF'));
+      expect(find.text('Ordonnance.pdf'), findsOneWidget);
+    }
+
+    testWidgets('are sent with a new one, and linked to it', (tester) async {
+      await fillIn(tester);
+      // Nothing leaves the phone before that.
+      expect(records.documents.rows, isEmpty);
+
+      await tapAndSettle(tester, find.text('Enregistrer'));
+
+      final vaccination = records.vaccinations.rows.single;
+      expect(
+        records.documents.rows.single.record,
+        (source: ReminderSource.vaccination, id: vaccination.id),
+      );
+      expect(find.textContaining('1 document'), findsOneWidget);
+    });
+
+    testWidgets('are not sent twice when saving had to be tried again', (tester) async {
+      await fillIn(tester);
+      records.vaccinations.failure = Exception('PGRST301');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
+
+      records.vaccinations.failure = null;
+      await tapAndSettle(tester, find.text('Enregistrer'));
+
+      expect(records.documents.rows, hasLength(1));
+      expect(records.vaccinations.rows, hasLength(1));
+    });
+
+    testWidgets('keep the form open when they cannot be sent', (tester) async {
+      await fillIn(tester);
+      records.documents.failure = Exception('storage');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+
+      expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
+      expect(records.vaccinations.rows, isEmpty);
+      expect(find.text('Ordonnance.pdf'), findsOneWidget);
+    });
+
+    testWidgets('are deleted when saving, not before', (tester) async {
+      records = FakeRecords(
+        vaccinations: [
+          Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2026)),
+        ],
+        documents: [_document('a.pdf', record: (source: ReminderSource.vaccination, id: 'v1'))],
+      );
+      await pumpScreen(tester, screen);
+      await tapAndSettle(tester, find.text('Rage'));
+      await tapAndSettle(tester, find.byTooltip('Supprimer a.pdf'));
+      expect(find.text('a.pdf'), findsNothing);
+      expect(records.documents.rows, hasLength(1));
+
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.documents.rows, isEmpty);
+    });
+  });
+}

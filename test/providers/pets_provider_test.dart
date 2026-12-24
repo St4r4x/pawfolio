@@ -6,6 +6,7 @@ import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
+import 'package:pawfolio/weights.dart';
 
 class _CountingPetsRepository implements PetsRepository {
   int fetchAllCallCount = 0;
@@ -21,6 +22,9 @@ class _CountingPetsRepository implements PetsRepository {
 
   @override
   Future<Pet> update(Pet pet) async => pet;
+
+  @override
+  Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
   Future<void> delete(Pet pet) async {}

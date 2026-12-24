@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../error_message.dart';
+import '../../../models/favorite_vet.dart';
+import '../../../providers/favorite_vets_provider.dart';
+import '../../../providers/vet_visits_provider.dart';
+import '../../../vets/vet_clinic.dart';
+import '../../../widgets/app_form_sheet.dart';
+import '../../../widgets/confirm_dialog.dart';
+import 'favorite_vet_form.dart';
+import 'vet_actions.dart';
+
+/// Takes [vet] out of the favorites, once the user has confirmed. Returns
+/// whether it is gone.
+Future<bool> removeFavoriteVet(BuildContext context, FavoriteVet vet) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final confirmed = await confirmDeletion(
+    context,
+    title: 'Retirer ce vétérinaire ?',
+    message:
+        '« ${vet.clinic.name} » ne sera plus dans tes favoris. Les rendez-vous liés restent, '
+        'mais sans le nom du vétérinaire.',
+    action: 'Retirer',
+  );
+  if (!confirmed) return false;
+  await container.read(favoriteVetsRepositoryProvider).remove(vet.id);
+  container.invalidate(favoriteVetsProvider);
+  container.invalidate(vetVisitsProvider);
+  return true;
+}
+
+/// A clinic, from a search or from the favorites.
+class VetCard extends ConsumerStatefulWidget {
+  const VetCard({required this.clinic, this.favorite, this.distance, this.onTap, super.key});
+
+  final VetClinic clinic;
+
+  /// Set when this clinic is one of the user's favorites.
+  final FavoriteVet? favorite;
+  final String? distance;
+  final VoidCallback? onTap;
+
+  @override
+  ConsumerState<VetCard> createState() => _VetCardState();
+}
+
+class _VetCardState extends ConsumerState<VetCard> {
+  bool _busy = false;
+
+  Future<void> _toggleFavorite() async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      if (widget.favorite case final favorite?) {
+        await removeFavoriteVet(context, favorite);
+      } else {
+        await container.read(favoriteVetsRepositoryProvider).add(widget.clinic);
+        container.invalidate(favoriteVetsProvider);
+      }
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final VetCard(:clinic, :favorite, :distance, :onTap) = widget;
+    final colors = Theme.of(context).colorScheme;
+    final details = [?clinic.address, ?distance].join(' · ');
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.only(left: 16, right: 4),
+            title: Text(clinic.name),
+            subtitle: details.isEmpty ? null : Text(details),
+            trailing: IconButton(
+              icon: Icon(
+                favorite == null ? Icons.favorite_border : Icons.favorite,
+                color: favorite == null ? colors.onSurfaceVariant : colors.primary,
+              ),
+              tooltip: favorite == null ? 'Ajouter aux favoris' : 'Retirer des favoris',
+              onPressed: _busy ? null : _toggleFavorite,
+            ),
+            onTap: onTap,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 4, 4),
+            child: VetActions(
+              clinic,
+              onAddPhone: favorite == null
+                  ? null
+                  : () => showFormSheet(context, FavoriteVetForm(vet: favorite)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

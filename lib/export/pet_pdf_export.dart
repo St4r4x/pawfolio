@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../date_only.dart';
-import '../models/pet.dart';
 import 'pet_export_data.dart';
 
 // ponytail: default Helvetica (WinAnsi encoding) covers French accents fine;
@@ -16,9 +15,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data) {
     pw.MultiPage(
       build: (context) => [
         pw.Header(text: pet.name),
-        pw.Text(speciesLabel(pet.species)),
-        if (pet.breed != null) pw.Text(pet.breed!),
-        if (pet.birthDate != null) pw.Text('Né(e) le ${dateOnly(pet.birthDate!)}'),
+        for (final line in identityLines(pet)) pw.Text(line),
         _section(
           'Vaccinations',
           ['Nom', 'Fait le', 'Rappel', 'Notes'],

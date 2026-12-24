@@ -57,7 +57,9 @@ is missing there opens the project's site URL instead, which is
 
 - `lib/screens/` — auth (login/signup), home, and pet detail screens
 - `lib/repositories/` + `lib/providers/` — Supabase-backed data access via Riverpod
-- `lib/models/` — pet, vaccination, weight entry, treatment, vet visit
+- `lib/models/` — pet, vaccination, weight entry, treatment, vet visit, document,
+  favorite vet
+- `lib/data/` — breeds, predispositions, and tips that ship with the app
 - `lib/reminders.dart` — upcoming-reminder sorting and urgency classification
 - `lib/notifications/` — local notification scheduling for reminders
 - `lib/theme.dart` — brand colors and typography

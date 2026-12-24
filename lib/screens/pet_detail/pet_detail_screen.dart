@@ -21,6 +21,7 @@ import '../records/weight_form.dart';
 import 'widgets/breed_predispositions.dart';
 import 'widgets/export_sheet.dart';
 import 'widgets/pet_history.dart';
+import 'widgets/pet_identity_card.dart';
 import 'widgets/pet_tiles.dart';
 
 /// How far the page's rounded top rises over the portrait.
@@ -90,7 +91,9 @@ class PetDetailScreen extends ConsumerWidget {
                       LoadError(error: error, onRetry: () => refreshPetRecords(ref, petId)),
                     ],
                     data: (records) => [
-                      PetTiles(petId: petId, records: records),
+                      PetTiles(pet: pet, records: records),
+                      const SizedBox(height: 12),
+                      PetIdentityCard(pet: pet, documentCount: records.documents.length),
                       const SizedBox(height: 28),
                       PetHistory(petId: petId, records: records),
                     ],

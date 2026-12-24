@@ -16,11 +16,7 @@ class RemindersRepository {
         petName: petNamesById[petId] ?? '?',
         label: row['label'] as String,
         dueDate: DateTime.parse(row['due_date'] as String),
-        source: switch (row['source']) {
-          'vaccination' => ReminderSource.vaccination,
-          'treatment' => ReminderSource.treatment,
-          _ => ReminderSource.vetVisit,
-        },
+        source: ReminderSource.fromJson(row['source'])!,
         recordId: row['record_id'] as String,
       );
     }).toList();

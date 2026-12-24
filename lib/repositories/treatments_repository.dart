@@ -18,7 +18,7 @@ class TreatmentsRepository {
   }
 
   Future<void> create(Treatment treatment) async {
-    await _client.from('treatments').insert(treatment.toInsertJson());
+    await _client.from('treatments').upsert(treatment.toInsertJson());
   }
 
   Future<void> update(Treatment treatment) async {
