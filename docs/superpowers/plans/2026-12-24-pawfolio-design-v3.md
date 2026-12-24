@@ -115,11 +115,11 @@ accidentel, et le mode sombre passe AA.
 ### Lot 2 : écrans principaux et rappels actionnables 🔴
 - [x] Formulaires sur `AppFormSheet`, avec le champ **notes** (déjà en base, absent de
       l'UI) : fait dès le lot 1, car la maquette du formulaire le contient.
-- [ ] Fiche animal : photo, tuiles de statut, historique.
-- [ ] **« Fait »** : crée la nouvelle entrée, propose la prochaine échéance et solde
+- [x] Fiche animal : photo, tuiles de statut, historique.
+- [x] **« Fait »** : crée la nouvelle entrée, propose la prochaine échéance et solde
       l'ancienne, en une seule transaction (fonction SQL). **« Reporter »** : 1 jour ou 1 semaine.
-- [ ] Accueil et Rappels refondus autour de ces actions.
-- [ ] Transition de la photo entre l'accueil et la fiche, retour haptique sur « Fait »,
+- [x] Accueil et Rappels refondus autour de ces actions.
+- [x] Transition de la photo entre l'accueil et la fiche, retour haptique sur « Fait »,
       squelettes de chargement. `disableAnimations` reste respecté.
 
 **Terminé quand :** traiter un rappel depuis l'accueil prend deux gestes au maximum.

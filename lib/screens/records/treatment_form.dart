@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../barcode/barcode_prefill.dart';
-import '../../../barcode/barcode_scanner_page.dart';
-import '../../../models/treatment.dart';
-import '../../../providers/barcode_providers.dart';
-import '../../../providers/reminders_provider.dart';
-import '../../../providers/treatments_provider.dart';
-import '../../../widgets/app_form_sheet.dart';
-import '../../../widgets/choice_chips.dart';
-import '../../../widgets/date_field.dart';
-import '../../../widgets/delete_record_button.dart';
-import '../../../widgets/labeled_field.dart';
-import '../../../widgets/notes_field.dart';
+import '../../barcode/barcode_prefill.dart';
+import '../../barcode/barcode_scanner_page.dart';
+import '../../models/treatment.dart';
+import '../../providers/barcode_providers.dart';
+import '../../providers/reminders_provider.dart';
+import '../../providers/treatments_provider.dart';
+import '../../reminders.dart';
+import '../../widgets/app_form_sheet.dart';
+import '../../widgets/choice_chips.dart';
+import '../../widgets/date_field.dart';
+import '../../widgets/delete_record_button.dart';
+import '../../widgets/labeled_field.dart';
+import '../../widgets/notes_field.dart';
 
 const treatmentTypeLabels = {
   'dewormer': 'Vermifuge',
@@ -21,22 +22,38 @@ const treatmentTypeLabels = {
 };
 
 class TreatmentForm extends ConsumerStatefulWidget {
-  const TreatmentForm({required this.petId, this.existing, super.key});
+  const TreatmentForm({required this.petId, this.existing, this.renews, super.key})
+    : assert(existing == null || renews == null);
 
   final String petId;
+
+  /// The record to change, or null for a new one.
   final Treatment? existing;
+
+  /// The record a new one follows: same treatment, done today, and due again after
+  /// the same interval. Saving settles its reminder.
+  final Treatment? renews;
 
   @override
   ConsumerState<TreatmentForm> createState() => _TreatmentFormState();
 }
 
 class _TreatmentFormState extends ConsumerState<TreatmentForm> {
-  late final _name = TextEditingController(text: widget.existing?.name);
-  late final _reference = TextEditingController(text: widget.existing?.reference);
+  late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
+  late final _reference = TextEditingController(text: (widget.existing ?? widget.renews)?.reference);
   late final _notes = TextEditingController(text: widget.existing?.notes);
-  late String _type = widget.existing?.type ?? 'dewormer';
+  late String _type = (widget.existing ?? widget.renews)?.type ?? 'dewormer';
   late DateTime _date = widget.existing?.dateGiven ?? DateTime.now();
-  late DateTime? _dueDate = widget.existing?.nextDueDate;
+  late DateTime? _dueDate = widget.existing?.nextDueDate ?? _renewedDueDate();
+
+  DateTime? _renewedDueDate() => switch (widget.renews) {
+    Treatment(:final dateGiven, :final nextDueDate?) => renewedDueDate(
+      given: dateGiven,
+      due: nextDueDate,
+      doneOn: _date,
+    ),
+    _ => null,
+  };
 
   @override
   void dispose() {
@@ -70,11 +87,17 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
       name: _name.text.trim(),
       dateGiven: _date,
       nextDueDate: _dueDate,
+      // Postponed from one due date, not from the next one chosen.
+      snoozedUntil: _dueDate == existing?.nextDueDate ? existing?.snoozedUntil : null,
       notes: notesOrNull(_notes),
       reference: reference.isEmpty ? null : reference,
     );
     final repository = ref.read(treatmentsRepositoryProvider);
-    await (existing == null ? repository.create(treatment) : repository.update(treatment));
+    await switch ((existing, widget.renews)) {
+      (null, null) => repository.create(treatment),
+      (null, final renews?) => repository.renew(renews.id, treatment),
+      _ => repository.update(treatment),
+    };
     ref.invalidate(treatmentsProvider(widget.petId));
     ref.invalidate(upcomingRemindersProvider);
   }

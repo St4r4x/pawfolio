@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/repositories/vaccinations_repository.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/vaccinations_tab.dart';
+import 'package:pawfolio/screens/records/vaccinations_screen.dart';
 
-class _FakeVaccinationsRepository implements VaccinationsRepository {
+class _FakeVaccinationsRepository extends Fake implements VaccinationsRepository {
   _FakeVaccinationsRepository(this.vaccinations);
 
   final List<Vaccination> vaccinations;
@@ -38,7 +38,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [vaccinationsRepositoryProvider.overrideWithValue(repo)],
-        child: const MaterialApp(home: VaccinationsTab(petId: 'p1')),
+        child: const MaterialApp(home: VaccinationsScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();

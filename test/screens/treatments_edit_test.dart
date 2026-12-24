@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/providers/treatments_provider.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/treatments_tab.dart';
+import 'package:pawfolio/screens/records/treatments_screen.dart';
 
 void main() {
   testWidgets('editing a treatment pre-fills the sheet and calls update', (tester) async {
@@ -24,7 +24,7 @@ void main() {
             _FakeTreatmentsRepository([treatment], onUpdate: (t) => updated = t),
           ),
         ],
-        child: const MaterialApp(home: TreatmentsTab(petId: 'p1')),
+        child: const MaterialApp(home: TreatmentsScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();
@@ -42,7 +42,7 @@ void main() {
   });
 }
 
-class _FakeTreatmentsRepository implements TreatmentsRepository {
+class _FakeTreatmentsRepository extends Fake implements TreatmentsRepository {
   _FakeTreatmentsRepository(this.treatments, {required this.onUpdate});
 
   final List<Treatment> treatments;

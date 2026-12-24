@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'large_text.dart';
+
 /// One line about a pet's health: a vaccination, a weight, a visit… The icon
 /// tells them apart; colors are kept for statuses.
 class RecordTile extends StatelessWidget {
@@ -7,6 +9,7 @@ class RecordTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.details,
+    this.date,
     this.onEdit,
     super.key,
   });
@@ -17,12 +20,17 @@ class RecordTile extends StatelessWidget {
   /// Shown on one line under the title, separated by dots.
   final List<String> details;
 
+  /// Shown at the end of the line, in place of the pencil, or with the details
+  /// when text is enlarged.
+  final String? date;
+
   /// Called when the line is tapped anywhere. Null makes it read-only.
   final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final dateBelow = date != null && usesLargeText(context);
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: colors.surfaceContainerHighest,
@@ -30,15 +38,22 @@ class RecordTile extends StatelessWidget {
         child: Icon(icon, size: 20),
       ),
       title: Text(title),
-      subtitle: Text(details.join(' · '), maxLines: 3, overflow: TextOverflow.ellipsis),
-      trailing: onEdit == null
-          ? null
-          : Icon(
-              Icons.edit_outlined,
-              size: 20,
-              color: colors.onSurfaceVariant,
-              semanticLabel: 'Modifier',
-            ),
+      subtitle: Text(
+        [if (dateBelow) date!, ...details].join(' · '),
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: switch (date) {
+        _ when dateBelow => null,
+        final date? => Text(date, style: Theme.of(context).textTheme.bodySmall),
+        null when onEdit != null => Icon(
+          Icons.edit_outlined,
+          size: 20,
+          color: colors.onSurfaceVariant,
+          semanticLabel: 'Modifier',
+        ),
+        null => null,
+      },
       onTap: onEdit,
     );
   }
@@ -53,8 +68,7 @@ class RecordList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    // Room at the bottom for the last line to clear the + button.
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
+    padding: const EdgeInsets.all(20),
     children: [
       ?header,
       TileCard(tiles: tiles),

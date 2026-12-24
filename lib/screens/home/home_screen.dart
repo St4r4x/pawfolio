@@ -1,142 +1,293 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../formatting.dart';
 import '../../models/pet.dart';
-import '../../motion.dart';
+import '../../providers/clock_provider.dart';
+import '../../providers/first_name_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
-import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
-import '../../widgets/reminder_tile.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
+import '../reminders/widgets/reminder_tile.dart';
 import 'widgets/pet_form.dart';
+
+const _sidePadding = EdgeInsets.symmetric(horizontal: 20);
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Reminders come sorted, so the first one of each pet is its most pressing.
-    final reminders = ref.watch(upcomingRemindersProvider).value ?? const [];
-    final nextReminderByPet = <String, DueItem>{};
-    for (final reminder in reminders) {
-      nextReminderByPet.putIfAbsent(reminder.petId, () => reminder);
+    final pets = ref.watch(petsProvider);
+    void refresh() {
+      ref.invalidate(petsProvider);
+      ref.invalidate(upcomingRemindersProvider);
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [Icon(Icons.pets), SizedBox(width: 8), Text('Pawfolio')],
-        ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(petsProvider);
-          ref.invalidate(upcomingRemindersProvider);
-        },
-        child: ListView(
-          // Room at the bottom for the last card to clear the + button.
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
-          children: [
-            if (reminders.isNotEmpty) ...[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('À venir', style: Theme.of(context).textTheme.titleLarge),
-                  TextButton(
-                    onPressed: () => context.go('/reminders'),
-                    child: const Text('Voir tout'),
-                  ),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async => refresh(),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            children: [
+              const Padding(padding: _sidePadding, child: _Greeting()),
+              const SizedBox(height: 14),
+              ...pets.when(
+                loading: () => [
+                  Padding(padding: _sidePadding, child: Skeleton.list()),
                 ],
+                error: (error, _) => [LoadError(error: error, onRetry: refresh)],
+                data: (pets) => pets.isEmpty
+                    ? const [_NoPets()]
+                    : [
+                        const Padding(padding: _sidePadding, child: _ToDo()),
+                        const SizedBox(height: 14),
+                        _Pets(pets),
+                      ],
               ),
-              TileCard(tiles: [for (final item in reminders.take(3)) ReminderTile(item)]),
-              const SizedBox(height: 28),
-              Text('Mes animaux', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
             ],
-            AsyncBody(
-              value: ref.watch(petsProvider),
-              onRetry: () => ref.invalidate(petsProvider),
-              empty: const EmptyState(
-                illustration: LineIllustration('no_pets'),
-                title: 'Aucun animal pour le moment',
-                subtitle: 'Ajoute ton premier animal avec le bouton + ci-dessous.',
-              ),
-              builder: (pets) => Column(
-                spacing: 12,
-                children: AnimateList(
-                  interval: AppMotion.durationOrInstant(context, AppMotion.staggerStep),
-                  effects: [
-                    FadeEffect(
-                      duration: AppMotion.durationOrInstant(context, AppMotion.microDuration),
-                      curve: AppMotion.entranceCurve,
-                    ),
-                    SlideEffect(
-                      begin: const Offset(0, 0.08),
-                      end: Offset.zero,
-                      duration: AppMotion.durationOrInstant(context, AppMotion.microDuration),
-                      curve: AppMotion.entranceCurve,
-                    ),
-                  ],
-                  children: [
-                    for (final pet in pets)
-                      _PetCard(pet: pet, nextReminder: nextReminderByPet[pet.id]),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Ajouter un animal',
-        onPressed: () => showFormSheet(context, const PetForm()),
-        child: const Icon(Icons.add),
       ),
     );
   }
 }
 
-class _PetCard extends StatelessWidget {
-  const _PetCard({required this.pet, required this.nextReminder});
+class _Greeting extends ConsumerWidget {
+  const _Greeting();
 
-  final Pet pet;
-  final DueItem? nextReminder;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final firstName = ref.watch(firstNameProvider).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            firstName == null ? 'Bonjour' : 'Bonjour $firstName',
+            style: theme.textTheme.headlineMedium,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          capitalized(weekdayDate(ref.watch(clockProvider)())),
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+/// A section's title, with its action at the end of the line.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {required this.action});
+
+  final String title;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+        ),
+      ),
+      action,
+    ],
+  );
+}
+
+/// What is late or due within a week, the most pressing first.
+class _ToDo extends ConsumerWidget {
+  const _ToDo();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(
+          'À faire',
+          action: TextButton(
+            onPressed: () => context.go('/reminders'),
+            child: const Text('Tout voir'),
+          ),
+        ),
+        const SizedBox(height: 4),
+        ref
+            .watch(upcomingRemindersProvider)
+            .when(
+              loading: Skeleton.list,
+              error: (error, _) => LoadError(
+                error: error,
+                onRetry: () => ref.invalidate(upcomingRemindersProvider),
+              ),
+              data: (reminders) {
+                final pressing = reminders
+                    .where((item) => item.urgency != ReminderUrgency.later)
+                    .take(3);
+                return TileCard(
+                  tiles: pressing.isEmpty
+                      ? [_NothingToDo(next: reminders.firstOrNull)]
+                      : [
+                          for (final item in pressing)
+                            ReminderTile(item, actions: ReminderTileActions.done),
+                        ],
+                );
+              },
+            ),
+      ],
+    );
+  }
+}
+
+class _NothingToDo extends StatelessWidget {
+  const _NothingToDo({required this.next});
+
+  final DueItem? next;
 
   @override
   Widget build(BuildContext context) {
-    final nextReminder = this.nextReminder;
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-        leading: PetAvatar(species: pet.species, radius: 28, photoUrl: pet.photoUrl),
-        title: Text(pet.name),
-        subtitle: Text(
-          pet.breed ?? speciesLabel(pet.species),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (nextReminder != null) StatusPill.forPet(reminderUrgency(nextReminder.dueDate)),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 20),
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              tooltip: 'Modifier ${pet.name}',
-              onPressed: () => showFormSheet(context, PetForm(existing: pet)),
-            ),
-          ],
-        ),
-        onTap: () => context.push('/pets/${pet.id}'),
+    final next = this.next;
+    return ListTile(
+      contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      leading: const Icon(Icons.check_circle_outline, size: 28),
+      title: const Text('Rien à faire cette semaine'),
+      subtitle: Text(
+        next == null
+            ? 'Les rappels de vaccins, de traitements et de rendez-vous arriveront ici.'
+            : 'Prochain rappel : ${next.label} (${next.petName}), le ${shortDate(next.dueDate)}.',
       ),
     );
   }
+}
+
+class _Pets extends ConsumerWidget {
+  const _Pets(this.pets);
+
+  final List<Pet> pets;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reminders = ref.watch(upcomingRemindersProvider).value ?? const <DueItem>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: _sidePadding,
+          child: _SectionTitle(
+            'Mes animaux',
+            action: TextButton.icon(
+              onPressed: () => showFormSheet(context, const PetForm()),
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text('Ajouter', semanticsLabel: 'Ajouter un animal'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            // The shadow under the cards needs a little room too.
+            padding: _sidePadding + const EdgeInsets.only(bottom: 8),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  for (final pet in pets)
+                    SizedBox(
+                      // Alone, a pet gets the whole width.
+                      width: pets.length == 1 ? constraints.maxWidth - 40 : 210,
+                      child: _PetCard(
+                        pet: pet,
+                        status: petStatus([
+                          for (final item in reminders)
+                            if (item.petId == pet.id) item,
+                        ]),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PetCard extends StatelessWidget {
+  const _PetCard({required this.pet, required this.status});
+
+  final Pet pet;
+  final ({ReminderUrgency urgency, String label})? status;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      child: InkWell(
+        onTap: () => context.push('/pets/${pet.id}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 150,
+              child: HeroMode(
+                // Opened from another tab, a pet's page has no visible card for
+                // its portrait to fly from.
+                enabled: TickerMode.valuesOf(context).enabled,
+                child: PetPortrait(pet: pet),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(pet.name, style: text.titleLarge),
+                  Text(petDescription(pet), style: text.bodySmall),
+                  if (status case (:final urgency, :final label)) ...[
+                    const SizedBox(height: 10),
+                    StatusPill(urgency: urgency, label: label),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoPets extends StatelessWidget {
+  const _NoPets();
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+    illustration: const LineIllustration('no_pets'),
+    title: 'Aucun animal pour le moment',
+    subtitle: 'Ajoute ton premier animal pour suivre sa santé.',
+    action: FilledButton.icon(
+      onPressed: () => showFormSheet(context, const PetForm()),
+      icon: const Icon(Icons.add, size: 22),
+      label: const Text('Ajouter un animal'),
+    ),
+  );
 }

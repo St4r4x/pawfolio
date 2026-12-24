@@ -2,11 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
-import 'package:pawfolio/reminders.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
-DueItem _item(String label, DateTime dueDate) =>
-    DueItem(petId: 'p1', petName: 'Rex', label: label, dueDate: dueDate);
+import '../due_item.dart';
 
 void main() {
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
@@ -32,9 +30,9 @@ void main() {
   test('schedules at 9:00 device time and skips dates already past', () async {
     final year = DateTime.now().year + 1;
     await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll([
-      _item('En retard', DateTime(2020)),
-      _item('Hiver', DateTime(year, 1, 15)),
-      _item('Été', DateTime(year, 7, 15)),
+      dueItem('En retard', DateTime(2020)),
+      dueItem('Hiver', DateTime(year, 1, 15)),
+      dueItem('Été', DateTime(year, 7, 15)),
     ]);
 
     expect(calls.map((call) => call.method), ['cancelAll', 'zonedSchedule', 'zonedSchedule']);
@@ -51,8 +49,8 @@ void main() {
     final due = DateTime(DateTime.now().year + 1, 1, 15);
 
     await Future.wait([
-      scheduler.scheduleAll([_item('A', due), _item('B', due)]),
-      scheduler.scheduleAll([_item('C', due)]),
+      scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)]),
+      scheduler.scheduleAll([dueItem('C', due)]),
     ]);
 
     expect(

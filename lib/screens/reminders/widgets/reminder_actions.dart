@@ -1,0 +1,244 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
+
+import '../../../error_message.dart';
+import '../../../formatting.dart';
+import '../../../models/treatment.dart';
+import '../../../models/vaccination.dart';
+import '../../../models/vet_visit.dart';
+import '../../../providers/reminders_provider.dart';
+import '../../../providers/treatments_provider.dart';
+import '../../../providers/vaccinations_provider.dart';
+import '../../../providers/vet_visits_provider.dart';
+import '../../../reminders.dart';
+import '../../records/treatment_form.dart';
+import '../../records/vaccination_form.dart';
+import '../../records/vet_visit_form.dart';
+import '../../../widgets/app_form_sheet.dart';
+
+/// The main action on a reminder. For a vaccination or a treatment, "Fait"
+/// opens the new record already filled in: saving it is the second and last
+/// tap. An appointment has nothing to renew, only details to change.
+class ReminderDoneButton extends StatefulWidget {
+  const ReminderDoneButton(this.item, {super.key});
+
+  final DueItem item;
+
+  @override
+  State<ReminderDoneButton> createState() => _ReminderDoneButtonState();
+}
+
+class _ReminderDoneButtonState extends State<ReminderDoneButton> {
+  bool _loading = false;
+
+  /// The record behind the reminder. It may be missing from the list already
+  /// loaded when it was added on another device.
+  Future<T> _find<T>(
+    ProviderContainer container,
+    FutureProviderFamily<List<T>, String> records,
+    String Function(T record) idOf,
+  ) async {
+    final DueItem(:petId, :recordId) = widget.item;
+    bool isIt(T record) => idOf(record) == recordId;
+    final loaded = await container.read(records(petId).future);
+    return loaded.where(isIt).firstOrNull ??
+        (await container.refresh(records(petId).future)).firstWhere(isIt);
+  }
+
+  Future<Widget> _form(ProviderContainer container) async {
+    final item = widget.item;
+    return switch (item.source) {
+      ReminderSource.vaccination => VaccinationForm(
+        petId: item.petId,
+        renews: await _find<Vaccination>(container, vaccinationsProvider, (record) => record.id),
+      ),
+      ReminderSource.treatment => TreatmentForm(
+        petId: item.petId,
+        renews: await _find<Treatment>(container, treatmentsProvider, (record) => record.id),
+      ),
+      ReminderSource.vetVisit => VetVisitForm(
+        petId: item.petId,
+        existing: await _find<VetVisit>(container, vetVisitsProvider, (record) => record.id),
+      ),
+    };
+  }
+
+  Future<void> _open() async {
+    final item = widget.item;
+    // This button goes away with its reminder: what comes after saving can't
+    // rely on it.
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    setState(() => _loading = true);
+    final Widget form;
+    try {
+      form = await _form(container);
+    } catch (error) {
+      // Gone from the server: the reminder shouldn't be there either.
+      container.invalidate(upcomingRemindersProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error is StateError ? "Ce rappel n'existe plus." : errorMessage(error),
+          ),
+        ),
+      );
+      return;
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+    if (!mounted) return;
+    final saved = await showFormSheet(context, form);
+    if (!saved || item.isAppointment) return;
+    // Not waited for: the message matters more than the vibration.
+    unawaited(HapticFeedback.mediumImpact());
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text("${item.label} : c'est noté pour ${item.petName}.")));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label) = widget.item.isAppointment
+        ? (Icons.edit_outlined, 'Modifier')
+        : (Icons.check, 'Fait');
+    return _ReminderButton(
+      icon: _loading
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(icon, size: 18),
+      label: label,
+      filled: true,
+      onPressed: _loading ? null : _open,
+    );
+  }
+}
+
+/// "Reporter": the reminder comes back in a day or a week. The date it was
+/// really due stays in the record.
+class ReminderPostponeButton extends StatelessWidget {
+  const ReminderPostponeButton(this.item, {super.key});
+
+  final DueItem item;
+
+  Future<void> _postpone(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final until = await showModalBottomSheet<DateTime>(
+      context: context,
+      useRootNavigator: true,
+      builder: (_) => _PostponeSheet(item),
+    );
+    if (until == null) return;
+
+    Future<void> snooze(DateTime until) async {
+      final DueItem(:petId, :recordId) = item;
+      if (item.source == ReminderSource.vaccination) {
+        await container.read(vaccinationsRepositoryProvider).snooze(recordId, until);
+        container.invalidate(vaccinationsProvider(petId));
+      } else {
+        await container.read(treatmentsRepositoryProvider).snooze(recordId, until);
+        container.invalidate(treatmentsProvider(petId));
+      }
+      container.invalidate(upcomingRemindersProvider);
+    }
+
+    Future<void> attempt(DateTime until, {SnackBar? then}) async {
+      try {
+        await snooze(until);
+        messenger.clearSnackBars();
+        if (then != null) messenger.showSnackBar(then);
+      } catch (error) {
+        messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      }
+    }
+
+    await attempt(
+      until,
+      then: SnackBar(
+        content: Text('Rappel reporté au ${dayMonth(until)}'),
+        duration: const Duration(seconds: 6),
+        // Flutter keeps a SnackBar with an action open until dismissed.
+        persist: false,
+        // Back to the date it was shown on, which may be an earlier postponing.
+        action: SnackBarAction(label: 'Annuler', onPressed: () => attempt(item.dueDate)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _ReminderButton(
+    icon: const Icon(Icons.schedule, size: 18),
+    label: 'Reporter',
+    filled: false,
+    onPressed: () => _postpone(context),
+  );
+}
+
+class _PostponeSheet extends StatelessWidget {
+  const _PostponeSheet(this.item);
+
+  final DueItem item;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            'Reporter « ${item.label} »',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        for (final (days, label) in [(1, "D'un jour"), (7, "D'une semaine")])
+          if (postponedDate(item.dueDate, days) case final until)
+            ListTile(
+              title: Text(label),
+              subtitle: Text(capitalized(weekdayDate(until))),
+              onTap: () => Navigator.of(context).pop(until),
+            ),
+        const SizedBox(height: 8),
+      ],
+    ),
+  );
+}
+
+class _ReminderButton extends StatelessWidget {
+  const _ReminderButton({
+    required this.icon,
+    required this.label,
+    required this.filled,
+    required this.onPressed,
+  });
+
+  final Widget icon;
+  final String label;
+  final bool filled;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: filled ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+        backgroundColor: filled ? colors.primaryContainer : null,
+        shape: const StadiumBorder(),
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+      ),
+      icon: icon,
+      label: Text(label),
+    );
+  }
+}

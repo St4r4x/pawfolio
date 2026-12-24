@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/providers/treatments_provider.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/treatments_tab.dart';
+import 'package:pawfolio/screens/records/treatments_screen.dart';
 import 'package:pawfolio/widgets/empty_state.dart';
 
 void main() {
@@ -15,7 +15,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [treatmentsProvider('p1').overrideWith((ref) async => treatments)],
-        child: const MaterialApp(home: TreatmentsTab(petId: 'p1')),
+        child: const MaterialApp(home: TreatmentsScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();
@@ -27,7 +27,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [treatmentsProvider('p1').overrideWith((ref) async => <Treatment>[])],
-        child: const MaterialApp(home: TreatmentsTab(petId: 'p1')),
+        child: const MaterialApp(home: TreatmentsScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();

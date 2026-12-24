@@ -7,6 +7,7 @@ class Vaccination {
     required this.name,
     required this.dateAdministered,
     this.nextDueDate,
+    this.snoozedUntil,
     this.notes,
   });
 
@@ -15,6 +16,9 @@ class Vaccination {
   final String name;
   final DateTime dateAdministered;
   final DateTime? nextDueDate;
+
+  /// When the reminder comes back, if it was postponed past [nextDueDate].
+  final DateTime? snoozedUntil;
   final String? notes;
 
   factory Vaccination.fromJson(Map<String, dynamic> json) => Vaccination(
@@ -23,16 +27,18 @@ class Vaccination {
         name: json['name'] as String,
         dateAdministered: DateTime.parse(json['date_administered'] as String),
         nextDueDate: json['next_due_date'] == null ? null : DateTime.parse(json['next_due_date'] as String),
+        snoozedUntil: json['snoozed_until'] == null ? null : DateTime.parse(json['snoozed_until'] as String),
         notes: json['notes'] as String?,
       );
 
-  // next_due_date is always sent, even null: toInsertJson is reused for
-  // update(), and an omitted key would keep a reminder the user just removed.
+  // Optional values are always sent, even null: toInsertJson is reused for
+  // update(), and an omitted key would keep what the user just removed.
   Map<String, dynamic> toInsertJson() => {
         'pet_id': petId,
         'name': name,
         'date_administered': dateOnly(dateAdministered),
         'next_due_date': nextDueDate == null ? null : dateOnly(nextDueDate!),
+        'snoozed_until': snoozedUntil == null ? null : dateOnly(snoozedUntil!),
         'notes': notes,
       };
 }

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/providers/weight_entries_provider.dart';
 import 'package:pawfolio/repositories/weight_entries_repository.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/weight_tab.dart';
+import 'package:pawfolio/screens/records/weight_screen.dart';
 
 void main() {
   testWidgets('editing a weight entry pre-fills the sheet and calls update', (tester) async {
@@ -19,7 +19,7 @@ void main() {
             onUpdate: (e) => updated = e,
           )),
         ],
-        child: const MaterialApp(home: WeightTab(petId: 'p1')),
+        child: const MaterialApp(home: WeightScreen(petId: 'p1')),
       ),
     );
     await tester.pumpAndSettle();

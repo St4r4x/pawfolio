@@ -1,29 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../formatting.dart';
-import '../../../providers/vet_visits_provider.dart';
-import '../../../widgets/app_form_sheet.dart';
-import '../../../widgets/async_body.dart';
-import '../../../widgets/empty_state.dart';
-import '../../../widgets/record_tile.dart';
+import '../../formatting.dart';
+import '../../providers/vet_visits_provider.dart';
+import '../../widgets/app_form_sheet.dart';
+import '../../widgets/async_body.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/record_tile.dart';
+import 'records_scaffold.dart';
 import 'vet_visit_form.dart';
 
-class VetVisitsTab extends ConsumerWidget {
-  const VetVisitsTab({required this.petId, super.key});
+class VetVisitsScreen extends ConsumerWidget {
+  const VetVisitsScreen({required this.petId, super.key});
 
   final String petId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
+    return RecordsScaffold(
+      title: 'Rendez-vous',
+      petId: petId,
+      form: VetVisitForm(petId: petId),
       body: AsyncBody(
         value: ref.watch(vetVisitsProvider(petId)),
         onRetry: () => ref.invalidate(vetVisitsProvider(petId)),
         empty: const EmptyState(
           illustration: LineIllustration('no_vet_visits'),
           title: 'Aucun rendez-vous enregistré',
-          subtitle: 'Ajoute le premier rendez-vous avec le bouton + ci-dessous.',
+          subtitle: 'Ajoute le premier rendez-vous avec le bouton ci-dessous.',
         ),
         builder: (visits) => RecordList(
           tiles: [
@@ -39,11 +43,6 @@ class VetVisitsTab extends ConsumerWidget {
               ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Ajouter',
-        onPressed: () => showFormSheet(context, VetVisitForm(petId: petId)),
-        child: const Icon(Icons.add),
       ),
     );
   }

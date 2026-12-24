@@ -26,6 +26,15 @@ String longDate(DateTime date, {DateTime? now}) {
       : '$dayAndMonth ${date.year}';
 }
 
+const _weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/// "jeudi 24 décembre"
+String weekdayDate(DateTime date) =>
+    '${_weekdays[date.weekday - 1]} ${_day(date)} ${_months[date.month - 1]}';
+
+/// "Jeudi 24 décembre", for a text that starts with it.
+String capitalized(String text) => text[0].toUpperCase() + text.substring(1);
+
 /// Whole calendar days from [now] to [date], negative once it has passed.
 /// Counted in UTC because local days last 23 or 25 hours around clock changes.
 int daysUntil(DateTime date, {DateTime? now}) {

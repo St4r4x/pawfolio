@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../formatting.dart';
-import '../../../models/weight_entry.dart';
-import '../../../providers/weight_entries_provider.dart';
-import '../../../widgets/app_form_sheet.dart';
-import '../../../widgets/date_field.dart';
-import '../../../widgets/delete_record_button.dart';
-import '../../../widgets/labeled_field.dart';
+import '../../formatting.dart';
+import '../../models/weight_entry.dart';
+import '../../providers/weight_entries_provider.dart';
+import '../../widgets/app_form_sheet.dart';
+import '../../widgets/date_field.dart';
+import '../../widgets/delete_record_button.dart';
+import '../../widgets/labeled_field.dart';
 
 class WeightForm extends ConsumerStatefulWidget {
   const WeightForm({required this.petId, this.existing, super.key});

@@ -6,15 +6,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
+import 'package:pawfolio/providers/first_name_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
+import 'package:pawfolio/screens/reminders/widgets/reminder_tile.dart';
 import 'package:pawfolio/widgets/empty_state.dart';
 import 'package:pawfolio/widgets/pet_avatar.dart';
 import 'package:pawfolio/widgets/status_pill.dart';
+
+import '../due_item.dart';
 
 class _SwitchingPetsRepository implements PetsRepository {
   _SwitchingPetsRepository(this.petsPerCall);
@@ -89,7 +94,7 @@ void main() {
 
     expect(find.text('Rex'), findsOneWidget);
     expect(find.text('Mia'), findsOneWidget);
-    expect(find.byType(PetAvatar), findsNWidgets(2));
+    expect(find.byType(PetPortrait), findsNWidgets(2));
   });
 
   testWidgets('shows an illustrated empty state when there are no pets', (tester) async {
@@ -105,20 +110,20 @@ void main() {
     expect(find.byType(EmptyState), findsOneWidget);
   });
 
-  testWidgets('the status of each pet comes from its most pressing reminder', (tester) async {
+  testWidgets('the status of each pet sums up its reminders', (tester) async {
     final pets = [
       const Pet(id: '1', ownerId: 'u1', name: 'Rex', species: 'dog'),
       const Pet(id: '2', ownerId: 'u1', name: 'Mia', species: 'cat'),
       const Pet(id: '3', ownerId: 'u1', name: 'Noisette', species: 'other'),
+      const Pet(id: '4', ownerId: 'u1', name: 'Plume', species: 'other'),
     ];
-    final now = DateTime.now();
-    DueItem reminder(String petId, int days) => DueItem(
-      petId: petId,
-      petName: '',
-      label: 'Vaccin',
-      dueDate: DateTime(now.year, now.month, now.day + days),
-    );
-    final reminders = [reminder('1', -3), reminder('2', 2), reminder('1', 40)];
+    final reminders = [
+      dueItem('Typhus', inDays(-9), petId: '1'),
+      dueItem('Rage', inDays(-3), petId: '1'),
+      dueItem('Vermifuge', inDays(2), petId: '2'),
+      dueItem('Contrôle', inDays(2), petId: '3', source: ReminderSource.vetVisit),
+      dueItem('CHPPiL', inDays(40), petId: '1'),
+    ];
 
     await tester.pumpWidget(
       ProviderScope(
@@ -133,14 +138,16 @@ void main() {
 
     Finder pill(String petName) => find.descendant(
       of: find.widgetWithText(Card, petName),
-      matching: find.byType(StatusPill),
+      matching: find.byType(StatusPill, skipOffstage: false),
     );
-    expect(tester.widget<StatusPill>(pill('Rex')).label, 'En retard');
+    expect(tester.widget<StatusPill>(pill('Rex')).label, '2 en retard');
     expect(tester.widget<StatusPill>(pill('Mia')).label, 'À prévoir');
-    expect(pill('Noisette'), findsNothing);
+    // An appointment is booked: there is nothing left to do about it.
+    expect(tester.widget<StatusPill>(pill('Noisette')).label, 'À jour');
+    expect(pill('Plume'), findsNothing);
   });
 
-  testWidgets('"Voir tout" opens the Rappels tab, not a page over the home one', (tester) async {
+  testWidgets('"Tout voir" opens the Rappels tab, not a page over the home one', (tester) async {
     final router = GoRouter(
       routes: [
         StatefulShellRoute.indexedStack(
@@ -158,22 +165,70 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          petsProvider.overrideWith((ref) async => []),
-          upcomingRemindersProvider.overrideWith(
-            (ref) async => [
-              DueItem(petId: '1', petName: 'Rex', label: 'Rage', dueDate: DateTime.now()),
-            ],
+          petsProvider.overrideWith(
+            (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
           ),
+          upcomingRemindersProvider.overrideWith((ref) async => [dueItem('Rage', DateTime.now())]),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Voir tout'));
+    await tester.tap(find.text('Tout voir'));
     await tester.pumpAndSettle();
 
     expect(find.text('Tous les rappels'), findsOneWidget);
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+  });
+
+  Future<void> pumpHome(WidgetTester tester, List<DueItem> reminders, {String? firstName}) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          petsProvider.overrideWith(
+            (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
+          ),
+          upcomingRemindersProvider.overrideWith((ref) async => reminders),
+          firstNameProvider.overrideWith((ref) => Stream.value(firstName)),
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 24)),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('greets by first name when there is one', (tester) async {
+    await pumpHome(tester, [], firstName: 'Camille');
+    expect(find.text('Bonjour Camille'), findsOneWidget);
+    expect(find.text('Jeudi 24 décembre'), findsOneWidget);
+  });
+
+  testWidgets('greets all the same without a first name', (tester) async {
+    await pumpHome(tester, []);
+    expect(find.text('Bonjour'), findsOneWidget);
+  });
+
+  testWidgets('"À faire" keeps to three reminders of this week', (tester) async {
+    await pumpHome(tester, [
+      dueItem('Rage', inDays(-35)),
+      dueItem('Milbemax', inDays(0)),
+      dueItem('Contrôle', inDays(2), source: ReminderSource.vetVisit),
+      dueItem('Typhus', inDays(4)),
+    ]);
+
+    expect(find.byType(ReminderTile), findsNWidgets(3));
+    expect(find.text('Typhus'), findsNothing);
+    // An appointment is only there to be remembered.
+    expect(find.text('Fait'), findsNWidgets(2));
+    expect(find.text('Modifier'), findsNothing);
+  });
+
+  testWidgets('with nothing due this week, says so and gives the next reminder', (tester) async {
+    await pumpHome(tester, [dueItem('Rage', DateTime(2099, 1, 12))]);
+
+    expect(find.text('Rien à faire cette semaine'), findsOneWidget);
+    expect(find.text('Prochain rappel : Rage (Rex), le 12 janv. 2099.'), findsOneWidget);
   });
 }

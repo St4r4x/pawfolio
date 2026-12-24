@@ -8,6 +8,7 @@ class Treatment {
     required this.name,
     required this.dateGiven,
     this.nextDueDate,
+    this.snoozedUntil,
     this.notes,
     this.reference,
   });
@@ -18,6 +19,9 @@ class Treatment {
   final String name;
   final DateTime dateGiven;
   final DateTime? nextDueDate;
+
+  /// When the reminder comes back, if it was postponed past [nextDueDate].
+  final DateTime? snoozedUntil;
   final String? notes;
   final String? reference;
 
@@ -28,6 +32,7 @@ class Treatment {
         name: json['name'] as String,
         dateGiven: DateTime.parse(json['date_given'] as String),
         nextDueDate: json['next_due_date'] == null ? null : DateTime.parse(json['next_due_date'] as String),
+        snoozedUntil: json['snoozed_until'] == null ? null : DateTime.parse(json['snoozed_until'] as String),
         notes: json['notes'] as String?,
         reference: json['reference'] as String?,
       );
@@ -40,6 +45,7 @@ class Treatment {
         'name': name,
         'date_given': dateOnly(dateGiven),
         'next_due_date': nextDueDate == null ? null : dateOnly(nextDueDate!),
+        'snoozed_until': snoozedUntil == null ? null : dateOnly(snoozedUntil!),
         'notes': notes,
         'reference': reference,
       };

@@ -1,0 +1,115 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/models/vaccination.dart';
+import 'package:pawfolio/models/vet_visit.dart';
+import 'package:pawfolio/models/weight_entry.dart';
+import 'package:pawfolio/providers/treatments_provider.dart';
+import 'package:pawfolio/providers/vaccinations_provider.dart';
+import 'package:pawfolio/providers/vet_visits_provider.dart';
+import 'package:pawfolio/providers/weight_entries_provider.dart';
+import 'package:pawfolio/repositories/treatments_repository.dart';
+import 'package:pawfolio/repositories/vaccinations_repository.dart';
+import 'package:pawfolio/repositories/vet_visits_repository.dart';
+import 'package:pawfolio/repositories/weight_entries_repository.dart';
+
+/// One in-memory table standing in for each of the four record repositories.
+class _Store<T> {
+  _Store(this.rows, this._idOf, this._petOf);
+
+  final List<T> rows;
+  final String Function(T) _idOf;
+  final String Function(T) _petOf;
+  Object? failure;
+
+  /// What was postponed, and to when.
+  final snoozes = <(String, DateTime)>[];
+
+  /// The records replaced by a new one.
+  final renewed = <String>[];
+
+  void _attempt() {
+    if (failure != null) throw failure!;
+  }
+
+  /// Set to make the server slow: nothing loads until it completes.
+  Future<void>? delay;
+
+  Future<List<T>> fetchForPet(String petId) async {
+    await delay;
+    return [
+      for (final row in rows)
+        if (_petOf(row) == petId) row,
+    ];
+  }
+
+  Future<void> create(T row) async {
+    _attempt();
+    rows.add(row);
+  }
+
+  Future<void> update(T row) async {
+    _attempt();
+    rows[rows.indexWhere((r) => _idOf(r) == _idOf(row))] = row;
+  }
+
+  Future<void> delete(String id) async {
+    _attempt();
+    rows.removeWhere((row) => _idOf(row) == id);
+  }
+
+  Future<void> renew(String previousId, T row) async {
+    _attempt();
+    renewed.add(previousId);
+    rows.add(row);
+  }
+
+  Future<void> snooze(String id, DateTime until) async {
+    _attempt();
+    snoozes.add((id, until));
+  }
+}
+
+class FakeVaccinations extends _Store<Vaccination> implements VaccinationsRepository {
+  FakeVaccinations([List<Vaccination> rows = const []])
+    : super([...rows], (row) => row.id, (row) => row.petId);
+}
+
+class FakeTreatments extends _Store<Treatment> implements TreatmentsRepository {
+  FakeTreatments([List<Treatment> rows = const []])
+    : super([...rows], (row) => row.id, (row) => row.petId);
+}
+
+class FakeVetVisits extends _Store<VetVisit> implements VetVisitsRepository {
+  FakeVetVisits([List<VetVisit> rows = const []])
+    : super([...rows], (row) => row.id, (row) => row.petId);
+}
+
+class FakeWeights extends _Store<WeightEntry> implements WeightEntriesRepository {
+  FakeWeights([List<WeightEntry> rows = const []])
+    : super([...rows], (row) => row.id, (row) => row.petId);
+}
+
+/// Every record of a pet, kept in memory. Empty unless told otherwise.
+class FakeRecords {
+  FakeRecords({
+    List<Vaccination> vaccinations = const [],
+    List<Treatment> treatments = const [],
+    List<VetVisit> vetVisits = const [],
+    List<WeightEntry> weights = const [],
+  }) : vaccinations = FakeVaccinations(vaccinations),
+       treatments = FakeTreatments(treatments),
+       vetVisits = FakeVetVisits(vetVisits),
+       weights = FakeWeights(weights);
+
+  final FakeVaccinations vaccinations;
+  final FakeTreatments treatments;
+  final FakeVetVisits vetVisits;
+  final FakeWeights weights;
+
+  List<Override> get overrides => [
+    vaccinationsRepositoryProvider.overrideWithValue(vaccinations),
+    treatmentsRepositoryProvider.overrideWithValue(treatments),
+    vetVisitsRepositoryProvider.overrideWithValue(vetVisits),
+    weightEntriesRepositoryProvider.overrideWithValue(weights),
+  ];
+}

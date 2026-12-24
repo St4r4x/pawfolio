@@ -2,30 +2,34 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../formatting.dart';
-import '../../../models/weight_entry.dart';
-import '../../../providers/weight_entries_provider.dart';
-import '../../../widgets/app_form_sheet.dart';
-import '../../../widgets/async_body.dart';
-import '../../../widgets/empty_state.dart';
-import '../../../widgets/record_tile.dart';
+import '../../formatting.dart';
+import '../../models/weight_entry.dart';
+import '../../providers/weight_entries_provider.dart';
+import '../../widgets/app_form_sheet.dart';
+import '../../widgets/async_body.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/record_tile.dart';
+import 'records_scaffold.dart';
 import 'weight_form.dart';
 
-class WeightTab extends ConsumerWidget {
-  const WeightTab({required this.petId, super.key});
+class WeightScreen extends ConsumerWidget {
+  const WeightScreen({required this.petId, super.key});
 
   final String petId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
+    return RecordsScaffold(
+      title: 'Poids',
+      petId: petId,
+      form: WeightForm(petId: petId),
       body: AsyncBody(
         value: ref.watch(weightEntriesProvider(petId)),
         onRetry: () => ref.invalidate(weightEntriesProvider(petId)),
         empty: const EmptyState(
           illustration: LineIllustration('no_weight_entries'),
           title: 'Aucune pesée enregistrée',
-          subtitle: 'Ajoute la première pesée avec le bouton + ci-dessous.',
+          subtitle: 'Ajoute la première pesée avec le bouton ci-dessous.',
         ),
         builder: (entries) => RecordList(
           header: entries.length < 2 ? null : _WeightChart(entries: entries),
@@ -39,11 +43,6 @@ class WeightTab extends ConsumerWidget {
               ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Ajouter',
-        onPressed: () => showFormSheet(context, WeightForm(petId: petId)),
-        child: const Icon(Icons.add),
       ),
     );
   }
