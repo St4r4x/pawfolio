@@ -7,11 +7,14 @@ import '../photo_details.dart';
 
 /// Picks an image from [source], uploads it to the `pet-photos` bucket, and
 /// returns its public URL — or null if the user cancelled the picker.
-typedef PetPhotoUploader = Future<String?> Function(ImageSource source);
+///
+/// The photo goes to the folder of [ownerId], the pet's owner: the user, unless
+/// told otherwise.
+typedef PetPhotoUploader = Future<String?> Function(ImageSource source, {String? ownerId});
 
 final petPhotoUploaderProvider = Provider<PetPhotoUploader>((ref) => _uploadPetPhoto);
 
-Future<String?> _uploadPetPhoto(ImageSource source) async {
+Future<String?> _uploadPetPhoto(ImageSource source, {String? ownerId}) async {
   final picked = await ImagePicker().pickImage(
     source: source,
     imageQuality: 85,
@@ -24,8 +27,8 @@ Future<String?> _uploadPetPhoto(ImageSource source) async {
   final bytes = withoutPhotoDetails(await picked.readAsBytes());
   final mimeType = picked.mimeType ?? 'image/jpeg';
   final ext = mimeType == 'image/png' ? 'png' : 'jpg';
-  final ownerId = Supabase.instance.client.auth.currentUser!.id;
-  final path = '$ownerId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+  final folder = ownerId ?? Supabase.instance.client.auth.currentUser!.id;
+  final path = '$folder/${DateTime.now().millisecondsSinceEpoch}.$ext';
 
   final storage = Supabase.instance.client.storage.from(petPhotosBucket);
   await storage.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mimeType));

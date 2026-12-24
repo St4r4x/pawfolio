@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
+import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/theme_mode_provider.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fake_account.dart';
+import '../fake_household.dart';
 
 void main() {
   late FakeAccount account;
@@ -20,7 +22,8 @@ void main() {
 
   Future<ProviderContainer> open(WidgetTester tester, {String? firstName = 'Camille'}) async {
     tester.view
-      ..physicalSize = const Size(780, 1688)
+      // Tall enough for the whole page.
+      ..physicalSize = const Size(780, 2200)
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
@@ -28,6 +31,7 @@ void main() {
         accountRepositoryProvider.overrideWithValue(account),
         firstNameProvider.overrideWith((ref) => Stream.value(firstName)),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
+        householdRepositoryProvider.overrideWithValue(FakeHousehold()),
         appVersionProvider.overrideWith((ref) async => '1.2.3'),
       ],
     );

@@ -32,8 +32,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and the licenses of the software it uses.
 - The home screen tells when a new version can be downloaded. Each change is
   built, signed, and published on GitHub.
+- "Foyer", in Profil: people who live with the same animals share their pets,
+  records, documents, and favorite vets. One sends a code, good for one person
+  and two days, and the other enters it. Only the person who added a pet can
+  delete it, and leaving takes nothing away from anyone.
 
 ### Changed
+- Coming back to the app after a while loads everything again.
 - The logo is on the opening screen and the welcome page. Signing in, signing up,
   and the welcome pages share the look of a pet's page.
 - New users see the welcome pages after confirming their address, and can add a

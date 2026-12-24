@@ -19,6 +19,7 @@ Pour toute question ou demande : [adresse email de contact].
 | Leurs vaccins, traitements, visites, poids et rappels | Tenir leur carnet et te prévenir à temps |
 | Les documents que tu ajoutes (ordonnances, analyses, passeport) | Les retrouver au même endroit |
 | Tes vétérinaires favoris | Les appeler et t'y rendre |
+| Les personnes de ton foyer, si tu en invites | Partager le carnet avec elles |
 
 Pawfolio n'affiche pas de publicité, ne mesure pas ton usage et ne vend aucune donnée.
 
@@ -26,6 +27,10 @@ Pawfolio n'affiche pas de publicité, ne mesure pas ton usage et ne vend aucune 
 
 Elles sont hébergées par Supabase dans l'Union européenne (Paris). Les échanges avec
 l'application sont chiffrés. Les autres utilisateurs ne peuvent pas lire ton carnet.
+
+**Si tu partages un foyer**, ses membres voient et peuvent modifier la fiche, l'historique et les
+documents de tes animaux, ainsi que tes vétérinaires favoris. Ils voient ton prénom, pas ton
+adresse email. Tu peux quitter le foyer à tout moment : ils perdent alors cet accès.
 
 Deux précisions :
 

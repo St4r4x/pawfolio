@@ -157,7 +157,8 @@ class FakeFavoriteVets implements FavoriteVetsRepository {
       rows[rows.indexWhere((row) => row.id == vet.id)] = vet;
 
   @override
-  Future<void> remove(String id) async => rows.removeWhere((row) => row.id == id);
+  Future<void> remove(FavoriteVet vet) async =>
+      rows.removeWhere((row) => row.clinic.id == vet.clinic.id);
 }
 
 /// Every record of a pet, kept in memory. Empty unless told otherwise.

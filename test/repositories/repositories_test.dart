@@ -148,6 +148,9 @@ void main() {
     });
     final file = PickedDocument.check('Ordonnance.pdf', utf8.encode('%PDF-1.7'));
 
+    Request upload(List<Request> requests) =>
+        requests.firstWhere((request) => request.url.path.startsWith('/storage'));
+
     Future<(DocumentsRepository, List<Request>)> repository({bool refuseRow = false}) async {
       final requests = <Request>[];
       final client = SupabaseClient(
@@ -155,6 +158,9 @@ void main() {
         'key',
         httpClient: MockClient((request) async {
           requests.add(request);
+          if (request.url.path == '/rest/v1/pets') {
+            return Response('{"owner_id":"u2"}', 200, request: request);
+          }
           final isRow = request.url.path == '/rest/v1/documents';
           if (isRow && refuseRow) return Response('{"message":"no"}', 403, request: request);
           return isRow
@@ -167,7 +173,7 @@ void main() {
       return (DocumentsRepository(client), requests);
     }
 
-    test("go in the owner's own folder, then get a row", () async {
+    test("go in the folder of the pet's owner, then get a row", () async {
       final (documents, requests) = await repository();
 
       await documents.add(
@@ -177,8 +183,8 @@ void main() {
       );
 
       expect(
-        requests.first.url.path,
-        matches(r'^/storage/v1/object/pet-documents/u1/p1/[0-9a-f-]{36}\.pdf$'),
+        upload(requests).url.path,
+        matches(r'^/storage/v1/object/pet-documents/u2/p1/[0-9a-f-]{36}\.pdf$'),
       );
       final row = jsonDecode(requests.last.body) as Map<String, dynamic>;
       expect(row, {
@@ -186,7 +192,7 @@ void main() {
         'source': 'vet_visit',
         'record_id': 'r1',
         'name': 'Ordonnance.pdf',
-        'path': requests.first.url.path.split('/pet-documents/').last,
+        'path': upload(requests).url.path.split('/pet-documents/').last,
         'mime_type': 'application/pdf',
       });
     });
@@ -197,7 +203,7 @@ void main() {
       await expectLater(documents.add(file, petId: 'p1'), throwsA(isA<PostgrestException>()));
 
       expect(requests.last.method, 'DELETE');
-      expect(requests.last.body, contains(requests.first.url.path.split('/pet-documents/').last));
+      expect(requests.last.body, contains(upload(requests).url.path.split('/pet-documents/').last));
     });
   });
 

@@ -58,7 +58,7 @@ void main() {
         accountRepositoryProvider.overrideWithValue(account),
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
         petPhotoUploaderProvider.overrideWithValue(
-          (_) async => 'https://example.com/pet-photos/rex.jpg',
+          (_, {ownerId}) async => 'https://example.com/pet-photos/rex.jpg',
         ),
       ],
     );

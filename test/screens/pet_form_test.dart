@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/pet_photo_uploader_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
@@ -52,7 +52,8 @@ class _FakePetsRepository implements PetsRepository {
 Future<void> pumpApp(
   WidgetTester tester,
   PetsRepository repo, {
-  Future<String?> Function(ImageSource source)? uploadPhoto,
+  PetPhotoUploader? uploadPhoto,
+  String? userId,
 }) async {
   final router = GoRouter(
     routes: [
@@ -65,6 +66,8 @@ Future<void> pumpApp(
       overrides: [
         petsRepositoryProvider.overrideWithValue(repo),
         upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
+        if (userId != null)
+          currentUserIdProvider.overrideWith((ref) => Stream.value(userId)),
         if (uploadPhoto != null) petPhotoUploaderProvider.overrideWithValue(uploadPhoto),
         ...FakeRecords().overrides,
       ],
@@ -244,7 +247,7 @@ void main() {
     await pumpApp(
       tester,
       repo,
-      uploadPhoto: (source) async => 'https://example.com/mia.jpg',
+      uploadPhoto: (source, {ownerId}) async => 'https://example.com/mia.jpg',
     );
 
     await tester.tap(find.byIcon(Icons.add).last);
@@ -350,5 +353,39 @@ void main() {
 
     expect(find.text('Chien'), findsOneWidget);
     expect(find.text('dog'), findsNothing);
+  });
+
+  testWidgets("someone else's pet can be edited, not deleted", (tester) async {
+    const pet = Pet(id: 'p1', ownerId: 'u2', name: 'Rex', species: 'dog');
+    final repo = _FakePetsRepository([pet]);
+    String? photoOwner;
+    await pumpApp(
+      tester,
+      repo,
+      userId: 'u1',
+      uploadPhoto: (source, {ownerId}) async {
+        photoOwner = ownerId;
+        return 'https://example.com/rex.jpg';
+      },
+    );
+    await openEditForm(tester);
+
+    expect(find.text('Supprimer Rex'), findsNothing);
+    expect(
+      find.text('Seule la personne qui a ajouté Rex peut supprimer sa fiche.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Ajouter une photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choisir dans la galerie'));
+    await tester.pumpAndSettle();
+    expect(photoOwner, 'u2');
+
+    await tester.enterText(find.byType(TextField).first, 'Rexy');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(repo.updated?.name, 'Rexy');
+    expect(repo.updated?.ownerId, 'u2');
   });
 }

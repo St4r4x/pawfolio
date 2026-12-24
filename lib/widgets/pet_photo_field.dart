@@ -13,12 +13,16 @@ class PetPhotoField extends ConsumerStatefulWidget {
     required this.species,
     required this.photoUrl,
     required this.onChanged,
+    this.ownerId,
     this.radius = 44,
     super.key,
   });
 
   final String species;
   final String? photoUrl;
+
+  /// Whose pet it is, when it already exists.
+  final String? ownerId;
 
   /// Called with null when going back to the drawing.
   final ValueChanged<String?> onChanged;
@@ -46,6 +50,7 @@ class _PetPhotoFieldState extends ConsumerState<PetPhotoField> {
     try {
       final url = await ref.read(petPhotoUploaderProvider)(
         choice == _PhotoChoice.camera ? ImageSource.camera : ImageSource.gallery,
+        ownerId: widget.ownerId,
       );
       if (url != null && mounted) widget.onChanged(url);
     } catch (error) {

@@ -20,3 +20,17 @@ class FavoriteVet {
     ),
   );
 }
+
+/// [vets] without the clinics that two people of a household have each added.
+/// The copy whose id is [keep] is the one that stays.
+List<FavoriteVet> onePerClinic(List<FavoriteVet> vets, {String? keep}) {
+  final byClinic = <String, FavoriteVet>{};
+  for (final vet in vets) {
+    if (vet.id == keep) {
+      byClinic[vet.clinic.id] = vet;
+    } else {
+      byClinic.putIfAbsent(vet.clinic.id, () => vet);
+    }
+  }
+  return byClinic.values.toList();
+}

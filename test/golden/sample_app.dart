@@ -17,6 +17,7 @@ import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
+import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
@@ -41,6 +42,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../due_item.dart';
 import '../fake_account.dart';
+import '../fake_household.dart';
 import '../fake_records.dart';
 
 // The whole app, with made-up pets, for the tests that look at real screens.
@@ -275,6 +277,12 @@ Future<void> openSampleApp(
         firstNameProvider.overrideWith((ref) => Stream.value('Camille')),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+        householdRepositoryProvider.overrideWithValue(
+          FakeHousehold([
+            (userId: 'u1', firstName: 'Camille'),
+            (userId: 'u2', firstName: 'Alix'),
+          ]),
+        ),
         accountRepositoryProvider.overrideWithValue(FakeAccount()),
         appVersionProvider.overrideWith((ref) async => '1.0.0'),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 24)),
@@ -334,6 +342,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'vetos': ('/vets', []),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
   'profil': ('/profile', []),
+  'invitation': ('/profile', [find.text("Inviter quelqu'un")]),
   'connexion': ('/login', []),
   'inscription': ('/login', [find.text('Créer un compte')]),
   'bienvenue': ('/onboarding', []),

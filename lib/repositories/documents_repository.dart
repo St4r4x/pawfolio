@@ -28,8 +28,10 @@ class DocumentsRepository {
 
   /// Sends [file], for a pet as a whole or for one of its records.
   Future<void> add(PickedDocument file, {required String petId, DocumentRecord? record}) async {
-    final ownerId = _client.auth.currentUser!.id;
-    final path = '$ownerId/$petId/${const Uuid().v4()}.${file.type.extension}';
+    // In the folder of the pet's owner, who may be someone else in the household:
+    // the file stays with the pet when they part.
+    final pet = await _client.from('pets').select('owner_id').eq('id', petId).single();
+    final path = '${pet['owner_id']}/$petId/${const Uuid().v4()}.${file.type.extension}';
     await _files.uploadBinary(
       path,
       file.bytes,
