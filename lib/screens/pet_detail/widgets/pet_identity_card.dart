@@ -6,6 +6,7 @@ import '../../../models/pet.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/record_tile.dart';
 import '../../home/widgets/pet_form.dart';
+import '../care_sheet_form.dart';
 
 /// What a vet asks at the counter, and the way to the pet's papers.
 class PetIdentityCard extends StatelessWidget {
@@ -75,6 +76,13 @@ class PetIdentityCard extends StatelessWidget {
           },
           trailing: Icons.chevron_right,
           onTap: () => context.push('/pets/${pet.id}/documents'),
+        ),
+        tile(
+          Icons.house_outlined,
+          'Faire garder ${pet.name}',
+          'Repas, traitements, véto en une fiche',
+          trailing: Icons.chevron_right,
+          onTap: () => showFormSheet(context, CareSheetForm(pet: pet)),
         ),
       ],
     );

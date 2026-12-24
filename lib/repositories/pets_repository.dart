@@ -15,6 +15,9 @@ abstract class PetsRepository {
   /// Sets the range a pet's weight should stay in, or removes it.
   Future<void> setTargetWeight(String petId, WeightRange? range);
 
+  /// Sets what someone looking after a pet has to know.
+  Future<void> setCare(String petId, PetCare care);
+
   /// Deletes [pet] with all its health records, its photo and its documents.
   Future<void> delete(Pet pet);
 }
@@ -57,6 +60,14 @@ class SupabasePetsRepository implements PetsRepository {
     await _client
         .from('pets')
         .update({'target_weight_min': range?.min, 'target_weight_max': range?.max})
+        .eq('id', petId);
+  }
+
+  @override
+  Future<void> setCare(String petId, PetCare care) async {
+    await _client
+        .from('pets')
+        .update({'meals': care.meals, 'habits': care.habits, 'care_contact': care.contact})
         .eq('id', petId);
   }
 

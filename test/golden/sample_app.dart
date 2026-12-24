@@ -61,6 +61,11 @@ final _pets = [
     microchip: '250269812345678',
     allergies: 'Poulet',
     targetWeight: (min: 30, max: 32),
+    care: (
+      meals: "Matin et soir, 180 g de croquettes. Le sac est sous l'évier.",
+      habits: 'Trois promenades par jour. Il a peur des feux d\'artifice.',
+      contact: 'Camille, 06 00 00 00 00',
+    ),
   ),
   Pet(
     id: 'mia',
@@ -347,6 +352,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'cible': ('/', [_rex, find.text('Poids').first, find.text('Poids cible')]),
   'identite': ('/', [_rex, find.text('Allergies')]),
   'documents': ('/', [_rex, find.text('Documents')]),
+  'fiche_garde': ('/', [_rex, find.text('Faire garder Rex')]),
   'vetos': ('/vets', []),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
   'profil': ('/profile', []),

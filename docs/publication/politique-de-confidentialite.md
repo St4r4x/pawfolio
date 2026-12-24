@@ -16,6 +16,7 @@ Pour toute question ou demande : [adresse email de contact].
 | Ton adresse email et ton mot de passe (stocké sous forme chiffrée, illisible) | Te connecter et retrouver ton carnet |
 | Ton prénom, si tu le donnes | T'accueillir |
 | La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, photo | Tenir leur carnet |
+| Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
 | Leurs vaccins, traitements, visites, poids et rappels | Tenir leur carnet et te prévenir à temps |
 | Les documents que tu ajoutes (ordonnances, analyses, passeport) | Les retrouver au même endroit |
 | Tes vétérinaires favoris | Les appeler et t'y rendre |

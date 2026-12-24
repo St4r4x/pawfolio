@@ -42,6 +42,9 @@ class _FakePetsRepository implements PetsRepository {
   Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
+  Future<void> setCare(String petId, PetCare care) async {}
+
+  @override
   Future<void> delete(Pet pet) async {
     if (deleteError != null) throw deleteError!;
     pets.remove(pet);

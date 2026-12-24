@@ -15,6 +15,9 @@ String buildPetExportJson(PetExportData data) {
       'neutered': ?pet.neutered,
       'microchip': ?pet.microchip,
       'allergies': ?pet.allergies,
+      'meals': ?pet.care.meals,
+      'habits': ?pet.care.habits,
+      'careContact': ?pet.care.contact,
     },
     'vaccinations': [
       for (final v in data.vaccinations)

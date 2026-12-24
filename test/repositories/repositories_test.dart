@@ -207,7 +207,7 @@ void main() {
     });
   });
 
-  test('the target weight is set, and removed, on its own', () async {
+  test('the target weight and the care are set, and removed, on their own', () async {
     final bodies = <Object?>[];
     final client = SupabaseClient(
       'http://localhost',
@@ -222,10 +222,12 @@ void main() {
 
     await repository.setTargetWeight('p1', (min: 30, max: 33.5));
     await repository.setTargetWeight('p1', null);
+    await repository.setCare('p1', (meals: 'Croquettes', habits: null, contact: '06'));
 
     expect(bodies, [
       {'target_weight_min': 30, 'target_weight_max': 33.5},
       {'target_weight_min': null, 'target_weight_max': null},
+      {'meals': 'Croquettes', 'habits': null, 'care_contact': '06'},
     ]);
   });
 }

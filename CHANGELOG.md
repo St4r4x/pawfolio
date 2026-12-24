@@ -36,6 +36,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   records, documents, and favorite vets. One sends a code, good for one person
   and two days, and the other enters it. Only the person who added a pet can
   delete it, and leaving takes nothing away from anyone.
+- "Faire garder Rex", on a pet's page: a PDF to send to the pet-sitter, with
+  allergies, meals, habits, the treatments due during the stay, and who to call.
+  What is typed is kept for the next time.
 - Without a connection, the app shows the record as it was at the last one, and
   says from when. The document files themselves, and any change, still need the
   network.
@@ -86,6 +89,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   visit with a future date now counts as an upcoming reminder on its own.
 
 ### Fixed
+- Exported files are named after the pet on Android too.
 - The app no longer closes when opening a pet's empty vaccination page.
 - Signing up says to open the link sent by email when the address must be
   confirmed, instead of going back to the login page without a word, and that
