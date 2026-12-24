@@ -43,6 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Everything fits with text twice as large or the phone held sideways, and
   buttons are easier to hit.
 - Photos are sent without the place where they were taken.
+- Nobody can list other people's pet photos anymore.
 - A pet's page opens on its portrait, then shows where vaccinations,
   treatments, visits, and weight stand, and everything done so far, year by
   year. Each kind of record has its own page.
