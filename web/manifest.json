@@ -1,11 +1,11 @@
 {
-    "name": "pawfolio",
-    "short_name": "pawfolio",
+    "name": "Pawfolio",
+    "short_name": "Pawfolio",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F4F3",
+    "theme_color": "#A13D26",
+    "description": "Le carnet de santé de vos compagnons poilus.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
