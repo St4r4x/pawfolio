@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../documents.dart';
 import '../formatting.dart';
 import '../models/pet_document.dart';
+import '../photo_details.dart';
 import '../repositories/documents_repository.dart';
 import 'current_user_id_provider.dart';
 
@@ -53,7 +54,7 @@ Future<List<PickedDocument>> _pickDocuments(DocumentOrigin origin) async {
       PickedDocument.check(
         // A photo's own name is a string of digits.
         origin == DocumentOrigin.pdf ? file.name : 'Photo du ${shortDate(DateTime.now())}',
-        await file.readAsBytes(),
+        withoutPhotoDetails(await file.readAsBytes()),
       ),
   ];
 }

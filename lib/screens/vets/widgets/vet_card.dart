@@ -32,13 +32,23 @@ Future<bool> removeFavoriteVet(BuildContext context, FavoriteVet vet) async {
 
 /// A clinic, from a search or from the favorites.
 class VetCard extends ConsumerStatefulWidget {
-  const VetCard({required this.clinic, this.favorite, this.distance, this.onTap, super.key});
+  const VetCard({
+    required this.clinic,
+    this.favorite,
+    this.distance,
+    this.selected = false,
+    this.onTap,
+    super.key,
+  });
 
   final VetClinic clinic;
 
   /// Set when this clinic is one of the user's favorites.
   final FavoriteVet? favorite;
   final String? distance;
+
+  /// The one shown on the map.
+  final bool selected;
   final VoidCallback? onTap;
 
   @override
@@ -68,10 +78,14 @@ class _VetCardState extends ConsumerState<VetCard> {
 
   @override
   Widget build(BuildContext context) {
-    final VetCard(:clinic, :favorite, :distance, :onTap) = widget;
+    final VetCard(:clinic, :favorite, :distance, :selected, :onTap) = widget;
     final colors = Theme.of(context).colorScheme;
     final details = [?clinic.address, ?distance].join(' · ');
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: selected ? BorderSide(color: colors.primary, width: 2) : BorderSide.none,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

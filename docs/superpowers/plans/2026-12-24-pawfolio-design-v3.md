@@ -139,15 +139,18 @@ accidentel, et le mode sombre passe AA.
       24 décembre 2026.
 
 ### Lot 4 : identité et publication 🟡
-- [x] Icône adaptative Android, icône de notification et icônes web (`docs/design/app_icon.svg`).
-- [ ] Logo dans l'app, splash clair et sombre.
-- [ ] Connexion, inscription et onboarding refondus.
-- [ ] Vétérinaires et Profil refondus.
-- [ ] Suppression du compte depuis l'app, exigée par Google Play.
-- [ ] Clé de signature release (clé de debug aujourd'hui), politique de confidentialité, fiche store.
-- [ ] Carte : ajouter la mention « © OpenStreetMap », obligatoire et absente, et choisir un
-      fournisseur de tuiles (le serveur public d'OSM limite l'usage et ne garantit rien).
-- [ ] Accessibilité : labels `Semantics`, texte agrandi à 200 %, zones tactiles de 48 px.
+- [x] Icône adaptative Android, icône de notification et icônes web (`assets/illustrations/app_icon.svg`).
+- [x] Logo dans l'app, splash clair et sombre.
+- [x] Connexion, inscription et onboarding refondus.
+- [x] Vétérinaires et Profil refondus.
+- [x] Suppression du compte depuis l'app, exigée par Google Play.
+- [x] Signature release prête à recevoir la clé, brouillons de la politique de confidentialité et
+      de la fiche store (`docs/publication/`).
+- [ ] Côté éditeur : compte Google Play, clé, email de contact, page web, test fermé.
+- [x] Carte : mention « © OpenStreetMap », et fournisseur de tuiles réglable à la construction.
+- [ ] Choisir ce fournisseur avant une vraie diffusion (le serveur public d'OSM limite l'usage
+      et ne garantit rien).
+- [x] Accessibilité : labels `Semantics`, texte agrandi à 200 %, zones tactiles de 48 px.
 
 ### Plus tard, selon l'usage
 - **Partage avec le foyer** 🔴 : la plus utile des features restantes, mais elle change toutes

@@ -78,6 +78,8 @@ void main() {
       signups.single.url.queryParameters['redirect_to'],
       SupabaseConfig.emailConfirmationRedirect,
     );
+    // Read back once the address is confirmed, maybe days later.
+    expect((jsonDecode(signups.single.body) as Map)['data'], {'onboarding': 'pending'});
 
     await tester.tap(find.text('Se connecter'));
     await tester.pumpAndSettle();

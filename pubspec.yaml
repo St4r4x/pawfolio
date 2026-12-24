@@ -1,5 +1,5 @@
 name: pawfolio
-description: "A new Flutter project."
+description: "Le carnet de santé de vos compagnons poilus."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -58,6 +58,7 @@ dependencies:
   url_launcher: ^6.3.3
   file_selector: ^1.1.0
   uuid: ^4.7.0
+  package_info_plus: ^10.2.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

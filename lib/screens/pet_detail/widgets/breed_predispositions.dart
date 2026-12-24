@@ -22,7 +22,6 @@ class BreedPredispositionsButton extends StatelessWidget {
       icon: const Icon(Icons.info_outline, size: 20),
       color: Theme.of(context).colorScheme.onSurfaceVariant,
       tooltip: 'Prédispositions de la race',
-      visualDensity: VisualDensity.compact,
       onPressed: () => _open(context, predispositions),
     );
   }

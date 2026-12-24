@@ -18,6 +18,6 @@ void main() {
   testWidgets('app boots with no session and shows the login screen', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: PawfolioApp()));
     await tester.pumpAndSettle();
-    expect(find.text('Connexion'), findsOneWidget);
+    expect(find.text('Se connecter'), findsOneWidget);
   });
 }

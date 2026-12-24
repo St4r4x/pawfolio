@@ -53,6 +53,19 @@ For the links in emails to reopen the Android app, add
 is missing there opens the project's site URL instead, which is
 `http://localhost:3000` by default.
 
+## Publishing
+
+`docs/publication/` holds the steps to publish on Google Play, and drafts of the
+privacy policy and the store listing (in French). Without `android/key.properties`,
+release builds are signed with the debug key, which the store refuses.
+
+Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`):
+
+| Name | Effect |
+|---|---|
+| `PRIVACY_POLICY_URL` | Shows the privacy policy in Profil |
+| `MAP_TILES_URL`, `MAP_CREDIT` | Another map provider, and whom to credit |
+
 ## Project layout
 
 - `lib/screens/` — auth (login/signup), home, and pet detail screens

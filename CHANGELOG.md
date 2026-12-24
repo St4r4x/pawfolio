@@ -26,8 +26,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   chosen for the user's animals. All tips can be read offline.
 - An app icon, half dog and half cat, in place of Flutter's. It follows the
   phone's outline and wallpaper colors, and notifications show a paw.
+- "Supprimer mon compte", in Profil, deletes the account, the pets, their
+  history, photos, and documents.
+- The first name can be changed from Profil, which also shows the app's version
+  and the licenses of the software it uses.
 
 ### Changed
+- The logo is on the opening screen and the welcome page. Signing in, signing up,
+  and the welcome pages share the look of a pet's page.
+- New users see the welcome pages after confirming their address, and can add a
+  photo of their first pet there.
+- Vets: the clinic chosen on the map stands out in the list, and the other way
+  around. The map credits OpenStreetMap.
+- The phone asks to allow notifications when there is a first reminder to
+  announce, instead of at the first launch.
+- Everything fits with text twice as large or the phone held sideways, and
+  buttons are easier to hit.
+- Photos are sent without the place where they were taken.
+- Nobody can list other people's pet photos anymore.
 - A pet's page opens on its portrait, then shows where vaccinations,
   treatments, visits, and weight stand, and everything done so far, year by
   year. Each kind of record has its own page.

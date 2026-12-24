@@ -12,6 +12,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
+import '../../widgets/round_button.dart';
 import '../../widgets/skeleton.dart';
 import '../home/widgets/pet_form.dart';
 import '../records/treatment_form.dart';
@@ -132,13 +133,7 @@ class _PortraitBar extends StatelessWidget {
           systemOverlayStyle: collapsed ? null : _statusBarOver(pet),
           leadingWidth: 68,
           leading: Navigator.canPop(context)
-              ? Center(
-                  child: _RoundButton(
-                    icon: Icons.arrow_back,
-                    tooltip: 'Retour',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                )
+              ? Center(child: RoundButton.back(context))
               : null,
           title: ExcludeSemantics(
             excluding: !collapsed,
@@ -149,13 +144,13 @@ class _PortraitBar extends StatelessWidget {
             ),
           ),
           actions: [
-            _RoundButton(
+            RoundButton(
               icon: Icons.ios_share,
               tooltip: 'Exporter',
               onPressed: () => showExportSheet(context, pet),
             ),
             const SizedBox(width: 8),
-            _RoundButton(
+            RoundButton(
               icon: Icons.edit_outlined,
               tooltip: 'Modifier ${pet.name}',
               onPressed: () => showFormSheet(context, PetForm(existing: pet)),
@@ -218,30 +213,6 @@ class _StatusBarShade extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// A button that stays readable over any picture.
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.tooltip, required this.onPressed});
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return IconButton(
-      icon: Icon(icon, size: 22),
-      tooltip: tooltip,
-      style: IconButton.styleFrom(
-        backgroundColor: colors.surfaceContainer,
-        foregroundColor: colors.onSurface,
-        fixedSize: const Size.square(44),
-      ),
-      onPressed: onPressed,
-    );
-  }
 }
 
 class _Identity extends StatelessWidget {

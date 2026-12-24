@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/screens/auth/signup_screen.dart';
 
 void main() {
-  testWidgets('shows the slogan and wraps the form in a centered card', (tester) async {
+  testWidgets('says what an account is for, and how long the password must be', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SignupScreen()));
 
-    expect(find.text('Le carnet de santé de vos compagnons poilus.'), findsOneWidget);
-    expect(find.byType(Card), findsOneWidget);
+    expect(find.text('Créer un compte'), findsOneWidget);
+    expect(find.text('Mot de passe (6 caractères au moins)'), findsOneWidget);
   });
 
   testWidgets('toggles password visibility', (tester) async {
@@ -17,7 +17,7 @@ void main() {
 
     expect(passwordField().obscureText, isTrue);
 
-    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.tap(find.byTooltip('Afficher le mot de passe'));
     await tester.pump();
 
     expect(passwordField().obscureText, isFalse);

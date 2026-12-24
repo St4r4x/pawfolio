@@ -4,16 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../models/favorite_vet.dart';
+import '../../motion.dart';
 import '../../providers/favorite_vets_provider.dart';
 import '../../providers/location_provider.dart';
 import '../../providers/vet_search_providers.dart';
-import '../../theme.dart';
 import '../../vets/vet_clinic.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error.dart';
+import '../../widgets/skeleton.dart';
 import 'widgets/favorite_vet_form.dart';
 import 'widgets/vet_card.dart';
+import 'widgets/vets_map.dart';
 
 sealed class _VetsSearchState {
   const _VetsSearchState();
@@ -50,6 +52,12 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
   final _mapController = MapController();
   _VetsSearchState _state = const _Idle();
 
+  /// The clinic picked on the map or in the list.
+  String? _selectedId;
+
+  /// Each result's card, to bring the picked one into view.
+  final _cards = <String, GlobalKey>{};
+
   @override
   void dispose() {
     _addressController.dispose();
@@ -74,7 +82,30 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
     setState(() => _state = const _Loading());
     final clinics = await ref.read(vetSearchServiceProvider).nearby(center);
     if (!mounted) return;
-    setState(() => _state = _Success(center: center, clinics: clinics));
+    setState(() {
+      _state = _Success(center: center, clinics: clinics);
+      _selectedId = null;
+      _cards.clear();
+    });
+  }
+
+  void _clear() {
+    _addressController.clear();
+    setState(() => _state = const _Idle());
+  }
+
+  void _locate() => ref.read(locationProvider.notifier).useCurrentPosition();
+
+  void _select(VetClinic clinic) {
+    setState(() => _selectedId = clinic.id);
+    _mapController.move(LatLng(clinic.latitude, clinic.longitude), 15);
+    final card = _cards[clinic.id]?.currentContext;
+    if (card == null) return;
+    Scrollable.ensureVisible(
+      card,
+      alignment: 0.1,
+      duration: AppMotion.durationOrInstant(context, AppMotion.transitionDuration),
+    );
   }
 
   @override
@@ -97,37 +128,45 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
             child: Row(
+              spacing: 10,
               children: [
                 Expanded(
                   child: TextField(
                     controller: _addressController,
+                    textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
-                      labelText: 'Adresse',
-                      suffixIcon: _state is _Idle || _state is _Loading
-                          ? null
-                          : IconButton(
+                      hintText: 'Adresse ou ville',
+                      fillColor: Theme.of(context).colorScheme.surfaceContainer,
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_state is! _Idle && _state is! _Loading)
+                            IconButton(
                               icon: const Icon(Icons.close, size: 20),
                               tooltip: 'Effacer la recherche',
-                              onPressed: () {
-                                _addressController.clear();
-                                setState(() => _state = const _Idle());
-                              },
+                              onPressed: _clear,
                             ),
+                          IconButton(
+                            icon: const Icon(Icons.search),
+                            tooltip: 'Rechercher',
+                            onPressed: _searchAddress,
+                          ),
+                        ],
+                      ),
                     ),
                     onSubmitted: (_) => _searchAddress(),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.search),
-                  tooltip: 'Rechercher',
-                  onPressed: _searchAddress,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.my_location),
+                IconButton.filledTonal(
+                  icon: const Icon(Icons.my_location, size: 22),
                   tooltip: 'Utiliser ma position',
-                  onPressed: () => ref.read(locationProvider.notifier).useCurrentPosition(),
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size.square(52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: _locate,
                 ),
               ],
             ),
@@ -140,92 +179,121 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
 
   Widget _buildBody() => switch (_state) {
     _Idle() => switch (ref.watch(favoriteVetsProvider)) {
-      AsyncValue(:final value?) => _Favorites(value),
+      AsyncValue(:final value?) => _Favorites(value, onLocate: _locate),
       AsyncError(:final error) => LoadError(
         error: error,
         onRetry: () => ref.invalidate(favoriteVetsProvider),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const _LoadingCards(),
     },
-    _Loading() => const Center(child: CircularProgressIndicator()),
-    _Failure(:final message) => Center(child: Text(message)),
+    _Loading() => const _LoadingCards(),
+    _Failure(:final message) => EmptyState(
+      illustration: const Icon(Icons.location_off_outlined, size: 64),
+      title: message,
+    ),
     _Success(:final clinics) when clinics.isEmpty => const EmptyState(
       illustration: Icon(Icons.location_off_outlined, size: 64),
       title: 'Aucun vétérinaire trouvé à proximité',
+      subtitle: 'Essaie avec le nom de la ville la plus proche.',
     ),
-    _Success(:final center, :final clinics) => Column(
-      children: [
-        SizedBox(
-          height: 240,
-          child: FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(initialCenter: center, initialZoom: 13),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.pawfolio.pawfolio',
-              ),
-              // The map stays light in dark mode, and so do its markers.
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: center,
-                    child: Icon(Icons.my_location, color: pawfolioTheme.colorScheme.onSurface),
-                  ),
-                  for (final clinic in clinics)
-                    Marker(
-                      point: LatLng(clinic.latitude, clinic.longitude),
-                      child: Icon(Icons.local_hospital, color: pawfolioTheme.colorScheme.primary),
-                    ),
-                ],
-              ),
-            ],
+    _Success(:final center, :final clinics) => LayoutBuilder(
+      builder: (context, constraints) => Column(
+        children: [
+          Container(
+            // Leaves room to the list, even on a phone held sideways.
+            height: (constraints.maxHeight * 0.42).clamp(0.0, 300.0),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: VetsMap(
+              controller: _mapController,
+              center: center,
+              clinics: clinics,
+              selectedId: _selectedId,
+              onSelected: _select,
+            ),
           ),
-        ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(20),
-            itemCount: clinics.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final clinic = clinics[index];
-              final favorite = (ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[])
-                  .where((vet) => vet.clinic.id == clinic.id)
-                  .firstOrNull;
-              return VetCard(
-                // Corrected by hand, a favorite knows better than the search.
-                clinic: favorite?.clinic ?? clinic,
-                favorite: favorite,
-                distance: clinic.formattedDistanceFrom(center),
-                onTap: () => _mapController.move(LatLng(clinic.latitude, clinic.longitude), 15),
-              );
-            },
-          ),
-        ),
-      ],
+          Expanded(child: _buildResults(center, clinics)),
+        ],
+      ),
     ),
   };
+
+  Widget _buildResults(LatLng center, List<VetClinic> clinics) {
+    final favorites = ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[];
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              clinics.length == 1
+                  ? '1 vétérinaire à proximité'
+                  : '${clinics.length} vétérinaires à proximité',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          for (final clinic in clinics)
+            _buildResult(
+              clinic,
+              favorites.where((vet) => vet.clinic.id == clinic.id).firstOrNull,
+              center,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResult(VetClinic clinic, FavoriteVet? favorite, LatLng center) => VetCard(
+    key: _cards.putIfAbsent(clinic.id, GlobalKey.new),
+    // Corrected by hand, a favorite knows better than the search.
+    clinic: favorite?.clinic ?? clinic,
+    favorite: favorite,
+    distance: clinic.formattedDistanceFrom(center),
+    selected: clinic.id == _selectedId,
+    onTap: () => _select(clinic),
+  );
+}
+
+class _LoadingCards extends StatelessWidget {
+  const _LoadingCards();
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Skeleton.list(),
+  );
 }
 
 /// Shown until something is searched for.
 class _Favorites extends StatelessWidget {
-  const _Favorites(this.vets);
+  const _Favorites(this.vets, {required this.onLocate});
 
   final List<FavoriteVet> vets;
+  final VoidCallback onLocate;
 
   @override
   Widget build(BuildContext context) {
     if (vets.isEmpty) {
-      return const EmptyState(
-        illustration: Icon(Icons.favorite_border, size: 64),
+      return EmptyState(
+        illustration: const Icon(Icons.favorite_border, size: 64),
         title: 'Cherche des vétérinaires près de chez toi',
-        subtitle: 'Garde le tien en favori pour l\'appeler et y aller en un geste.',
+        subtitle: "Garde le tien en favori pour l'appeler et y aller en un geste.",
+        action: FilledButton.icon(
+          onPressed: onLocate,
+          icon: const Icon(Icons.my_location, size: 22),
+          label: const Text('Chercher autour de moi'),
+        ),
       );
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
       children: [
-        Text('Mes vétérinaires', style: Theme.of(context).textTheme.titleLarge),
+        Semantics(
+          header: true,
+          child: Text('Mes vétérinaires', style: Theme.of(context).textTheme.titleLarge),
+        ),
         for (final vet in vets)
           Padding(
             padding: const EdgeInsets.only(top: 12),

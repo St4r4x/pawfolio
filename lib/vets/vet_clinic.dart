@@ -72,6 +72,6 @@ class VetClinic {
   String formattedDistanceFrom(LatLng origin) {
     final meters = distanceMetersFrom(origin);
     if (meters < 1000) return '${meters.round()} m';
-    return '${(meters / 1000).toStringAsFixed(1)} km';
+    return '${(meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
   }
 }

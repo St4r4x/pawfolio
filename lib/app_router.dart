@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_shell.dart';
 import 'auth_redirect.dart';
 import 'motion.dart';
+import 'providers/account_provider.dart';
 import 'providers/password_recovery_provider.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
@@ -72,11 +73,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
     refreshListenable: refreshStream,
-    redirect: (context, state) => authRedirect(
-      loggedIn: Supabase.instance.client.auth.currentSession != null,
-      location: state.matchedLocation,
-      isPasswordRecovery: ref.read(isPasswordRecoveryProvider),
-    ),
+    redirect: (context, state) {
+      final auth = Supabase.instance.client.auth;
+      return authRedirect(
+        loggedIn: auth.currentSession != null,
+        location: state.matchedLocation,
+        isPasswordRecovery: ref.read(isPasswordRecoveryProvider),
+        needsOnboarding: needsOnboarding(
+          auth.currentUser,
+          seenBy: ref.read(onboardingSeenProvider),
+        ),
+      );
+    },
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(

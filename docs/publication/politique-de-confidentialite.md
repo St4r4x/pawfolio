@@ -1,0 +1,83 @@
+# Politique de confidentialité de Pawfolio
+
+> **Brouillon.** À compléter aux endroits entre crochets, à relire, puis à publier sur une page
+> web accessible sans compte. Son adresse se donne à la construction de l'application
+> (voir [publier-sur-google-play.md](publier-sur-google-play.md)).
+
+Dernière mise à jour : [date]
+
+Pawfolio est un carnet de santé pour animaux, édité par [nom de l'éditeur].
+Pour toute question ou demande : [adresse email de contact].
+
+## Ce que l'application enregistre
+
+| Donnée | Pourquoi |
+|---|---|
+| Ton adresse email et ton mot de passe (stocké sous forme chiffrée, illisible) | Te connecter et retrouver ton carnet |
+| Ton prénom, si tu le donnes | T'accueillir |
+| La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, photo | Tenir leur carnet |
+| Leurs vaccins, traitements, visites, poids et rappels | Tenir leur carnet et te prévenir à temps |
+| Les documents que tu ajoutes (ordonnances, analyses, passeport) | Les retrouver au même endroit |
+| Tes vétérinaires favoris | Les appeler et t'y rendre |
+
+Pawfolio n'affiche pas de publicité, ne mesure pas ton usage et ne vend aucune donnée.
+
+## Où sont ces données
+
+Elles sont hébergées par Supabase dans l'Union européenne (Paris). Les échanges avec
+l'application sont chiffrés. Les autres utilisateurs ne peuvent pas lire ton carnet.
+
+Deux précisions :
+
+- **Photos de profil des animaux** : elles s'ouvrent avec un lien. Ce lien n'est affiché nulle
+  part, mais toute personne qui l'aurait pourrait voir la photo.
+- **Photos envoyées** : le lieu et l'appareil de prise de vue sont retirés avant l'envoi.
+
+Les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
+
+## Ta position
+
+Elle n'est utilisée que si tu touches « Utiliser ma position » ou « Chercher autour de moi » pour
+trouver un vétérinaire. Pawfolio ne l'enregistre pas et ne la suit pas.
+
+## Les services contactés
+
+Certaines fonctions interrogent un service extérieur, qui reçoit alors ton adresse IP et :
+
+| Fonction | Service | Ce qui est envoyé |
+|---|---|---|
+| Chercher un vétérinaire | OpenStreetMap (Nominatim) et Overpass | L'adresse saisie ou ta position |
+| Chercher un vétérinaire | Annuaire des entreprises (État français) | Le code postal |
+| Afficher la carte | OpenStreetMap | La zone affichée |
+| Itinéraire | Google Maps, ouvert à ta demande | L'adresse du vétérinaire |
+| Scanner un produit | UPCitemdb | Le code-barres |
+
+Aucun ne reçoit ton nom, ton email ou le carnet de tes animaux.
+
+## Combien de temps
+
+Tant que ton compte existe. Tu peux supprimer à tout moment un élément, un animal ou ton compte.
+
+## Supprimer ton compte
+
+**Dans l'application** : Profil, puis « Supprimer mon compte ». Ton compte, tes animaux, leur
+historique, leurs photos et leurs documents sont supprimés aussitôt.
+
+**Sans l'application** : écris à [adresse email de contact] depuis l'adresse de ton compte. La
+demande est traitée sous 30 jours.
+
+Des copies de sauvegarde de l'hébergeur peuvent subsister quelques jours : [durée à vérifier
+selon l'offre Supabase].
+
+## Tes droits
+
+Tu peux demander à consulter, corriger, récupérer ou supprimer tes données, ou t'opposer à leur
+usage, à [adresse email de contact]. L'application permet aussi d'exporter la fiche d'un animal en
+PDF ou en JSON. Si la réponse ne te convient pas, tu peux saisir la [CNIL](https://www.cnil.fr).
+
+La base légale de ces traitements est l'exécution du service que tu demandes et, pour ta
+position, ton accord.
+
+## Changements
+
+Toute modification est publiée sur cette page, avec sa date.

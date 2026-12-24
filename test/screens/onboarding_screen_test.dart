@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/providers/account_provider.dart';
+import 'package:pawfolio/providers/current_user_id_provider.dart';
+import 'package:pawfolio/providers/pet_photo_uploader_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/weights.dart';
 
-class _FakePetsRepository implements PetsRepository {
-  _FakePetsRepository({this.createError});
+import '../fake_account.dart';
 
+class _FakePetsRepository implements PetsRepository {
   Pet? created;
   Object? createError;
 
@@ -20,14 +24,8 @@ class _FakePetsRepository implements PetsRepository {
   @override
   Future<Pet> create(Pet pet) async {
     if (createError != null) throw createError!;
-    final withId = Pet(
-      id: 'p1',
-      ownerId: 'u1',
-      name: pet.name,
-      species: pet.species,
-    );
-    created = withId;
-    return withId;
+    created = pet;
+    return pet;
   }
 
   @override
@@ -40,105 +38,156 @@ class _FakePetsRepository implements PetsRepository {
   Future<void> delete(Pet pet) async {}
 }
 
-GoRouter _buildTestRouter() => GoRouter(
-  initialLocation: '/onboarding',
-  routes: [
-    GoRoute(
-      path: '/onboarding',
-      builder: (context, state) => const OnboardingScreen(),
-    ),
-    GoRoute(path: '/', builder: (context, state) => const Text('Home')),
-  ],
-);
-
 void main() {
-  testWidgets(
-    'advances to the pet step after continuing, even if saving the name fails',
-    (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            petsRepositoryProvider.overrideWithValue(_FakePetsRepository()),
-          ],
-          child: const MaterialApp(home: OnboardingScreen()),
+  late _FakePetsRepository pets;
+  late FakeAccount account;
+
+  setUp(() {
+    pets = _FakePetsRepository();
+    account = FakeAccount();
+  });
+
+  Future<ProviderContainer> open(WidgetTester tester) async {
+    tester.view
+      ..physicalSize = const Size(780, 1688)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [
+        petsRepositoryProvider.overrideWithValue(pets),
+        accountRepositoryProvider.overrideWithValue(account),
+        currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+        petPhotoUploaderProvider.overrideWithValue(
+          (_) async => 'https://example.com/pet-photos/rex.jpg',
         ),
-      );
-
-      await tester.enterText(find.byType(TextField).first, 'Arnaud');
-      await tester.tap(find.text('Continuer'));
-      await tester.pump();
-
-      expect(find.text('Ajouter'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'creating a pet on the pet step calls create and navigates home',
-    (tester) async {
-      final repo = _FakePetsRepository();
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [petsRepositoryProvider.overrideWithValue(repo)],
-          child: MaterialApp.router(routerConfig: _buildTestRouter()),
-        ),
-      );
-
-      await tester.tap(find.text('Continuer'));
-      await tester.pump();
-      await tester.enterText(find.byType(TextField).first, 'Rex');
-      await tester.tap(find.text('Ajouter'));
-      await tester.pumpAndSettle();
-
-      expect(repo.created?.name, 'Rex');
-      expect(find.text('Home'), findsOneWidget);
-    },
-  );
-
-  testWidgets('skipping the pet step navigates home without creating a pet', (
-    tester,
-  ) async {
-    final repo = _FakePetsRepository();
-
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(currentUserIdProvider, (_, _) {});
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [petsRepositoryProvider.overrideWithValue(repo)],
-        child: MaterialApp.router(routerConfig: _buildTestRouter()),
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: GoRouter(
+            initialLocation: '/onboarding',
+            routes: [
+              GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+              GoRoute(path: '/', builder: (_, _) => const Text('Home')),
+            ],
+          ),
+        ),
       ),
     );
+    await tester.pumpAndSettle();
+    return container;
+  }
 
+  Future<void> goToPetStep(WidgetTester tester) async {
     await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('saves the first name, then asks about the pet', (tester) async {
+    await open(tester);
+    expect(find.bySemanticsLabel('Étape 1 sur 2'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), ' Camille ');
+    await goToPetStep(tester);
+
+    expect(account.calls, ['prénom Camille']);
+    expect(find.text('Ton premier animal'), findsOneWidget);
+    expect(find.bySemanticsLabel('Étape 2 sur 2'), findsOneWidget);
+  });
+
+  testWidgets('goes on even if saving the first name fails', (tester) async {
+    account.error = Exception('boom');
+    await open(tester);
+
+    await tester.enterText(find.byType(TextField), 'Camille');
+    await goToPetStep(tester);
+
+    expect(find.text('Ton premier animal'), findsOneWidget);
+  });
+
+  testWidgets('going back keeps what was typed', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byType(TextField), 'Camille');
+    await goToPetStep(tester);
+    await tester.enterText(find.byType(TextField), 'Rex');
+
+    await tester.tap(find.byTooltip('Étape précédente'));
+    await tester.pumpAndSettle();
+    expect(find.text('Camille'), findsOneWidget);
+
+    await goToPetStep(tester);
+    expect(find.text('Rex'), findsOneWidget);
+
+    // The phone's own back button does the same.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bienvenue sur Pawfolio'), findsOneWidget);
+  });
+
+  testWidgets('creates the pet, with its photo, and goes home', (tester) async {
+    final container = await open(tester);
+    await goToPetStep(tester);
+
+    await tester.tap(find.text('Ajouter une photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choisir dans la galerie'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Mia');
+    await tester.tap(find.text('Chat'));
     await tester.pump();
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+
+    expect(pets.created?.name, 'Mia');
+    expect(pets.created?.species, 'cat');
+    expect(pets.created?.photoUrl, 'https://example.com/pet-photos/rex.jpg');
+    expect(find.text('Home'), findsOneWidget);
+    expect(account.calls, ['accueil terminé']);
+    expect(container.read(onboardingSeenProvider), 'u1');
+  });
+
+  testWidgets('skipping goes home without a pet, even offline', (tester) async {
+    account.error = Exception('boom');
+    final container = await open(tester);
+    await goToPetStep(tester);
+
     await tester.tap(find.text('Plus tard'));
     await tester.pumpAndSettle();
 
-    expect(repo.created, isNull);
+    expect(pets.created, isNull);
     expect(find.text('Home'), findsOneWidget);
+    expect(container.read(onboardingSeenProvider), 'u1');
   });
 
-  testWidgets(
-    'shows a generic error and stays on the pet step when creating the pet fails',
-    (tester) async {
-      final repo = _FakePetsRepository(createError: Exception('boom'));
+  testWidgets('asks for the missing name', (tester) async {
+    await open(tester);
+    await goToPetStep(tester);
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [petsRepositoryProvider.overrideWithValue(repo)],
-          child: MaterialApp.router(routerConfig: _buildTestRouter()),
-        ),
-      );
+    await tester.tap(find.text('Ajouter'));
+    await tester.pump();
 
-      await tester.tap(find.text('Continuer'));
-      await tester.pump();
-      await tester.enterText(find.byType(TextField).first, 'Rex');
-      await tester.tap(find.text('Ajouter'));
-      await tester.pump();
+    expect(find.text('Indique le nom de ton animal.'), findsOneWidget);
+    expect(pets.created, isNull);
+  });
 
-      expect(
-        find.text('Impossible de contacter le serveur. Vérifie ta connexion.'),
-        findsOneWidget,
-      );
-      expect(find.text('Ajouter'), findsOneWidget);
-    },
-  );
+  testWidgets('stays on the pet step when creating the pet fails', (tester) async {
+    pets.createError = http.ClientException('boom');
+    await open(tester);
+    await goToPetStep(tester);
+
+    await tester.enterText(find.byType(TextField), 'Rex');
+    await tester.tap(find.text('Ajouter'));
+    await tester.pump();
+
+    expect(
+      find.text('Impossible de contacter le serveur. Vérifie ta connexion.'),
+      findsOneWidget,
+    );
+    expect(find.text('Ajouter'), findsOneWidget);
+    expect(account.calls, isEmpty);
+  });
 }
