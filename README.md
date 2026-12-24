@@ -1,13 +1,59 @@
 # Pawfolio
 
-A Flutter app for tracking your pets' health: profiles, vaccinations, weight,
-treatments, and vet visits, with upcoming-reminder notifications.
+A health record for pets, on Android: vaccinations, treatments, vet visits, and
+weight, with a reminder when something is due. The app speaks French.
+
+<table>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/accueil_sombre.png"><img src="test/golden/goldens/accueil_clair.png" width="220" alt="Home screen: what is due today, then the pets"></picture><br><sub>What is due, and the pets</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/fiche_sombre.png"><img src="test/golden/goldens/fiche_clair.png" width="220" alt="A pet's page: portrait, vaccines, treatments, visits, weight"></picture><br><sub>A pet at a glance</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/rappels_sombre.png"><img src="test/golden/goldens/rappels_clair.png" width="220" alt="Reminders, late ones first"></picture><br><sub>Reminders: done, or later</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/poids_sombre.png"><img src="test/golden/goldens/poids_clair.png" width="220" alt="Weight chart with the target range"></picture><br><sub>Weight against a target</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/fiche_garde_sombre.png"><img src="test/golden/goldens/fiche_garde_clair.png" width="220" alt="Form that prepares a sheet for the pet-sitter"></picture><br><sub>A sheet for the pet-sitter</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/invitation_sombre.png"><img src="test/golden/goldens/invitation_clair.png" width="220" alt="Code to invite someone to the household"></picture><br><sub>Sharing with the household</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/vetos_sombre.png"><img src="test/golden/goldens/vetos_clair.png" width="220" alt="Search for vets, and favorite ones"></picture><br><sub>Vets nearby, and favorites</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/conseils_sombre.png"><img src="test/golden/goldens/conseils_clair.png" width="220" alt="Tips about travel, food and well-being"></picture><br><sub>Tips</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/hors_ligne_sombre.png"><img src="test/golden/goldens/hors_ligne_clair.png" width="220" alt="Home screen without a connection"></picture><br><sub>Without a connection</sub></td>
+  </tr>
+</table>
+
+The pictures are those the tests compare the app with, so they are always up to
+date. They follow GitHub's light or dark theme, as the app follows the phone's.
+
+## Features
+
+- **Record**: vaccinations, treatments (with a barcode scanner), vet visits,
+  weight, and documents such as prescriptions, for as many pets as you like
+- **Reminders**: a notification on the day, one tap to say it is done and plan the
+  next one, and a widget for the phone's home screen
+- **Household**: people who live with the same pets share their records, with a
+  one-time code
+- **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
+  who to call
+- **Offline**: the record stays readable without a connection
+- **Vets**: search around you or an address, call, get directions, keep favorites
+- **Yours**: export as PDF, CSV, or JSON, and delete the account from the app
+
+<p align="center">
+  <img src="docs/images/widget.png" width="480" alt="The home screen widget, in light and dark: the next reminders">
+</p>
+
+## Installing
+
+Published versions are on the
+[releases page](https://github.com/St4r4x/pawfolio/releases): download the APK on
+an Android phone and open it. The app then offers each new version itself.
 
 ## Stack
 
 - Flutter + Riverpod + go_router
 - Supabase (auth, Postgres) via `supabase_flutter`
 - Local notifications (`flutter_local_notifications`) for upcoming reminders
+- A home screen widget in Kotlin, without a package
 
 ## Getting started
 
@@ -72,13 +118,16 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 
 ## Project layout
 
-- `lib/screens/` — auth (login/signup), home, and pet detail screens
+- `lib/screens/` — one folder per part of the app
 - `lib/repositories/` + `lib/providers/` — Supabase-backed data access via Riverpod
 - `lib/models/` — pet, vaccination, weight entry, treatment, vet visit, document,
   favorite vet
 - `lib/data/` — breeds, predispositions, and tips that ship with the app
 - `lib/reminders.dart` — upcoming-reminder sorting and urgency classification
 - `lib/notifications/` — local notification scheduling for reminders
+- `lib/repositories/offline_copies.dart` — copy of the record kept on the phone
+- `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
+- `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget
 - `config/release.json` — build settings of the published versions
 - `lib/theme.dart` — brand colors and typography
 - `supabase/migrations/` — database schema
