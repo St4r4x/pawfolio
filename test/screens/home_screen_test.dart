@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
+import 'package:pawfolio/providers/link_opener_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
@@ -234,5 +236,24 @@ void main() {
 
     expect(find.text('Rien à faire cette semaine'), findsOneWidget);
     expect(find.text('Prochain rappel : Rage (Rex), le 12 janv. 2099.'), findsOneWidget);
+  });
+
+  testWidgets('offers to download a newer version, even without a pet', (tester) async {
+    final download = Uri.parse('https://github.com/pawfolio.apk');
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          petsProvider.overrideWith((ref) async => <Pet>[]),
+          appUpdateProvider.overrideWith((ref) async => download),
+          linkOpenerProvider.overrideWithValue((link) async => opened.add(link)),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Nouvelle version disponible'));
+    expect(opened, [download]);
   });
 }

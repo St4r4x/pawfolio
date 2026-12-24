@@ -7,7 +7,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main, a new version may be on its way out.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
@@ -26,3 +27,84 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+
+  # Builds the app whenever main brings a change to it. The signing key stays out
+  # of this job: every package and action used here could read it.
+  build:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The number of commits is the build number, and tags tell what the
+          # last version was.
+          fetch-depth: 0
+      - id: version
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'build-*' 2>/dev/null || true)
+          if [ -n "$last" ] && git diff --quiet "$last" -- lib assets android config pubspec.yaml pubspec.lock; then
+            echo "::notice::The app hasn't changed since $last."
+          else
+            echo "number=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: subosito/flutter-action@v2
+        if: steps.version.outputs.number
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - if: steps.version.outputs.number
+        run: |
+          flutter build apk --release --target-platform android-arm64 \
+            --build-number=${{ steps.version.outputs.number }} \
+            --dart-define-from-file=config/release.json
+      - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.number
+        with:
+          name: apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # Signs the app and publishes it, where the app itself looks for new versions
+  # (lib/app_updates.dart).
+  release:
+    needs: build
+    if: needs.build.outputs.number
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Sign and publish
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          # The certificate of the versions already installed: a phone refuses an
+          # update signed with another one.
+          CERTIFICATE: 179f797cbd4035188441cb5fc93cfb2dc3b88c5039db44c80e3e5543e6d83bc2
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.build.outputs.number }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE" ]; then
+            echo "::warning::No new version: the ANDROID_KEYSTORE secret is missing, see docs/publication/mises-a-jour.md."
+            exit 0
+          fi
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          printf %s "$ANDROID_KEYSTORE" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/key"
+          # The keystore is what is secret, not the password Android gives to all
+          # keys of this kind.
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/key" --ks-pass pass:android --out pawfolio.apk app-release.apk
+          rm "$RUNNER_TEMP/key"
+          "$tools/apksigner" verify --print-certs pawfolio.apk | grep -q "SHA-256 digest: $CERTIFICATE" || {
+            echo "::error::ANDROID_KEYSTORE is not the key of the versions already installed."
+            exit 1
+          }
+          gh release create "build-$NUMBER" pawfolio.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Pawfolio, version $NUMBER" --generate-notes --latest

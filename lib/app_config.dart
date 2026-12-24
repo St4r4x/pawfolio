@@ -4,6 +4,11 @@ class AppConfig {
   /// hidden as long as there is no page to open.
   static const privacyPolicyUrl = String.fromEnvironment('PRIVACY_POLICY_URL');
 
+  /// The GitHub repository, as "owner/name", whose releases are the app's new
+  /// versions. To be left empty for Google Play, which forbids an app to offer
+  /// updates of its own.
+  static const updatesRepo = String.fromEnvironment('UPDATES_REPO');
+
   /// OpenStreetMap's own server suits a small audience only: its usage policy
   /// (https://operations.osmfoundation.org/policies/tiles/) promises nothing,
   /// and lets it block an app that weighs too much.

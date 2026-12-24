@@ -35,7 +35,10 @@ change, redraw them and look at the result:
 flutter test --update-goldens test/golden
 ```
 
-CI runs `flutter analyze` and `flutter test` on every push.
+CI runs `flutter analyze` and `flutter test` on every push. On `main`, it then
+builds the app, signs it, and publishes it as a GitHub release, which the
+installed app offers to download. See `docs/publication/mises-a-jour.md` (in
+French) for the key it needs.
 
 ## Deploying the backend
 
@@ -64,6 +67,7 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 | Name | Effect |
 |---|---|
 | `PRIVACY_POLICY_URL` | Shows the privacy policy in Profil |
+| `UPDATES_REPO` | The GitHub repository whose releases the app offers as updates |
 | `MAP_TILES_URL`, `MAP_CREDIT` | Another map provider, and whom to credit |
 
 ## Project layout
@@ -75,5 +79,6 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/data/` — breeds, predispositions, and tips that ship with the app
 - `lib/reminders.dart` — upcoming-reminder sorting and urgency classification
 - `lib/notifications/` — local notification scheduling for reminders
+- `config/release.json` — build settings of the published versions
 - `lib/theme.dart` — brand colors and typography
 - `supabase/migrations/` — database schema

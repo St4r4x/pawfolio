@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../data/tips.dart';
 import '../../formatting.dart';
 import '../../models/pet.dart';
+import '../../providers/app_version_provider.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/first_name_provider.dart';
+import '../../providers/link_opener_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
@@ -32,6 +34,7 @@ class HomeScreen extends ConsumerWidget {
     void refresh() {
       ref.invalidate(petsProvider);
       ref.invalidate(upcomingRemindersProvider);
+      ref.invalidate(appUpdateProvider);
     }
 
     return Scaffold(
@@ -44,6 +47,11 @@ class HomeScreen extends ConsumerWidget {
             children: [
               const Padding(padding: _sidePadding, child: _Greeting()),
               const SizedBox(height: 14),
+              if (ref.watch(appUpdateProvider).value case final download?)
+                Padding(
+                  padding: _sidePadding + const EdgeInsets.only(bottom: 14),
+                  child: _NewVersion(download),
+                ),
               ...pets.when(
                 loading: () => [
                   Padding(padding: _sidePadding, child: Skeleton.list()),
@@ -92,6 +100,39 @@ class _Greeting extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A newer version of the app can be downloaded. The phone's browser does it,
+/// then offers to install it over this one.
+class _NewVersion extends ConsumerWidget {
+  const _NewVersion(this.download);
+
+  final Uri download;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Card(
+    child: ListTile(
+      leading: const Icon(Icons.system_update_outlined),
+      title: const Text('Nouvelle version disponible'),
+      subtitle: const Text("Télécharge-la, puis ouvre le fichier pour l'installer."),
+      trailing: Icon(
+        Icons.download,
+        size: 20,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      onTap: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        try {
+          await ref.read(linkOpenerProvider)(download);
+        } catch (error) {
+          debugPrint('$error');
+          messenger.showSnackBar(
+            const SnackBar(content: Text("Impossible d'ouvrir le téléchargement.")),
+          );
+        }
+      },
+    ),
+  );
 }
 
 /// A section's title, with its action at the end of the line.

@@ -30,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   history, photos, and documents.
 - The first name can be changed from Profil, which also shows the app's version
   and the licenses of the software it uses.
+- The home screen tells when a new version can be downloaded. Each change is
+  built, signed, and published on GitHub.
 
 ### Changed
 - The logo is on the opening screen and the welcome page. Signing in, signing up,
