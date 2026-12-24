@@ -18,7 +18,7 @@ class ReminderScheduler {
 
   Future<void> init() async {
     tzdata.initializeTimeZones();
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('ic_notification');
     await _plugin.initialize(settings: const InitializationSettings(android: androidInit));
     await _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()

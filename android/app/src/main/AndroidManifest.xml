@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="pawfolio"
+        android:label="Pawfolio"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -30,16 +30,17 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Link in the password-reset email, see
-                 SupabaseConfig.passwordResetRedirect. supabase_flutter reads it
-                 through app_links, so Flutter's own deep-link handling must stay
-                 off or go_router would try to open it as a page. -->
+            <!-- Links in the password-reset and address-confirmation emails, see
+                 SupabaseConfig. supabase_flutter reads them through app_links, so
+                 Flutter's own deep-link handling must stay off or go_router would
+                 try to open them as pages. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="com.pawfolio.pawfolio" android:host="reset-password"/>
+                <data android:scheme="com.pawfolio.pawfolio" android:host="confirm-email"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

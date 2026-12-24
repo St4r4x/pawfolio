@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used when icons follow the wallpaper's colors (Android 13 and later). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="213"
+    android:viewportHeight="213">
+    <group android:translateX="40.5" android:translateY="49.0">
+        <group android:pivotX="35" android:pivotY="40" android:rotation="-24">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M25.5,40a9.5,13 0,1 1,19.0 0a9.5,13 0,1 1,-19.0 0z" />
+        </group>
+        <group android:pivotX="54" android:pivotY="27" android:rotation="-7">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M44,27a10,14 0,1 1,20 0a10,14 0,1 1,-20 0z" />
+        </group>
+        <group android:pivotX="78" android:pivotY="27" android:rotation="7">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M68,27a10,14 0,1 1,20 0a10,14 0,1 1,-20 0z" />
+        </group>
+        <group android:pivotX="97" android:pivotY="40" android:rotation="24">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M87.5,40a9.5,13 0,1 1,19.0 0a9.5,13 0,1 1,-19.0 0z" />
+        </group>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M66,102C50,90 38,80 38,67c0,-9 7,-15 14.5,-15 6,0 10.5,3 13.5,8 3,-5 7.5,-8 13.5,-8C87,52 94,58 94,67c0,13 -12,23 -28,35z" />
+    </group>
+</vector>

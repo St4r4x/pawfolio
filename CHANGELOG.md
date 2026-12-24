@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - "Reporter" postpones a reminder by a day or a week, and can be undone. The
   date it was really due is kept.
 - The Rappels tab shows how many reminders are late.
+- An app icon, half dog and half cat, in place of Flutter's. It follows the
+  phone's outline and wallpaper colors, and notifications show a paw.
 
 ### Changed
 - A pet's page opens on its portrait, then shows where vaccinations,
@@ -45,6 +47,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   visit with a future date now counts as an upcoming reminder on its own.
 
 ### Fixed
+- The app no longer closes when opening a pet's empty vaccination page.
+- Signing up says to open the link sent by email when the address must be
+  confirmed, instead of going back to the login page without a word, and that
+  link opens the app.
 - "Voir tout" on the home screen opens the Rappels tab, instead of a copy of
   it stacked over the home screen.
 - Overdue vaccinations and treatments stay visible, in a new "En retard"
