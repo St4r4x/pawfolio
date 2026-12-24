@@ -21,7 +21,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('12.5'), findsOneWidget);
+    expect(find.text('12,5 kg'), findsOneWidget);
   });
 
   testWidgets('hides the chart with a single entry', (tester) async {

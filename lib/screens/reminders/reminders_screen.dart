@@ -1,104 +1,64 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../motion.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
-import '../../theme.dart';
+import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
-import '../../widgets/load_error.dart';
+import '../../widgets/record_tile.dart';
+import '../../widgets/reminder_tile.dart';
+
+const _sectionTitles = {
+  ReminderUrgency.overdue: 'En retard',
+  ReminderUrgency.today: "Aujourd'hui",
+  ReminderUrgency.soon: 'Cette semaine',
+  ReminderUrgency.later: 'Plus tard',
+};
 
 class RemindersScreen extends ConsumerWidget {
   const RemindersScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final remindersAsync = ref.watch(upcomingRemindersProvider);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Rappels')),
-      body: remindersAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => LoadError(
-          error: error,
-          onRetry: () => ref.invalidate(upcomingRemindersProvider),
+      body: AsyncBody(
+        value: ref.watch(upcomingRemindersProvider),
+        onRetry: () => ref.invalidate(upcomingRemindersProvider),
+        empty: const EmptyState(
+          illustration: LineIllustration('no_reminders'),
+          title: 'Aucun rappel à venir',
+          subtitle: 'Les vaccins, traitements et visites à venir apparaîtront ici.',
         ),
-        data: (items) => items.isEmpty
-            ? EmptyState(
-                illustration: SvgPicture.asset(
-                  'assets/illustrations/no_reminders.svg',
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.muted,
-                    BlendMode.srcIn,
-                  ),
-                ),
-                title: 'Aucun rappel à venir',
-                subtitle: 'Les vaccins, traitements et visites à venir apparaîtront ici.',
-              )
-            : ListView(
-                children: AnimateList(
-                  interval: AppMotion.durationOrInstant(
-                    context,
-                    AppMotion.staggerStep,
-                  ),
-                  effects: [
-                    FadeEffect(
-                      duration: AppMotion.durationOrInstant(
-                        context,
-                        AppMotion.microDuration,
-                      ),
-                      curve: AppMotion.entranceCurve,
-                    ),
-                  ],
-                  children: _sections(items).expand((s) => s).toList(),
-                ),
+        builder: (items) => ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          children: AnimateList(
+            interval: AppMotion.durationOrInstant(context, AppMotion.staggerStep),
+            effects: [
+              FadeEffect(
+                duration: AppMotion.durationOrInstant(context, AppMotion.microDuration),
+                curve: AppMotion.entranceCurve,
               ),
+            ],
+            children: [
+              for (final MapEntry(key: urgency, value: title) in _sectionTitles.entries)
+                if (items.where((item) => reminderUrgency(item.dueDate) == urgency).toList()
+                    case final section when section.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 28),
+                    child: TileCard(tiles: [for (final item in section) ReminderTile(item)]),
+                  ),
+                ],
+            ],
+          ),
+        ),
       ),
     );
   }
-}
-
-List<List<Widget>> _sections(List<DueItem> items) {
-  final byUrgency = <ReminderUrgency, List<DueItem>>{
-    ReminderUrgency.overdue: [],
-    ReminderUrgency.today: [],
-    ReminderUrgency.soon: [],
-    ReminderUrgency.later: [],
-  };
-  for (final item in items) {
-    byUrgency[reminderUrgency(item.dueDate)]!.add(item);
-  }
-
-  const labels = {
-    ReminderUrgency.overdue: 'En retard',
-    ReminderUrgency.today: "Aujourd'hui",
-    ReminderUrgency.soon: 'Cette semaine',
-    ReminderUrgency.later: 'Plus tard',
-  };
-
-  return [
-    for (final urgency in ReminderUrgency.values)
-      if (byUrgency[urgency]!.isNotEmpty)
-        [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text(
-              labels[urgency]!,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-          for (final item in byUrgency[urgency]!)
-            ListTile(
-              leading: Icon(
-                Icons.circle,
-                size: 12,
-                color: urgencyColor(urgency),
-              ),
-              title: Text('${item.petName} · ${item.label}'),
-              subtitle: Text(dueDateLabel(item.dueDate)),
-            ),
-        ],
-  ];
 }

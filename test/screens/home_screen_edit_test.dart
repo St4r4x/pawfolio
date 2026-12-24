@@ -57,7 +57,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
     expect(find.text('Rex'), findsWidgets);
@@ -93,10 +93,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.edit));
+      await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
 
-      expect(find.text('Labrador'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Labrador'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).at(1), 'Golden Retriever');
       await tester.tap(find.text('Enregistrer'));
@@ -131,7 +131,7 @@ void main() {
     // The breed autocomplete's suggestion overlay needs a settle cycle to
     // close before it stops intercepting taps on content below it.
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
     expect(repo.created?.breed, 'Siamois');
@@ -152,13 +152,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.camera_alt).last);
+    await tester.tap(find.byIcon(Icons.camera_alt_outlined).last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Icône par défaut'), findsNothing);
+    expect(find.text('Revenir au dessin'), findsNothing);
   });
 
   testWidgets('deleting the photo clears photoUrl on save', (tester) async {
@@ -182,14 +182,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.camera_alt).last);
+    await tester.tap(find.byIcon(Icons.camera_alt_outlined).last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Icône par défaut'), findsOneWidget);
-    await tester.tap(find.text('Icône par défaut'));
+    expect(find.text('Revenir au dessin'), findsOneWidget);
+    await tester.tap(find.text('Revenir au dessin'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Enregistrer'));
@@ -216,14 +216,14 @@ void main() {
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.camera_alt).last);
+    await tester.tap(find.byIcon(Icons.camera_alt_outlined).last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Choisir dans la galerie'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'Mia');
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
     expect(repo.created?.photoUrl, 'https://example.com/mia.jpg');
@@ -254,7 +254,7 @@ void main() {
 
     await tester.tap(find.text('Labrador'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
     expect(repo.created?.breed, 'Labrador');
@@ -300,7 +300,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.edit));
+      await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Supprimer Rex'));
       await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../providers/location_provider.dart';
 import '../../providers/vet_search_providers.dart';
+import '../../theme.dart';
 import '../../vets/vet_clinic.dart';
 import '../../widgets/empty_state.dart';
 
@@ -139,13 +140,17 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.pawfolio.pawfolio',
               ),
+              // The map stays light in dark mode, and so do its markers.
               MarkerLayer(
                 markers: [
-                  Marker(point: center, child: const Icon(Icons.my_location, color: Colors.blue)),
+                  Marker(
+                    point: center,
+                    child: Icon(Icons.my_location, color: pawfolioTheme.colorScheme.onSurface),
+                  ),
                   for (final clinic in clinics)
                     Marker(
                       point: LatLng(clinic.latitude, clinic.longitude),
-                      child: const Icon(Icons.local_hospital, color: Colors.red),
+                      child: Icon(Icons.local_hospital, color: pawfolioTheme.colorScheme.primary),
                     ),
                 ],
               ),

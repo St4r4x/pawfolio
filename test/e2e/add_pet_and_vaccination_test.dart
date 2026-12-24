@@ -77,7 +77,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Rex');
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
     expect(find.text('Rex'), findsOneWidget);
@@ -107,7 +107,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Rage');
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
     expect(find.text('Rage'), findsOneWidget);

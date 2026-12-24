@@ -24,16 +24,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('12.5'), findsWidgets);
+    expect(find.widgetWithText(TextField, '12,5'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).first, '13.0');
+    await tester.enterText(find.byType(TextField).first, '13,2');
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
-    expect(updated?.weightKg, 13.0);
+    expect(updated?.weightKg, 13.2);
   });
 }
 

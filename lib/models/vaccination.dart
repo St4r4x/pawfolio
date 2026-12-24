@@ -33,6 +33,6 @@ class Vaccination {
         'name': name,
         'date_administered': dateOnly(dateAdministered),
         'next_due_date': nextDueDate == null ? null : dateOnly(nextDueDate!),
-        if (notes != null) 'notes': notes,
+        'notes': notes,
       };
 }

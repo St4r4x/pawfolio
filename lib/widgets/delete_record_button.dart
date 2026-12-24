@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import '../error_message.dart';
 import 'inline_error.dart';
 
-/// "Supprimer" action in a health record's edit sheet: deletes the record,
+/// The "Supprimer…" action in a health record's edit sheet: deletes the record,
 /// closes the sheet, then offers to undo.
 class DeleteRecordButton extends StatefulWidget {
   const DeleteRecordButton({
+    required this.label,
     required this.deletedMessage,
     required this.onDelete,
     required this.onRestore,
@@ -16,6 +17,7 @@ class DeleteRecordButton extends StatefulWidget {
     super.key,
   });
 
+  final String label;
   final String deletedMessage;
 
   /// Both receive the app's provider container rather than closing over a
@@ -97,7 +99,7 @@ class _DeleteRecordButtonState extends State<DeleteRecordButton> {
           style: TextButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
           ),
-          child: const Text('Supprimer'),
+          child: Text(widget.label, textAlign: TextAlign.center),
         ),
       ],
     );

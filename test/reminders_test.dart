@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/reminders.dart';
-import 'package:pawfolio/theme.dart';
 
 void main() {
   final now = DateTime(2024, 6, 15);
@@ -49,9 +48,16 @@ void main() {
     );
   });
 
-  test('dueDateLabel says when a reminder is overdue', () {
-    expect(dueDateLabel(DateTime(2024, 6, 14), now: now), 'En retard depuis le 2024-06-14');
-    expect(dueDateLabel(DateTime(2024, 6, 15), now: now), '2024-06-15');
+  test('dueDateLabel counts days while they are close, then gives the date', () {
+    String label(int year, int month, int day) => dueDateLabel(DateTime(year, month, day), now: now);
+
+    expect(label(2024, 5, 11), '35 jours de retard');
+    expect(label(2024, 6, 14), '1 jour de retard');
+    expect(label(2024, 6, 15), "Aujourd'hui");
+    expect(label(2024, 6, 16), 'Demain');
+    expect(label(2024, 6, 19), 'Dans 4 jours');
+    expect(label(2024, 7, 15), 'Dans 30 jours');
+    expect(label(2024, 7, 16), '16 juil. 2024');
   });
 
   test('reminderUrgency classifies a due-today item', () {
@@ -64,12 +70,5 @@ void main() {
 
   test('reminderUrgency classifies an item due after 7 days as later', () {
     expect(reminderUrgency(DateTime(2024, 6, 25), now: now), ReminderUrgency.later);
-  });
-
-  test('urgencyColor maps each urgency to its token', () {
-    expect(urgencyColor(ReminderUrgency.overdue), AppColors.error);
-    expect(urgencyColor(ReminderUrgency.today), AppColors.error);
-    expect(urgencyColor(ReminderUrgency.soon), AppColors.warningDueSoon);
-    expect(urgencyColor(ReminderUrgency.later), AppColors.muted);
   });
 }

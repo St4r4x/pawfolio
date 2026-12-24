@@ -56,3 +56,6 @@ supabase/.branches/
 supabase/.temp/
 .env.local
 .superpowers/
+
+# Differences drawn when a reference screenshot no longer matches
+test/golden/failures/

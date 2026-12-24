@@ -1,0 +1,171 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../error_message.dart';
+import '../providers/pets_provider.dart';
+import 'inline_error.dart';
+import 'pet_avatar.dart';
+
+/// Opens [form], a widget built on [AppFormSheet], from the bottom of the
+/// screen.
+Future<void> showFormSheet(BuildContext context, Widget form) => showModalBottomSheet<void>(
+  context: context,
+  // Above the navigation bar, not wedged on top of it.
+  useRootNavigator: true,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => form,
+);
+
+/// Below this height, a header and a button that stay in view would leave no
+/// room to see the field being filled in.
+const _minHeightForPinnedButton = 480.0;
+
+/// The frame every form shares: a title, the fields, and a save button that
+/// stays in view. Saving closes the sheet; a failure is explained inside it.
+class AppFormSheet extends ConsumerStatefulWidget {
+  const AppFormSheet({
+    required this.title,
+    required this.fields,
+    required this.validate,
+    required this.onSave,
+    this.petId,
+    this.footer,
+    super.key,
+  });
+
+  final String title;
+
+  /// The pet this is about, shown next to the title.
+  final String? petId;
+  final List<Widget> fields;
+
+  /// Says what is missing, or null when the form can be saved.
+  final String? Function() validate;
+  final Future<void> Function() onSave;
+
+  /// Below the save button: deleting, when editing.
+  final Widget? footer;
+
+  @override
+  ConsumerState<AppFormSheet> createState() => _AppFormSheetState();
+}
+
+class _AppFormSheetState extends ConsumerState<AppFormSheet> {
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _save() async {
+    final problem = widget.validate();
+    setState(() {
+      _error = problem;
+      _saving = problem == null;
+    });
+    if (problem != null) return;
+    try {
+      await widget.onSave();
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = errorMessage(error);
+          _saving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final roomLeft = MediaQuery.sizeOf(context).height - keyboard;
+    final pinned =
+        roomLeft >= MediaQuery.textScalerOf(context).scale(_minHeightForPinnedButton);
+
+    // One structure for both cases: rebuilding a different one as the keyboard
+    // opens would take the focus away from the field, and close the keyboard.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        max(keyboard, MediaQuery.viewPaddingOf(context).bottom) + 16,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: pinned ? constraints.maxHeight : double.infinity),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(title: widget.title, petId: widget.petId),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 18,
+                      children: widget.fields,
+                    ),
+                  ),
+                ),
+                if (_error != null) InlineError(_error!),
+                FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: const Text('Enregistrer'),
+                ),
+                // Out of the way while typing, when every line of the screen
+                // counts.
+                if (widget.footer != null && keyboard == 0) widget.footer!,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends ConsumerWidget {
+  const _Header({required this.title, required this.petId});
+
+  final String title;
+  final String? petId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final pet = petId == null
+        ? null
+        : ref.watch(petsProvider).value?.where((pet) => pet.id == petId).firstOrNull;
+    return Row(
+      children: [
+        if (pet != null) ...[
+          PetAvatar(species: pet.species, radius: 22, photoUrl: pet.photoUrl),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: theme.textTheme.titleLarge),
+              if (pet != null) Text(pet.name, style: theme.textTheme.bodySmall),
+            ],
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.close, size: 20),
+          tooltip: 'Fermer',
+          style: IconButton.styleFrom(
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            foregroundColor: theme.colorScheme.onSurface,
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+  }
+}
