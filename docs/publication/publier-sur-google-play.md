@@ -20,8 +20,10 @@
 4. **Carte et recherches.** Les serveurs publics utilisés aujourd'hui (OpenStreetMap, Nominatim,
    Overpass, UPCitemdb en version d'essai) conviennent à un petit nombre d'utilisateurs, sans
    garantie. Avant une vraie diffusion, choisir un fournisseur de cartes.
-5. **Emails.** L'envoi intégré à Supabase est limité à quelques messages par heure : brancher un
-   service d'envoi avant d'ouvrir les inscriptions.
+5. **Emails.** Sans service d'envoi à soi, Supabase
+   [n'écrit qu'aux membres de l'équipe du projet](https://supabase.com/docs/guides/auth/auth-smtp) :
+   personne d'autre ne peut confirmer son adresse, donc s'inscrire. À régler **avant le test
+   fermé**, dans Supabase : Authentication → Emails → SMTP Settings.
 
 ## Créer la clé de signature
 
