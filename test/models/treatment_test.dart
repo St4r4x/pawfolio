@@ -18,7 +18,7 @@ void main() {
     expect(treatment.nextDueDate, DateTime(2024, 5, 1));
   });
 
-  test('toInsertJson omits null notes but sends a null next_due_date, so removing a reminder persists', () {
+  test('toInsertJson sends a null reminder and null notes, so that removing them persists', () {
     final treatment = Treatment(
       id: '',
       petId: 'p1',
@@ -29,7 +29,7 @@ void main() {
     final json = treatment.toInsertJson();
     expect(json.containsKey('next_due_date'), isTrue);
     expect(json['next_due_date'], isNull);
-    expect(json.containsKey('notes'), isFalse);
+    expect(json, containsPair('notes', null));
   });
 
   test('toInsertJson always sends reference, even null, so clearing it on update persists', () {

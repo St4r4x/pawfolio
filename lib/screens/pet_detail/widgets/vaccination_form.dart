@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../models/vaccination.dart';
+import '../../../providers/reminders_provider.dart';
+import '../../../providers/vaccinations_provider.dart';
+import '../../../widgets/app_form_sheet.dart';
+import '../../../widgets/date_field.dart';
+import '../../../widgets/delete_record_button.dart';
+import '../../../widgets/labeled_field.dart';
+import '../../../widgets/notes_field.dart';
+
+class VaccinationForm extends ConsumerStatefulWidget {
+  const VaccinationForm({required this.petId, this.existing, super.key});
+
+  final String petId;
+  final Vaccination? existing;
+
+  @override
+  ConsumerState<VaccinationForm> createState() => _VaccinationFormState();
+}
+
+class _VaccinationFormState extends ConsumerState<VaccinationForm> {
+  late final _name = TextEditingController(text: widget.existing?.name);
+  late final _notes = TextEditingController(text: widget.existing?.notes);
+  late DateTime _date = widget.existing?.dateAdministered ?? DateTime.now();
+  late DateTime? _dueDate = widget.existing?.nextDueDate;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final existing = widget.existing;
+    final vaccination = Vaccination(
+      id: existing?.id ?? '',
+      petId: widget.petId,
+      name: _name.text.trim(),
+      dateAdministered: _date,
+      nextDueDate: _dueDate,
+      notes: notesOrNull(_notes),
+    );
+    final repository = ref.read(vaccinationsRepositoryProvider);
+    await (existing == null ? repository.create(vaccination) : repository.update(vaccination));
+    ref.invalidate(vaccinationsProvider(widget.petId));
+    ref.invalidate(upcomingRemindersProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final existing = widget.existing;
+    return AppFormSheet(
+      title: existing == null ? 'Nouveau vaccin' : 'Modifier le vaccin',
+      petId: widget.petId,
+      validate: () => _name.text.trim().isEmpty ? 'Indique le nom du vaccin.' : null,
+      onSave: _save,
+      footer: existing == null
+          ? null
+          : DeleteRecordButton(
+              label: 'Supprimer ce vaccin',
+              deletedMessage: 'Vaccin supprimé',
+              onDelete: (container) =>
+                  container.read(vaccinationsRepositoryProvider).delete(existing.id),
+              onRestore: (container) =>
+                  container.read(vaccinationsRepositoryProvider).create(existing),
+              refreshes: [vaccinationsProvider(widget.petId), upcomingRemindersProvider],
+            ),
+      fields: [
+        LabeledField(
+          label: 'Nom du vaccin',
+          child: TextField(
+            controller: _name,
+            textCapitalization: TextCapitalization.sentences,
+          ),
+        ),
+        DateField(
+          label: 'Fait le',
+          date: _date,
+          onChanged: (date) => setState(() {
+            _dueDate = shiftDueDate(_dueDate, from: _date, to: date);
+            _date = date;
+          }),
+        ),
+        DueDateField(
+          from: _date,
+          dueDate: _dueDate,
+          onChanged: (date) => setState(() => _dueDate = date),
+        ),
+        NotesField(controller: _notes, hint: 'Lot, vétérinaire, réaction…'),
+      ],
+    );
+  }
+}

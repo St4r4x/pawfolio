@@ -27,6 +27,6 @@ class VetVisit {
         'pet_id': petId,
         'visit_date': dateOnly(visitDate),
         'reason': reason,
-        if (notes != null) 'notes': notes,
+        'notes': notes,
       };
 }

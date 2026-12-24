@@ -6,12 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- New visual foundations, in light and dark: neutral surfaces instead of
+  accidental pink ones, terracotta kept for the brand and actions, and red,
+  amber, and green kept for late, soon, and on track. Text contrast meets
+  WCAG AA in both modes.
+- All forms share one layout: labeled fields, a save button that stays in
+  view, and a message when something is missing. A reminder is set in one tap
+  (1 month, 3 months, 1 year) or from the calendar.
+- Dates, ages, and weights read the French way ("12 avr. 2027", "5 ans",
+  "32,4 kg"), and the system calendars are in French.
+- Dogs and cats without a photo get a drawn portrait.
+- The tabs are now called "Accueil" and "Vétos".
+- The Manrope font ships with the app instead of being downloaded on first
+  launch.
+
 ### Removed
 - The separate "prochain RDV" (next visit) date on vet visits — it only
   duplicated what a visit's own date already lets you express, and a new
   visit with a future date now counts as an upcoming reminder on its own.
 
 ### Fixed
+- "Voir tout" on the home screen opens the Rappels tab, instead of a copy of
+  it stacked over the home screen.
 - Overdue vaccinations and treatments stay visible, in a new "En retard"
   section, instead of disappearing the day after they were due. A due date
   is settled once the same vaccination or treatment has been given again,
@@ -39,6 +56,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   old value.
 
 ### Added
+- Notes on vaccinations, treatments, and vet visits.
+- Reference screenshots of the key screens, checked on every test run.
 - Deleting: a pet (after confirmation, with its records and photo), and any
   vaccination, treatment, vet visit, or weight entry (with "Annuler").
 - Continuous integration: static analysis and tests on every push.

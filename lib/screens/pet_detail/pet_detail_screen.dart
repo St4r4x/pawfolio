@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/breed_predispositions.dart';
-import '../../date_only.dart';
 import '../../error_message.dart';
 import '../../export/pet_exporter.dart';
+import '../../formatting.dart';
 import '../../models/pet.dart';
 import '../../providers/pets_provider.dart';
-import '../../theme.dart';
 import '../../widgets/pet_avatar.dart';
-import '../../widgets/record_leading_icon.dart';
+import '../../widgets/record_tile.dart';
 import 'widgets/treatments_tab.dart';
 import 'widgets/vaccinations_tab.dart';
 import 'widgets/vet_visits_tab.dart';
@@ -45,10 +44,14 @@ class PetDetailScreen extends ConsumerWidget {
       error: (_, _) => null,
       data: (pets) => _findPet(pets, petId),
     );
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1;
 
     return DefaultTabController(
       length: 4,
       child: Scaffold(
+        // Typing happens in sheets above this page; squeezing it under the
+        // keyboard would only make its header overflow.
+        resizeToAvoidBottomInset: false,
         appBar: AppBar(
           title: Row(
             mainAxisSize: MainAxisSize.min,
@@ -69,8 +72,10 @@ class PetDetailScreen extends ConsumerWidget {
               ),
           ],
           bottom: TabBar(
-            indicatorColor: AppColors.primary,
-            indicatorWeight: 3,
+            // Enlarged, the four names no longer fit side by side.
+            isScrollable: largeText,
+            tabAlignment: largeText ? TabAlignment.start : null,
+            labelPadding: largeText ? const EdgeInsets.symmetric(horizontal: 16) : null,
             tabs: const [
               Tab(text: 'Vaccins'),
               Tab(text: 'Poids'),
@@ -80,16 +85,21 @@ class PetDetailScreen extends ConsumerWidget {
           ),
         ),
         body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (pet != null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(speciesLabel(pet.species)),
+                    Text(
+                      [
+                        speciesLabel(pet.species),
+                        if (pet.birthDate case final birthDate?) ageLabel(birthDate),
+                      ].join(' · '),
+                    ),
                     if (pet.breed != null) _BreedRow(breed: pet.breed!),
-                    if (pet.birthDate != null) Text('Né(e) le ${dateOnly(pet.birthDate!)}'),
                   ],
                 ),
               ),
@@ -140,26 +150,24 @@ void _showPredispositionsSheet(BuildContext context, String breed, List<BreedPre
     builder: (sheetContext) => SafeArea(
       child: ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          Text(breed, style: Theme.of(sheetContext).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          for (final predisposition in predispositions)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const RecordLeadingIcon(
-                icon: Icons.health_and_safety_outlined,
-                color: AppColors.warningDueSoon,
-              ),
-              title: Text(predisposition.condition),
-              subtitle: Text(predisposition.note),
-            ),
-          const Divider(),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(breed, style: Theme.of(sheetContext).textTheme.titleLarge),
+          ),
+          for (final predisposition in predispositions)
+            RecordTile(
+              icon: Icons.health_and_safety_outlined,
+              title: predisposition.condition,
+              details: [predisposition.note],
+            ),
+          const Divider(indent: 16, endIndent: 16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Text(
               _predispositionsDisclaimer,
-              style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+              style: Theme.of(sheetContext).textTheme.bodySmall,
             ),
           ),
         ],

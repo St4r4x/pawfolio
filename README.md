@@ -27,6 +27,14 @@ and passes it to `flutter run` via `--dart-define`.
 flutter test
 ```
 
+The key screens are compared with the reference pictures in
+`test/golden/goldens` (on Linux only, like CI). After an intended visual
+change, redraw them and look at the result:
+
+```bash
+flutter test --update-goldens test/golden
+```
+
 CI runs `flutter analyze` and `flutter test` on every push.
 
 ## Deploying the backend

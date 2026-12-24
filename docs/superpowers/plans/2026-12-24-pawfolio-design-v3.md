@@ -95,25 +95,26 @@ Chaque lot est une PR livrable seule, avec ses tests.
 et un rappel dépassé reste visible.
 
 ### Lot 1 : fondations du design 🟡
-- [ ] Maquettes de l'accueil, de la fiche animal et d'un formulaire, en clair et en sombre,
-      **à valider avant de coder**.
-- [ ] `theme.dart` : tous les rôles `surfaceContainer*`, thèmes des champs, boutons, cartes,
+- [x] Maquettes de l'accueil, de la fiche animal et d'un formulaire, en clair et en sombre,
+      validées le 24 décembre 2026.
+- [x] `theme.dart` : tous les rôles `surfaceContainer*`, thèmes des champs, boutons, cartes,
       sheets et navigation ; couleurs de statut dans une `ThemeExtension`. Plus aucun
       `AppColors.` en dehors du thème.
-- [ ] `lib/widgets/` : `AsyncBody` (chargement, erreur, vide), `RecordTile`, `StatusPill`,
+- [x] `lib/widgets/` : `AsyncBody` (chargement, erreur, vide), `RecordTile`, `StatusPill`,
       `AppFormSheet`, `DateField`, `SpeciesPicker`. La spec v2 refusait une bibliothèque de
       composants ; les quatre onglets répètent maintenant la même structure sur 843 lignes.
-- [ ] Calendriers et boutons système en français (`flutter_localizations`) : aujourd'hui
-      « Select date », « Cancel » et semaine qui commence le dimanche.
-- [ ] `lib/formatting.dart` : dates, âge et poids en français. `dateOnly` reste pour la base.
-- [ ] Captures de référence (golden tests) des écrans clés, clair et sombre. La spec v2 les
+- [x] Calendriers et boutons système en français (`flutter_localizations`), au
+      lieu de « Select date », « Cancel » et d'une semaine qui commence le dimanche.
+- [x] `lib/formatting.dart` : dates, âge et poids en français. `dateOnly` reste pour la base.
+- [x] Captures de référence (golden tests) des écrans clés, clair et sombre. La spec v2 les
       jugeait excessives, mais elles auraient montré le rose et les textes coupés.
 
 **Terminé quand :** les écrans actuels, sans changer de structure, n'ont plus de rose
 accidentel, et le mode sombre passe AA.
 
 ### Lot 2 : écrans principaux et rappels actionnables 🔴
-- [ ] Formulaires sur `AppFormSheet`, avec le champ **notes** (déjà en base, absent de l'UI).
+- [x] Formulaires sur `AppFormSheet`, avec le champ **notes** (déjà en base, absent de
+      l'UI) : fait dès le lot 1, car la maquette du formulaire le contient.
 - [ ] Fiche animal : photo, tuiles de statut, historique.
 - [ ] **« Fait »** : crée la nouvelle entrée, propose la prochaine échéance et solde
       l'ancienne, en une seule transaction (fonction SQL). **« Reporter »** : 1 jour ou 1 semaine.

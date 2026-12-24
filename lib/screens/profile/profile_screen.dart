@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../providers/theme_mode_provider.dart';
-import '../../theme.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -11,6 +10,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final theme = Theme.of(context);
     final email = Supabase.instance.client.auth.currentUser?.email ?? '';
 
     return Scaffold(
@@ -21,26 +21,24 @@ class ProfileScreen extends ConsumerWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-            color: AppColors.primary,
+            color: theme.colorScheme.primary,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.pets, color: Colors.white, size: 36),
+                Icon(Icons.pets, color: theme.colorScheme.onPrimary, size: 36),
                 const SizedBox(height: 12),
                 Text(
                   email,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                  style: theme.textTheme.titleMedium!.copyWith(
+                    color: theme.colorScheme.onPrimary,
                   ),
                 ),
               ],
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text('Thème', style: TextStyle(fontWeight: FontWeight.bold)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text('Thème', style: theme.textTheme.titleLarge),
           ),
           RadioListTile<ThemeMode>(
             title: const Text('Système'),

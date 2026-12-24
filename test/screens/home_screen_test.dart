@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
@@ -12,6 +14,7 @@ import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/widgets/empty_state.dart';
 import 'package:pawfolio/widgets/pet_avatar.dart';
+import 'package:pawfolio/widgets/status_pill.dart';
 
 class _SwitchingPetsRepository implements PetsRepository {
   _SwitchingPetsRepository(this.petsPerCall);
@@ -102,11 +105,20 @@ void main() {
     expect(find.byType(EmptyState), findsOneWidget);
   });
 
-  testWidgets('shows the soonest reminder as a badge on the matching pet card', (tester) async {
-    final pets = [const Pet(id: '1', ownerId: 'u1', name: 'Rex', species: 'dog')];
-    final reminders = [
-      DueItem(petId: '1', petName: 'Rex', label: 'Vaccin', dueDate: DateTime.now()),
+  testWidgets('the status of each pet comes from its most pressing reminder', (tester) async {
+    final pets = [
+      const Pet(id: '1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+      const Pet(id: '2', ownerId: 'u1', name: 'Mia', species: 'cat'),
+      const Pet(id: '3', ownerId: 'u1', name: 'Noisette', species: 'other'),
     ];
+    final now = DateTime.now();
+    DueItem reminder(String petId, int days) => DueItem(
+      petId: petId,
+      petName: '',
+      label: 'Vaccin',
+      dueDate: DateTime(now.year, now.month, now.day + days),
+    );
+    final reminders = [reminder('1', -3), reminder('2', 2), reminder('1', 40)];
 
     await tester.pumpWidget(
       ProviderScope(
@@ -119,6 +131,49 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Vaccin'), findsOneWidget);
+    Finder pill(String petName) => find.descendant(
+      of: find.widgetWithText(Card, petName),
+      matching: find.byType(StatusPill),
+    );
+    expect(tester.widget<StatusPill>(pill('Rex')).label, 'En retard');
+    expect(tester.widget<StatusPill>(pill('Mia')).label, 'À prévoir');
+    expect(pill('Noisette'), findsNothing);
+  });
+
+  testWidgets('"Voir tout" opens the Rappels tab, not a page over the home one', (tester) async {
+    final router = GoRouter(
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => AppShell(navigationShell: shell),
+          branches: [
+            for (final (path, screen) in [
+              ('/', const HomeScreen()),
+              ('/reminders', const Text('Tous les rappels')),
+            ])
+              StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, _) => screen)]),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          petsProvider.overrideWith((ref) async => []),
+          upcomingRemindersProvider.overrideWith(
+            (ref) async => [
+              DueItem(petId: '1', petName: 'Rex', label: 'Rage', dueDate: DateTime.now()),
+            ],
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Voir tout'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tous les rappels'), findsOneWidget);
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
   });
 }

@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../auth_error_message.dart';
 import '../../models/pet.dart';
 import '../../providers/pets_provider.dart';
-import '../../widgets/species_dropdown.dart';
+import '../../widgets/species_picker.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -86,6 +86,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _buildNameStep(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           "Comment tu t'appelles ?",
@@ -108,6 +109,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _buildPetStep(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'Ajoute ton premier animal',
@@ -119,7 +121,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           decoration: const InputDecoration(labelText: 'Nom'),
         ),
         const SizedBox(height: 12),
-        SpeciesDropdown(
+        SpeciesPicker(
           value: _species,
           onChanged: (value) => setState(() => _species = value),
         ),

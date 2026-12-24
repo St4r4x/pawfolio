@@ -1,0 +1,37 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/formatting.dart';
+
+void main() {
+  test('dates are written the French way', () {
+    expect(shortDate(DateTime(2027, 4, 12)), '12 avr. 2027');
+    expect(shortDate(DateTime(2027, 1, 1)), '1er janv. 2027');
+    expect(dayMonth(DateTime(2026, 12, 2)), '2 déc.');
+    expect(longDate(DateTime(2025, 11, 19), now: DateTime(2026, 12, 24)), '19 novembre 2025');
+    expect(
+      longDate(DateTime(2026, 12, 24), now: DateTime(2026, 12, 24, 23, 59)),
+      "Aujourd'hui, 24 décembre",
+    );
+  });
+
+  test('ages turn over on the birthday, not before', () {
+    final now = DateTime(2026, 12, 24);
+    expect(ageLabel(DateTime(2026, 11, 25), now: now), "moins d'un mois");
+    expect(ageLabel(DateTime(2026, 11, 24), now: now), '1 mois');
+    expect(ageLabel(DateTime(2025, 12, 25), now: now), '11 mois');
+    expect(ageLabel(DateTime(2025, 12, 24), now: now), '1 an');
+    expect(ageLabel(DateTime(2021, 3, 1), now: now), '5 ans');
+  });
+
+  test('weights use a comma and drop a useless zero', () {
+    expect(weightLabel(32.4), '32,4 kg');
+    expect(weightLabel(32), '32 kg');
+    expect(weightLabel(0.35), '0,35 kg');
+  });
+
+  test('addMonths stops at the end of a shorter month', () {
+    expect(addMonths(DateTime(2026, 12, 24, 15, 30), 12), DateTime(2027, 12, 24));
+    expect(addMonths(DateTime(2027, 1, 31), 1), DateTime(2027, 2, 28));
+    expect(addMonths(DateTime(2026, 11, 30), 3), DateTime(2027, 2, 28));
+    expect(addMonths(DateTime(2028, 2, 29), 12), DateTime(2029, 2, 28));
+  });
+}

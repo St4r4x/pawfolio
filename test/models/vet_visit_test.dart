@@ -14,9 +14,9 @@ void main() {
     expect(visit.visitDate, DateTime(2024, 4, 10));
   });
 
-  test('toInsertJson omits null optional fields', () {
+  test('toInsertJson sends null notes, so that clearing them persists', () {
     final visit = VetVisit(id: '', petId: 'p1', visitDate: DateTime(2024, 4, 10), reason: 'Contrôle annuel');
     final json = visit.toInsertJson();
-    expect(json.containsKey('notes'), isFalse);
+    expect(json, containsPair('notes', null));
   });
 }

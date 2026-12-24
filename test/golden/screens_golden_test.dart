@@ -1,0 +1,231 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pawfolio/app_shell.dart';
+import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/models/vaccination.dart';
+import 'package:pawfolio/models/vet_visit.dart';
+import 'package:pawfolio/models/weight_entry.dart';
+import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/providers/treatments_provider.dart';
+import 'package:pawfolio/providers/vaccinations_provider.dart';
+import 'package:pawfolio/providers/vet_visits_provider.dart';
+import 'package:pawfolio/providers/weight_entries_provider.dart';
+import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/screens/auth/login_screen.dart';
+import 'package:pawfolio/screens/home/home_screen.dart';
+import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
+import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
+import 'package:pawfolio/screens/profile/profile_screen.dart';
+import 'package:pawfolio/screens/reminders/reminders_screen.dart';
+import 'package:pawfolio/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+// Reference pictures of the key screens, in light and dark. After an intended
+// change, redraw them with `flutter test --update-goldens test/golden` and
+// look at the result.
+//
+// They only run on Linux, like CI: text is drawn slightly differently on macOS
+// and Windows.
+
+/// Dates shown as a number of days have to stay the same from day to day.
+DateTime _inDays(int days) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day + days);
+}
+
+final _pets = [
+  Pet(
+    id: 'rex',
+    ownerId: 'u1',
+    name: 'Rex',
+    species: 'dog',
+    breed: 'Berger Allemand',
+    birthDate: _inDays(-5 * 365 - 90),
+  ),
+  Pet(
+    id: 'mia',
+    ownerId: 'u1',
+    name: 'Mia',
+    species: 'cat',
+    breed: 'Maine Coon',
+    birthDate: DateTime(2020, 3, 12),
+  ),
+  const Pet(id: 'noisette', ownerId: 'u1', name: 'Noisette', species: 'other'),
+];
+
+final _reminders = [
+  DueItem(petId: 'rex', petName: 'Rex', label: 'Rage', dueDate: _inDays(-35)),
+  DueItem(petId: 'rex', petName: 'Rex', label: 'Milbemax', dueDate: _inDays(0)),
+  DueItem(petId: 'mia', petName: 'Mia', label: 'Typhus-coryza', dueDate: _inDays(4)),
+  DueItem(petId: 'noisette', petName: 'Noisette', label: 'Contrôle annuel', dueDate: _inDays(19)),
+];
+
+final _vaccinations = [
+  Vaccination(
+    id: 'v1',
+    petId: 'rex',
+    name: 'Rage',
+    dateAdministered: DateTime(2025, 11, 19),
+    nextDueDate: DateTime(2026, 11, 19),
+    notes: 'Clinique des Lilas, aucune réaction',
+  ),
+  Vaccination(
+    id: 'v2',
+    petId: 'rex',
+    name: 'Leptospirose',
+    dateAdministered: DateTime(2025, 3),
+  ),
+];
+
+final _treatments = [
+  Treatment(
+    id: 't1',
+    petId: 'rex',
+    type: 'dewormer',
+    name: 'Milbemax',
+    dateGiven: DateTime(2026, 9, 24),
+    nextDueDate: DateTime(2026, 12, 24),
+  ),
+];
+
+final _visits = [
+  VetVisit(
+    id: 'r1',
+    petId: 'rex',
+    visitDate: DateTime(2026, 9, 3),
+    reason: 'Boiterie patte avant',
+    notes: 'Repos 10 jours',
+  ),
+];
+
+final _weights = [
+  for (final (index, (date, weight)) in [
+    (DateTime(2026, 12, 2), 32.4),
+    (DateTime(2026, 9, 3), 32.1),
+    (DateTime(2026, 5, 11), 31.8),
+    (DateTime(2026, 1, 20), 31.0),
+  ].indexed)
+    WeightEntry(id: 'w$index', petId: 'rex', weightKg: weight, recordedAt: date),
+];
+
+GoRouter _router(String location) => GoRouter(
+  initialLocation: location,
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (_, _, shell) => AppShell(navigationShell: shell),
+      branches: [
+        for (final (path, screen) in [
+          ('/', const HomeScreen()),
+          ('/reminders', const RemindersScreen()),
+          ('/vets', const SizedBox()),
+          ('/profile', const ProfileScreen()),
+        ])
+          StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, _) => screen)]),
+      ],
+    ),
+    GoRoute(
+      path: '/pets/:id',
+      builder: (_, state) => PetDetailScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+    GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+  ],
+);
+
+void main() {
+  setUpAll(() async {
+    // The profile screen reads the signed-in user straight from Supabase.
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+      url: 'https://example.supabase.co',
+      anonKey: 'test',
+      // Listening to incoming links needs a plugin that tests don't have.
+      authOptions: const FlutterAuthClientOptions(detectSessionInUri: false),
+    );
+
+    // Loaded up front, the drawings are there from the first frame.
+    for (final species in ['dog', 'cat']) {
+      final drawing = SvgAssetLoader('assets/illustrations/pet_$species.svg');
+      await svg.cache.putIfAbsent(drawing.cacheKey(null), () => drawing.loadBytes(null));
+    }
+  });
+
+  Future<void> open(WidgetTester tester, String location, ThemeMode themeMode) async {
+    tester.view
+      ..physicalSize = const Size(780, 1688)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          petsProvider.overrideWith((ref) async => _pets),
+          upcomingRemindersProvider.overrideWith((ref) async => _reminders),
+          vaccinationsProvider('rex').overrideWith((ref) async => _vaccinations),
+          treatmentsProvider('rex').overrideWith((ref) async => _treatments),
+          vetVisitsProvider('rex').overrideWith((ref) async => _visits),
+          weightEntriesProvider('rex').overrideWith((ref) async => _weights),
+        ],
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: pawfolioTheme,
+          darkTheme: pawfolioDarkTheme,
+          themeMode: themeMode,
+          routerConfig: _router(location),
+          locale: const Locale('fr'),
+          supportedLocales: const [Locale('fr')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  final rex = find.text('Rex');
+  final screens = <String, (String, List<Finder>)>{
+    'accueil': ('/', []),
+    'rappels': ('/reminders', []),
+    'fiche_vaccins': ('/', [rex]),
+    'fiche_poids': ('/', [rex, find.text('Poids')]),
+    'fiche_traitements': ('/', [rex, find.text('Traitements')]),
+    'formulaire_vaccin': ('/', [rex, find.text('Rage')]),
+    'formulaire_animal': ('/', [find.byTooltip('Modifier Mia')]),
+    'profil': ('/profile', []),
+    'connexion': ('/login', []),
+    'premier_animal': ('/onboarding', [find.text('Continuer')]),
+  };
+
+  for (final MapEntry(key: name, value: (location, taps)) in screens.entries) {
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      final mode = themeMode == ThemeMode.light ? 'clair' : 'sombre';
+      testWidgets('$name, $mode', skip: !Platform.isLinux, (tester) async {
+        // Tests replace shadows with solid shapes unless told otherwise.
+        debugDisableShadows = false;
+        try {
+          await open(tester, location, themeMode);
+          for (final target in taps) {
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('goldens/${name}_$mode.png'),
+          );
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+        } finally {
+          debugDisableShadows = true;
+        }
+      });
+    }
+  }
+}

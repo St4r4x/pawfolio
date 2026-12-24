@@ -1,0 +1,63 @@
+// Dates, ages and weights as people read them. For the database and exports,
+// see date_only.dart.
+
+const _shortMonths = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', //
+  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+];
+const _months = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin', //
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+];
+
+String _day(DateTime date) => date.day == 1 ? '1er' : '${date.day}';
+
+/// "2 déc."
+String dayMonth(DateTime date) => '${_day(date)} ${_shortMonths[date.month - 1]}';
+
+/// "12 avr. 2027"
+String shortDate(DateTime date) => '${dayMonth(date)} ${date.year}';
+
+/// "19 novembre 2025", or "Aujourd'hui, 24 décembre".
+String longDate(DateTime date, {DateTime? now}) {
+  final dayAndMonth = '${_day(date)} ${_months[date.month - 1]}';
+  return daysUntil(date, now: now) == 0
+      ? "Aujourd'hui, $dayAndMonth"
+      : '$dayAndMonth ${date.year}';
+}
+
+/// Whole calendar days from [now] to [date], negative once it has passed.
+/// Counted in UTC because local days last 23 or 25 hours around clock changes.
+int daysUntil(DateTime date, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  return DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+  ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+}
+
+/// "5 ans", "8 mois", or "moins d'un mois".
+String ageLabel(DateTime birthDate, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  var months = (today.year - birthDate.year) * 12 + today.month - birthDate.month;
+  if (today.day < birthDate.day) months--;
+  if (months < 1) return "moins d'un mois";
+  if (months < 12) return '$months mois';
+  final years = months ~/ 12;
+  return years == 1 ? '1 an' : '$years ans';
+}
+
+/// "32,4", without a unit: what the weight field shows and accepts.
+String decimal(double value) =>
+    value.toString().replaceFirst(RegExp(r'\.0$'), '').replaceFirst('.', ',');
+
+/// "32,4 kg"
+String weightLabel(double kilograms) => '${decimal(kilograms)} kg';
+
+/// The same day [months] later, or the last day of that month when it is
+/// shorter: 31 January + 1 month is 28 February, not 3 March.
+DateTime addMonths(DateTime date, int months) {
+  final lastDay = DateTime(date.year, date.month + months + 1, 0).day;
+  return DateTime(date.year, date.month + months, date.day < lastDay ? date.day : lastDay);
+}

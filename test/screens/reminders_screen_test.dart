@@ -22,7 +22,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text("Aujourd'hui"), findsOneWidget);
+    // Once as the section's title, once as the reminder's own date.
+    expect(find.text("Aujourd'hui"), findsNWidgets(2));
     expect(find.text('Cette semaine'), findsOneWidget);
     expect(find.text('Plus tard'), findsOneWidget);
     expect(find.text('Rex · Vaccin'), findsOneWidget);
@@ -45,10 +46,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('En retard depuis le'), findsOneWidget);
+    expect(find.text('3 jours de retard'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('En retard')).dy,
-      lessThan(tester.getTopLeft(find.text("Aujourd'hui")).dy),
+      lessThan(tester.getTopLeft(find.text("Aujourd'hui").first).dy),
     );
   });
 
