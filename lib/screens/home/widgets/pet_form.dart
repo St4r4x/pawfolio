@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../data/breeds.dart';
 import '../../../error_message.dart';
 import '../../../models/pet.dart';
-import '../../../providers/pet_photo_uploader_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
@@ -13,7 +11,7 @@ import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/date_field.dart';
 import '../../../widgets/inline_error.dart';
 import '../../../widgets/labeled_field.dart';
-import '../../../widgets/pet_avatar.dart';
+import '../../../widgets/pet_photo_field.dart';
 import '../../../widgets/species_picker.dart';
 
 class PetForm extends ConsumerStatefulWidget {
@@ -41,10 +39,9 @@ class _PetFormState extends ConsumerState<PetForm> {
   late String? _sex = widget.existing?.sex;
   late bool? _neutered = widget.existing?.neutered;
   late String? _photoUrl = widget.existing?.photoUrl;
-  bool _uploadingPhoto = false;
 
-  /// What went wrong with the photo or the deletion. Saving has its own
-  /// message, handled by [AppFormSheet].
+  /// What went wrong with the deletion. Saving has its own message, handled by
+  /// [AppFormSheet].
   String? _error;
 
   @override
@@ -55,29 +52,6 @@ class _PetFormState extends ConsumerState<PetForm> {
     _allergies.dispose();
     _breedFocus.dispose();
     super.dispose();
-  }
-
-  Future<void> _changePhoto() async {
-    final choice = await _showPhotoSourceSheet(context, hasPhoto: _photoUrl != null);
-    if (choice == null || !mounted) return;
-    if (choice == _PhotoChoice.remove) {
-      setState(() => _photoUrl = null);
-      return;
-    }
-    setState(() {
-      _uploadingPhoto = true;
-      _error = null;
-    });
-    try {
-      final url = await ref.read(petPhotoUploaderProvider)(
-        choice == _PhotoChoice.camera ? ImageSource.camera : ImageSource.gallery,
-      );
-      if (url != null && mounted) setState(() => _photoUrl = url);
-    } catch (error) {
-      if (mounted) setState(() => _error = errorMessage(error));
-    } finally {
-      if (mounted) setState(() => _uploadingPhoto = false);
-    }
   }
 
   String get _microchipDigits => _microchip.text.replaceAll(RegExp(r'[\s.-]'), '');
@@ -150,16 +124,10 @@ class _PetFormState extends ConsumerState<PetForm> {
       fields: [
         Column(
           children: [
-            PetAvatar(species: _species, radius: 44, photoUrl: _photoUrl),
-            TextButton.icon(
-              onPressed: _uploadingPhoto ? null : _changePhoto,
-              icon: _uploadingPhoto
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.camera_alt_outlined, size: 18),
-              label: Text(_photoUrl == null ? 'Ajouter une photo' : 'Changer la photo'),
+            PetPhotoField(
+              species: _species,
+              photoUrl: _photoUrl,
+              onChanged: (url) => setState(() => _photoUrl = url),
             ),
             if (_error != null) InlineError(_error!),
           ],
@@ -242,27 +210,3 @@ class _PetFormState extends ConsumerState<PetForm> {
     );
   }
 }
-
-enum _PhotoChoice { camera, gallery, remove }
-
-Future<_PhotoChoice?> _showPhotoSourceSheet(BuildContext context, {required bool hasPhoto}) =>
-    showModalBottomSheet<_PhotoChoice>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (choice, icon, label) in [
-              (_PhotoChoice.camera, Icons.camera_alt_outlined, 'Prendre une photo'),
-              (_PhotoChoice.gallery, Icons.photo_library_outlined, 'Choisir dans la galerie'),
-              if (hasPhoto) (_PhotoChoice.remove, Icons.pets, 'Revenir au dessin'),
-            ])
-              ListTile(
-                leading: Icon(icon),
-                title: Text(label),
-                onTap: () => Navigator.of(sheetContext).pop(choice),
-              ),
-          ],
-        ),
-      ),
-    );

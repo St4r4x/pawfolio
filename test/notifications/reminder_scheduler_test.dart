@@ -18,7 +18,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
-          return null;
+          return call.method == 'initialize' ? true : null;
         });
   });
 
@@ -35,12 +35,13 @@ void main() {
       dueItem('Été', DateTime(year, 7, 15)),
     ]);
 
-    expect(calls.map((call) => call.method), ['cancelAll', 'zonedSchedule', 'zonedSchedule']);
+    final schedules = calls.where((call) => call.method == 'zonedSchedule');
+    expect(calls.first.method, 'cancelAll');
     final scheduled = [
-      for (final call in calls.skip(1))
+      for (final call in schedules)
         DateTime.parse('${(call.arguments as Map)['scheduledDateTime']}Z').toLocal(),
     ];
-    expect((calls.last.arguments as Map)['timeZoneName'], 'Etc/UTC');
+    expect((schedules.last.arguments as Map)['timeZoneName'], 'Etc/UTC');
     expect(scheduled, [DateTime(year, 1, 15, 9), DateTime(year, 7, 15, 9)]);
   });
 
@@ -54,8 +55,30 @@ void main() {
     ]);
 
     expect(
-      calls.map((call) => call.method == 'cancelAll' ? 'cancelAll' : (call.arguments as Map)['body']),
+      [
+        for (final call in calls)
+          if (call.method == 'cancelAll')
+            'cancelAll'
+          else if (call.method == 'zonedSchedule')
+            (call.arguments as Map)['body'],
+      ],
       ['cancelAll', 'A', 'B', 'cancelAll', 'C'],
     );
+  });
+
+  test('asks to send notifications once, when there is one to send', () async {
+    const question = 'requestNotificationsPermission';
+    int questions() => calls.where((call) => call.method == question).length;
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
+    final due = DateTime(DateTime.now().year + 1, 1, 15);
+
+    await scheduler.init();
+    await scheduler.scheduleAll([]);
+    await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))]);
+    expect(questions(), 0);
+
+    await scheduler.scheduleAll([dueItem('A', due)]);
+    await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)]);
+    expect(questions(), 1);
   });
 }

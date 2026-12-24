@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -15,14 +18,26 @@ class ReminderScheduler {
 
   /// The latest [scheduleAll] call, so the next one waits for it.
   Future<void> _lastRun = Future.value();
+  bool _askedForPermission = false;
 
   Future<void> init() async {
     tzdata.initializeTimeZones();
     const androidInit = AndroidInitializationSettings('ic_notification');
     await _plugin.initialize(settings: const InitializationSettings(android: androidInit));
-    await _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+  }
+
+  /// Asks to send notifications, once there is one to send: before that, there
+  /// is no telling what the question is about.
+  Future<void> _askForPermission() async {
+    if (_askedForPermission) return;
+    _askedForPermission = true;
+    try {
+      await _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    } catch (error) {
+      debugPrint('Could not ask to send notifications: $error');
+    }
   }
 
   /// Replaces every scheduled notification with one per item in [items], at
@@ -43,6 +58,7 @@ class ReminderScheduler {
   Future<void> _replaceAll(List<DueItem> items) async {
     await _plugin.cancelAll();
     final now = DateTime.now();
+    var scheduled = false;
     for (var i = 0; i < items.length; i++) {
       final item = items[i];
       final due = item.dueDate;
@@ -61,6 +77,9 @@ class ReminderScheduler {
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
+      scheduled = true;
     }
+    // Not waited for: the next run must not hang on the user's answer.
+    if (scheduled) unawaited(_askForPermission());
   }
 }

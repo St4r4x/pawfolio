@@ -38,6 +38,32 @@ void main() {
     },
   );
 
+  test('shows the welcome pages first to a new user, wherever they come from', () {
+    for (final location in ['/', '/login', '/pets/123']) {
+      expect(
+        authRedirect(loggedIn: true, location: location, needsOnboarding: true),
+        '/onboarding',
+      );
+    }
+    expect(
+      authRedirect(loggedIn: true, location: '/onboarding', needsOnboarding: true),
+      isNull,
+    );
+    expect(authRedirect(loggedIn: false, location: '/', needsOnboarding: true), '/login');
+  });
+
+  test('a new user who forgot their password chooses another one first', () {
+    expect(
+      authRedirect(
+        loggedIn: true,
+        location: '/reset-password',
+        isPasswordRecovery: true,
+        needsOnboarding: true,
+      ),
+      isNull,
+    );
+  });
+
   test('redirects to reset-password when a recovery session is active', () {
     expect(
       authRedirect(loggedIn: true, location: '/', isPasswordRecovery: true),

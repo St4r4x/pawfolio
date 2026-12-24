@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pawfolio/providers/vet_search_providers.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
+import 'package:pawfolio/screens/vets/widgets/vet_card.dart';
 import 'package:pawfolio/vets/geocoding_service.dart';
 import 'package:pawfolio/vets/vet_search_service.dart';
 
@@ -135,6 +136,8 @@ void main() {
 
     expect(find.byType(FlutterMap), findsOneWidget);
     expect(find.text('Clinique du Parc'), findsOneWidget);
+    // OpenStreetMap's license requires it on the map itself.
+    expect(find.text('© OpenStreetMap'), findsOneWidget);
   });
 
   testWidgets('tapping a clinic row moves the map to that clinic', (tester) async {
@@ -170,6 +173,11 @@ void main() {
 
     await tester.tap(find.text('Clinique Lointaine'));
     await tester.pump();
+
+    VetCard card(String name) =>
+        tester.widget<VetCard>(find.widgetWithText(VetCard, name));
+    expect(card('Clinique Lointaine').selected, isTrue);
+    expect(card('Clinique du Parc').selected, isFalse);
 
     // The map itself isn't asserted on directly (no network tiles in test);
     // this confirms the tap handler runs without throwing, which is what

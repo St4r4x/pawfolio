@@ -139,7 +139,7 @@ accidentel, et le mode sombre passe AA.
       24 décembre 2026.
 
 ### Lot 4 : identité et publication 🟡
-- [x] Icône adaptative Android, icône de notification et icônes web (`docs/design/app_icon.svg`).
+- [x] Icône adaptative Android, icône de notification et icônes web (`assets/illustrations/app_icon.svg`).
 - [ ] Logo dans l'app, splash clair et sombre.
 - [ ] Connexion, inscription et onboarding refondus.
 - [ ] Vétérinaires et Profil refondus.

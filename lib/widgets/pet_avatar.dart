@@ -6,7 +6,7 @@ import '../models/pet.dart';
 const _pawColor = Color(0xFF5B4738);
 
 /// The backdrop is part of the drawing, so it stays the same in dark mode.
-Color _backdropOf(String species) => switch (species) {
+Color speciesBackdrop(String species) => switch (species) {
   'dog' => const Color(0xFFE3B893),
   'cat' => const Color(0xFFAFC4B9),
   _ => const Color(0xFFDACDA8),
@@ -36,7 +36,7 @@ class PetAvatar extends StatelessWidget {
     final drawing = _drawingOf(species);
     return CircleAvatar(
       radius: radius,
-      backgroundColor: _backdropOf(species),
+      backgroundColor: speciesBackdrop(species),
       backgroundImage: photoUrl == null
           ? null
           : ResizeImage(
@@ -81,7 +81,7 @@ class PetPortrait extends StatelessWidget {
       child: Container(
         width: double.infinity,
         height: double.infinity,
-        color: _backdropOf(pet.species),
+        color: speciesBackdrop(pet.species),
         child: pet.photoUrl == null
             ? drawn
             : Image.network(
