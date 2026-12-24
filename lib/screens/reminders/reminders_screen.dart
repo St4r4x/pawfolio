@@ -3,12 +3,12 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../date_only.dart';
 import '../../motion.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
 import '../../theme.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/load_error.dart';
 
 class RemindersScreen extends ConsumerWidget {
   const RemindersScreen({super.key});
@@ -21,17 +21,9 @@ class RemindersScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Rappels')),
       body: remindersAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Erreur: $error'),
-              TextButton(
-                onPressed: () => ref.invalidate(upcomingRemindersProvider),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => LoadError(
+          error: error,
+          onRetry: () => ref.invalidate(upcomingRemindersProvider),
         ),
         data: (items) => items.isEmpty
             ? EmptyState(
@@ -70,6 +62,7 @@ class RemindersScreen extends ConsumerWidget {
 
 List<List<Widget>> _sections(List<DueItem> items) {
   final byUrgency = <ReminderUrgency, List<DueItem>>{
+    ReminderUrgency.overdue: [],
     ReminderUrgency.today: [],
     ReminderUrgency.soon: [],
     ReminderUrgency.later: [],
@@ -79,6 +72,7 @@ List<List<Widget>> _sections(List<DueItem> items) {
   }
 
   const labels = {
+    ReminderUrgency.overdue: 'En retard',
     ReminderUrgency.today: "Aujourd'hui",
     ReminderUrgency.soon: 'Cette semaine',
     ReminderUrgency.later: 'Plus tard',
@@ -103,7 +97,7 @@ List<List<Widget>> _sections(List<DueItem> items) {
                 color: urgencyColor(urgency),
               ),
               title: Text('${item.petName} · ${item.label}'),
-              subtitle: Text(dateOnly(item.dueDate)),
+              subtitle: Text(dueDateLabel(item.dueDate)),
             ),
         ],
   ];

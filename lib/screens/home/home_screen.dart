@@ -7,15 +7,17 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../data/breeds.dart';
 import '../../date_only.dart';
+import '../../error_message.dart';
 import '../../models/pet.dart';
 import '../../motion.dart';
-import '../../notifications/reminder_scheduler.dart';
 import '../../providers/pet_photo_uploader_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
 import '../../theme.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/inline_error.dart';
+import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/species_dropdown.dart';
 
@@ -24,11 +26,6 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(upcomingRemindersProvider, (previous, next) {
-      next.whenData(
-        (items) => ref.read(reminderSchedulerProvider).scheduleAll(items),
-      );
-    });
     final upcomingAsync = ref.watch(upcomingRemindersProvider);
     final petsAsync = ref.watch(petsProvider);
 
@@ -59,7 +56,7 @@ class HomeScreen extends ConsumerWidget {
           children: [
             upcomingAsync.when(
               loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
               data: (items) => items.isEmpty
                   ? const SizedBox.shrink()
                   : Padding(
@@ -94,7 +91,7 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                               ),
                               title: Text('${item.petName} · ${item.label}'),
-                              subtitle: Text(dateOnly(item.dueDate)),
+                              subtitle: Text(dueDateLabel(item.dueDate)),
                             ),
                           const Divider(),
                         ],
@@ -103,17 +100,9 @@ class HomeScreen extends ConsumerWidget {
             ),
             petsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Erreur: $error'),
-                    TextButton(
-                      onPressed: () => ref.invalidate(petsProvider),
-                      child: const Text('Réessayer'),
-                    ),
-                  ],
-                ),
+              error: (error, _) => LoadError(
+                error: error,
+                onRetry: () => ref.invalidate(petsProvider),
               ),
               data: (pets) => pets.isEmpty
                   ? EmptyState(
@@ -175,7 +164,7 @@ class HomeScreen extends ConsumerWidget {
                                     photoUrl: pet.photoUrl,
                                   ),
                                   title: Text(pet.name),
-                                  subtitle: Text(pet.species),
+                                  subtitle: Text(speciesLabel(pet.species)),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
@@ -263,6 +252,33 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
+  Future<bool> _confirmDeletePet(BuildContext context, Pet pet) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Supprimer ${pet.name} ?'),
+        content: const Text(
+          'Ses vaccins, pesées, traitements et rendez-vous seront aussi '
+          'supprimés. Cette action est définitive.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
   void _showAddPetSheet(BuildContext context, WidgetRef ref, {Pet? existing}) {
     final nameController = TextEditingController(text: existing?.name ?? '');
     final breedController = TextEditingController(text: existing?.breed ?? '');
@@ -271,6 +287,7 @@ class HomeScreen extends ConsumerWidget {
     DateTime? birthDate = existing?.birthDate;
     String? photoUrl = existing?.photoUrl;
     bool uploadingPhoto = false;
+    String? sheetError;
     const avatarRadius = 32.0;
     showModalBottomSheet(
       context: context,
@@ -308,22 +325,25 @@ class HomeScreen extends ConsumerWidget {
                           final source = choice == 'camera'
                               ? ImageSource.camera
                               : ImageSource.gallery;
-                          setState(() => uploadingPhoto = true);
+                          setState(() {
+                            uploadingPhoto = true;
+                            sheetError = null;
+                          });
                           try {
                             final url = await ref.read(
                               petPhotoUploaderProvider,
                             )(source);
-                            if (url != null) {
+                            if (url != null && sheetContext.mounted) {
                               setState(() => photoUrl = url);
                             }
                           } catch (error) {
                             if (sheetContext.mounted) {
-                              ScaffoldMessenger.of(sheetContext).showSnackBar(
-                                SnackBar(content: Text('Erreur photo: $error')),
-                              );
+                              setState(() => sheetError = errorMessage(error));
                             }
                           } finally {
-                            setState(() => uploadingPhoto = false);
+                            if (sheetContext.mounted) {
+                              setState(() => uploadingPhoto = false);
+                            }
                           }
                         },
                   icon: uploadingPhoto
@@ -382,6 +402,7 @@ class HomeScreen extends ConsumerWidget {
                     if (picked != null) setState(() => birthDate = picked);
                   },
                 ),
+                if (sheetError != null) InlineError(sheetError!),
                 FilledButton(
                   onPressed: () async {
                     if (nameController.text.trim().isEmpty) return;
@@ -418,18 +439,40 @@ class HomeScreen extends ConsumerWidget {
                             );
                       }
                       ref.invalidate(petsProvider);
-                      if (sheetContext.mounted)
+                      if (sheetContext.mounted) {
                         Navigator.of(sheetContext).pop();
+                      }
                     } catch (error) {
                       if (sheetContext.mounted) {
-                        ScaffoldMessenger.of(sheetContext).showSnackBar(
-                          SnackBar(content: Text('Erreur: $error')),
-                        );
+                        setState(() => sheetError = errorMessage(error));
                       }
                     }
                   },
                   child: Text(existing == null ? 'Ajouter' : 'Enregistrer'),
                 ),
+                if (existing != null)
+                  TextButton(
+                    onPressed: () async {
+                      if (!await _confirmDeletePet(sheetContext, existing)) {
+                        return;
+                      }
+                      try {
+                        await ref.read(petsRepositoryProvider).delete(existing);
+                        ref.invalidate(petsProvider);
+                        if (sheetContext.mounted) {
+                          Navigator.of(sheetContext).pop();
+                        }
+                      } catch (error) {
+                        if (sheetContext.mounted) {
+                          setState(() => sheetError = errorMessage(error));
+                        }
+                      }
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(sheetContext).colorScheme.error,
+                    ),
+                    child: Text('Supprimer ${existing.name}'),
+                  ),
               ],
             ),
           ),

@@ -5,12 +5,18 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../barcode/barcode_prefill.dart';
 import '../../../barcode/barcode_scanner_page.dart';
 import '../../../date_only.dart';
+import '../../../error_message.dart';
 import '../../../models/treatment.dart';
 import '../../../providers/barcode_providers.dart';
+import '../../../providers/reminders_provider.dart';
 import '../../../providers/treatments_provider.dart';
 import '../../../theme.dart';
+import '../../../widgets/delete_record_button.dart';
 import '../../../widgets/empty_state.dart';
+import '../../../widgets/inline_error.dart';
+import '../../../widgets/load_error.dart';
 import '../../../widgets/record_leading_icon.dart';
+import '../../../widgets/reminder_date_tile.dart';
 
 class TreatmentsTab extends ConsumerWidget {
   const TreatmentsTab({required this.petId, super.key});
@@ -30,17 +36,9 @@ class TreatmentsTab extends ConsumerWidget {
     return Scaffold(
       body: treatmentsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Erreur: $error'),
-              TextButton(
-                onPressed: () => ref.invalidate(treatmentsProvider(petId)),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => LoadError(
+          error: error,
+          onRetry: () => ref.invalidate(treatmentsProvider(petId)),
         ),
         data: (treatments) => treatments.isEmpty
             ? EmptyState(
@@ -99,6 +97,7 @@ class TreatmentsTab extends ConsumerWidget {
     String type = existing?.type ?? 'dewormer';
     DateTime dateGiven = existing?.dateGiven ?? DateTime.now();
     DateTime? nextDueDate = existing?.nextDueDate;
+    String? saveError;
 
     showModalBottomSheet(
       context: context,
@@ -168,23 +167,11 @@ class TreatmentsTab extends ConsumerWidget {
                   if (picked != null) setState(() => dateGiven = picked);
                 },
               ),
-              ListTile(
-                title: Text(
-                  nextDueDate == null
-                      ? 'Pas de rappel'
-                      : 'Rappel le ${dateOnly(nextDueDate!)}',
-                ),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: sheetContext,
-                    initialDate: nextDueDate ?? DateTime.now(),
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime(2100),
-                  );
-                  if (picked != null) setState(() => nextDueDate = picked);
-                },
+              ReminderDateTile(
+                date: nextDueDate,
+                onChanged: (date) => setState(() => nextDueDate = date),
               ),
+              if (saveError != null) InlineError(saveError!),
               FilledButton(
                 onPressed: () async {
                   if (nameController.text.trim().isEmpty) return;
@@ -222,17 +209,28 @@ class TreatmentsTab extends ConsumerWidget {
                           );
                     }
                     ref.invalidate(treatmentsProvider(petId));
+                    ref.invalidate(upcomingRemindersProvider);
                     if (sheetContext.mounted) Navigator.of(sheetContext).pop();
                   } catch (error) {
                     if (sheetContext.mounted) {
-                      ScaffoldMessenger.of(
-                        sheetContext,
-                      ).showSnackBar(SnackBar(content: Text('Erreur: $error')));
+                      setState(() => saveError = errorMessage(error));
                     }
                   }
                 },
                 child: Text(existing == null ? 'Ajouter' : 'Enregistrer'),
               ),
+              if (existing != null)
+                DeleteRecordButton(
+                  deletedMessage: 'Traitement supprimé',
+                  onDelete: (container) =>
+                      container.read(treatmentsRepositoryProvider).delete(existing.id),
+                  onRestore: (container) =>
+                      container.read(treatmentsRepositoryProvider).create(existing),
+                  refreshes: [
+                    treatmentsProvider(petId),
+                    upcomingRemindersProvider,
+                  ],
+                ),
             ],
           ),
         ),

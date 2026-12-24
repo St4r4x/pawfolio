@@ -13,6 +13,9 @@ class ReminderScheduler {
 
   final FlutterLocalNotificationsPlugin _plugin;
 
+  /// The latest [scheduleAll] call, so the next one waits for it.
+  Future<void> _lastRun = Future.value();
+
   Future<void> init() async {
     tzdata.initializeTimeZones();
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -22,32 +25,37 @@ class ReminderScheduler {
         ?.requestNotificationsPermission();
   }
 
-  // ponytail: schedules against UTC wall-clock time instead of the device's
-  // real timezone (that needs the flutter_timezone plugin to detect it).
-  // A reminder may fire a few hours off from local midnight; acceptable for
-  // a single-user MVP — revisit if multi-timezone usage makes this visible.
-  // Also uses inexact scheduling (not "exact alarm") so no separate
+  /// Replaces every scheduled notification with one per item in [items], at
+  /// 9:00 device time on its due date.
+  ///
+  /// Calls run one after the other: two overlapping runs would mix their
+  /// cancellations and schedules.
+  Future<void> scheduleAll(List<DueItem> items) {
+    final run = _lastRun.then((_) => _replaceAll(items));
+    _lastRun = run.catchError((_) {});
+    return run;
+  }
+
+  // Uses inexact scheduling (not "exact alarm") so no separate
   // SCHEDULE_EXACT_ALARM permission dance is needed — a health reminder a
   // few minutes/within a maintenance window off is fine; only
   // POST_NOTIFICATIONS (Android 13+) is actually required.
-  Future<void> scheduleAll(List<DueItem> items) async {
+  Future<void> _replaceAll(List<DueItem> items) async {
     await _plugin.cancelAll();
-    final now = tz.TZDateTime.now(tz.UTC);
+    final now = DateTime.now();
     for (var i = 0; i < items.length; i++) {
       final item = items[i];
-      final scheduledDate = tz.TZDateTime(
-        tz.UTC,
-        item.dueDate.year,
-        item.dueDate.month,
-        item.dueDate.day,
-        9,
-      );
-      if (scheduledDate.isBefore(now)) continue;
+      final due = item.dueDate;
+      // DateTime resolves 9:00 in the device's own timezone, clock changes
+      // included. It is then handed over in UTC, which names the same instant
+      // without needing the device timezone's name.
+      final localTime = DateTime(due.year, due.month, due.day, 9);
+      if (localTime.isBefore(now)) continue;
       await _plugin.zonedSchedule(
         id: i,
         title: item.petName,
         body: item.label,
-        scheduledDate: scheduledDate,
+        scheduledDate: tz.TZDateTime.from(localTime, tz.UTC),
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails('reminders', 'Rappels'),
         ),

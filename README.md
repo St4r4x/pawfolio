@@ -27,6 +27,21 @@ and passes it to `flutter run` via `--dart-define`.
 flutter test
 ```
 
+CI runs `flutter analyze` and `flutter test` on every push.
+
+## Deploying the backend
+
+After pulling new files in `supabase/migrations/`, apply them **before**
+shipping the matching app version:
+
+```bash
+supabase db push
+```
+
+For the password-reset email to reopen the Android app, add
+`com.pawfolio.pawfolio://reset-password` to the hosted project's redirect URLs
+(Supabase dashboard, Authentication → URL Configuration).
+
 ## Project layout
 
 - `lib/screens/` — auth (login/signup), home, and pet detail screens

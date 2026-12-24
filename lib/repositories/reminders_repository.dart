@@ -8,7 +8,7 @@ class RemindersRepository {
   final SupabaseClient _client;
 
   Future<List<DueItem>> fetchUpcoming(Map<String, String> petNamesById) async {
-    final rows = await _client.from('upcoming_reminders').select('pet_id, label, due_date');
+    final rows = await _client.from('upcoming_reminders').select('pet_id, label, due_date, source');
     return rows.map((row) {
       final petId = row['pet_id'] as String;
       return DueItem(
@@ -16,6 +16,7 @@ class RemindersRepository {
         petName: petNamesById[petId] ?? '?',
         label: row['label'] as String,
         dueDate: DateTime.parse(row['due_date'] as String),
+        isAppointment: row['source'] == 'vet_visit',
       );
     }).toList();
   }

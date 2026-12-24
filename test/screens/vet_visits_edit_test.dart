@@ -55,4 +55,7 @@ class _FakeVetVisitsRepository implements VetVisitsRepository {
 
   @override
   Future<void> update(VetVisit visit) async => onUpdate(visit);
+
+  @override
+  Future<void> delete(String id) async {}
 }

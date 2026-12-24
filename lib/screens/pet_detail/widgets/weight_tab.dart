@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../date_only.dart';
+import '../../../error_message.dart';
 import '../../../models/weight_entry.dart';
 import '../../../providers/weight_entries_provider.dart'
     show weightEntriesRepositoryProvider, weightEntriesProvider;
 import '../../../theme.dart';
+import '../../../widgets/delete_record_button.dart';
 import '../../../widgets/empty_state.dart';
+import '../../../widgets/inline_error.dart';
+import '../../../widgets/load_error.dart';
 import '../../../widgets/record_leading_icon.dart';
 
 class WeightTab extends ConsumerWidget {
@@ -23,17 +27,9 @@ class WeightTab extends ConsumerWidget {
     return Scaffold(
       body: entriesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Erreur: $error'),
-              TextButton(
-                onPressed: () => ref.invalidate(weightEntriesProvider(petId)),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => LoadError(
+          error: error,
+          onRetry: () => ref.invalidate(weightEntriesProvider(petId)),
         ),
         data: (entries) => entries.isEmpty
             ? EmptyState(
@@ -94,6 +90,7 @@ class WeightTab extends ConsumerWidget {
       text: existing?.weightKg.toString() ?? '',
     );
     DateTime recordedAt = existing?.recordedAt ?? DateTime.now();
+    String? saveError;
 
     showModalBottomSheet(
       context: context,
@@ -129,6 +126,7 @@ class WeightTab extends ConsumerWidget {
                   if (picked != null) setState(() => recordedAt = picked);
                 },
               ),
+              if (saveError != null) InlineError(saveError!),
               FilledButton(
                 onPressed: () async {
                   final weight = double.tryParse(
@@ -163,14 +161,23 @@ class WeightTab extends ConsumerWidget {
                     if (sheetContext.mounted) Navigator.of(sheetContext).pop();
                   } catch (error) {
                     if (sheetContext.mounted) {
-                      ScaffoldMessenger.of(
-                        sheetContext,
-                      ).showSnackBar(SnackBar(content: Text('Erreur: $error')));
+                      setState(() => saveError = errorMessage(error));
                     }
                   }
                 },
                 child: Text(existing == null ? 'Ajouter' : 'Enregistrer'),
               ),
+              if (existing != null)
+                DeleteRecordButton(
+                  deletedMessage: 'Pesée supprimée',
+                  onDelete: (container) =>
+                      container.read(weightEntriesRepositoryProvider).delete(existing.id),
+                  onRestore: (container) =>
+                      container.read(weightEntriesRepositoryProvider).create(existing),
+                  refreshes: [
+                    weightEntriesProvider(petId),
+                  ],
+                ),
             ],
           ),
         ),

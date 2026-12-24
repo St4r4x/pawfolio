@@ -30,6 +30,28 @@ void main() {
     expect(find.text('Rex · RDV'), findsOneWidget);
   });
 
+  testWidgets('lists overdue reminders first, in their own section', (tester) async {
+    final now = DateTime.now();
+    final items = [
+      DueItem(petId: 'p1', petName: 'Rex', label: 'Rage', dueDate: DateTime(now.year, now.month, now.day - 3)),
+      DueItem(petId: 'p2', petName: 'Mia', label: 'Typhus', dueDate: now),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [upcomingRemindersProvider.overrideWith((ref) async => items)],
+        child: const MaterialApp(home: RemindersScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('En retard depuis le'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('En retard')).dy,
+      lessThan(tester.getTopLeft(find.text("Aujourd'hui")).dy),
+    );
+  });
+
   testWidgets('shows an empty state when there are no reminders', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

@@ -23,4 +23,8 @@ class WeightEntriesRepository {
   Future<void> update(WeightEntry entry) async {
     await _client.from('weight_entries').update(entry.toInsertJson()).eq('id', entry.id);
   }
+
+  Future<void> delete(String id) async {
+    await _client.from('weight_entries').delete().eq('id', id);
+  }
 }

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../pet_photos.dart';
+
 /// Picks an image from [source], uploads it to the `pet-photos` bucket, and
 /// returns its public URL — or null if the user cancelled the picker.
 typedef PetPhotoUploader = Future<String?> Function(ImageSource source);
@@ -23,7 +25,7 @@ Future<String?> _uploadPetPhoto(ImageSource source) async {
   final ownerId = Supabase.instance.client.auth.currentUser!.id;
   final path = '$ownerId/${DateTime.now().millisecondsSinceEpoch}.$ext';
 
-  final storage = Supabase.instance.client.storage.from('pet-photos');
+  final storage = Supabase.instance.client.storage.from(petPhotosBucket);
   await storage.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mimeType));
   return storage.getPublicUrl(path);
 }

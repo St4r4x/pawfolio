@@ -3,10 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../date_only.dart';
+import '../../../error_message.dart';
 import '../../../models/vet_visit.dart';
+import '../../../providers/reminders_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
 import '../../../theme.dart';
+import '../../../widgets/delete_record_button.dart';
 import '../../../widgets/empty_state.dart';
+import '../../../widgets/inline_error.dart';
+import '../../../widgets/load_error.dart';
 import '../../../widgets/record_leading_icon.dart';
 
 class VetVisitsTab extends ConsumerWidget {
@@ -21,17 +26,9 @@ class VetVisitsTab extends ConsumerWidget {
     return Scaffold(
       body: visitsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Erreur: $error'),
-              TextButton(
-                onPressed: () => ref.invalidate(vetVisitsProvider(petId)),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => LoadError(
+          error: error,
+          onRetry: () => ref.invalidate(vetVisitsProvider(petId)),
         ),
         data: (visits) => visits.isEmpty
             ? EmptyState(
@@ -81,6 +78,7 @@ class VetVisitsTab extends ConsumerWidget {
       text: existing?.reason ?? '',
     );
     DateTime visitDate = existing?.visitDate ?? DateTime.now();
+    String? saveError;
 
     showModalBottomSheet(
       context: context,
@@ -113,6 +111,7 @@ class VetVisitsTab extends ConsumerWidget {
                   if (picked != null) setState(() => visitDate = picked);
                 },
               ),
+              if (saveError != null) InlineError(saveError!),
               FilledButton(
                 onPressed: () async {
                   if (reasonController.text.trim().isEmpty) return;
@@ -142,17 +141,28 @@ class VetVisitsTab extends ConsumerWidget {
                           );
                     }
                     ref.invalidate(vetVisitsProvider(petId));
+                    ref.invalidate(upcomingRemindersProvider);
                     if (sheetContext.mounted) Navigator.of(sheetContext).pop();
                   } catch (error) {
                     if (sheetContext.mounted) {
-                      ScaffoldMessenger.of(
-                        sheetContext,
-                      ).showSnackBar(SnackBar(content: Text('Erreur: $error')));
+                      setState(() => saveError = errorMessage(error));
                     }
                   }
                 },
                 child: Text(existing == null ? 'Ajouter' : 'Enregistrer'),
               ),
+              if (existing != null)
+                DeleteRecordButton(
+                  deletedMessage: 'Rendez-vous supprimé',
+                  onDelete: (container) =>
+                      container.read(vetVisitsRepositoryProvider).delete(existing.id),
+                  onRestore: (container) =>
+                      container.read(vetVisitsRepositoryProvider).create(existing),
+                  refreshes: [
+                    vetVisitsProvider(petId),
+                    upcomingRemindersProvider,
+                  ],
+                ),
             ],
           ),
         ),

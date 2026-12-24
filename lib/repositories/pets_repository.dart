@@ -1,11 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/pet.dart';
+import '../pet_photos.dart';
 
 abstract class PetsRepository {
   Future<List<Pet>> fetchAll();
   Future<Pet> create(Pet pet);
   Future<Pet> update(Pet pet);
+
+  /// Deletes [pet] with all its health records and its photo.
+  Future<void> delete(Pet pet);
 }
 
 class SupabasePetsRepository implements PetsRepository {
@@ -35,5 +40,18 @@ class SupabasePetsRepository implements PetsRepository {
         .select()
         .single();
     return Pet.fromJson(row);
+  }
+
+  @override
+  Future<void> delete(Pet pet) async {
+    await _client.from('pets').delete().eq('id', pet.id);
+    final photoPath = petPhotoPath(pet.photoUrl);
+    if (photoPath == null) return;
+    try {
+      await _client.storage.from(petPhotosBucket).remove([photoPath]);
+    } catch (error) {
+      // The pet itself is gone, so don't report the deletion as failed.
+      debugPrint('Could not delete the photo of a deleted pet: $error');
+    }
   }
 }

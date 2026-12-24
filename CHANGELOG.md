@@ -12,6 +12,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   visit with a future date now counts as an upcoming reminder on its own.
 
 ### Fixed
+- Overdue vaccinations and treatments stay visible, in a new "En retard"
+  section, instead of disappearing the day after they were due. A due date
+  is settled once the same vaccination or treatment has been given again,
+  and a past vet visit is over rather than late.
+- Saving a vaccination, treatment, or vet visit now updates the reminders
+  and schedules its notification right away, instead of waiting for the next
+  refresh of the home screen. Signing out clears scheduled notifications.
+- Notifications fire at 9:00 device time instead of 9:00 UTC.
+- A reminder date can be removed from a vaccination or treatment.
+- Android: "Utiliser ma position" has the location permissions it needs,
+  release builds declare internet access, and the password-reset email opens
+  the app to choose a new password.
+- Failed loads and saves show a readable message instead of the raw
+  technical error. In sheets it appears next to the save button; it used to
+  open behind the sheet, out of sight.
+- The home pet list shows the species in French ("Chien", not "dog").
 - Tracked the `web/` platform folder (`index.html`, manifest, icons) in git
   — it existed locally but was never committed, so a fresh clone or worktree
   couldn't run the app on the web target at all.
@@ -23,6 +39,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   old value.
 
 ### Added
+- Deleting: a pet (after confirmation, with its records and photo), and any
+  vaccination, treatment, vet visit, or weight entry (with "Annuler").
+- Continuous integration: static analysis and tests on every push.
 - Nearby veterinarians: a new "Vétérinaires" tab shows a map and list of
   veterinary clinics near you — via GPS or a typed address — combining free
   OpenStreetMap data (Nominatim for geocoding, Overpass for clinic search)

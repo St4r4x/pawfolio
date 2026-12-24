@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/pet.dart';
@@ -33,22 +31,12 @@ class _SwitchingPetsRepository implements PetsRepository {
 
   @override
   Future<Pet> update(Pet pet) async => pet;
+
+  @override
+  Future<void> delete(Pet pet) async {}
 }
 
-const _localNotificationsChannel = MethodChannel('dexterous.com/flutter/local_notifications');
-
 void main() {
-  setUp(() {
-    AndroidFlutterLocalNotificationsPlugin.registerWith();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_localNotificationsChannel, (call) async => null);
-  });
-
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_localNotificationsChannel, null);
-  });
-
   testWidgets('shows the new account\'s pets after switching accounts, not the previous one\'s',
       (tester) async {
     final userIdController = StreamController<String?>();

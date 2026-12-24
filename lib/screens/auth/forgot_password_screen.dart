@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth_error_message.dart';
 import '../../email_validation.dart';
+import '../../supabase_config.dart';
 import '../../widgets/auth_card.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -43,6 +45,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     try {
       await Supabase.instance.client.auth.resetPasswordForEmail(
         _emailController.text.trim(),
+        // On the web, Supabase's configured site URL already is the app.
+        redirectTo: kIsWeb ? null : SupabaseConfig.passwordResetRedirect,
       );
       if (mounted) setState(() => _sent = true);
     } catch (e) {
