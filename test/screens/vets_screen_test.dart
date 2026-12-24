@@ -21,7 +21,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Cherche des vétérinaires près de chez toi.'), findsOneWidget);
+    expect(find.text('Cherche des vétérinaires près de chez toi'), findsOneWidget);
   });
 
   testWidgets('typing an address and submitting shows the results list', (tester) async {

@@ -218,7 +218,7 @@ class _Favorites extends StatelessWidget {
     if (vets.isEmpty) {
       return const EmptyState(
         illustration: Icon(Icons.favorite_border, size: 64),
-        title: 'Cherche des vétérinaires près de chez toi.',
+        title: 'Cherche des vétérinaires près de chez toi',
         subtitle: 'Garde le tien en favori pour l\'appeler et y aller en un geste.',
       );
     }
