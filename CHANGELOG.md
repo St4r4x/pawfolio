@@ -36,6 +36,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   records, documents, and favorite vets. One sends a code, good for one person
   and two days, and the other enters it. Only the person who added a pet can
   delete it, and leaving takes nothing away from anyone.
+- Without a connection, the app shows the record as it was at the last one, and
+  says from when. The document files themselves, and any change, still need the
+  network.
 
 ### Changed
 - Coming back to the app after a while loads everything again.

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../repositories/account_repository.dart';
+import 'current_user_id_provider.dart';
 
 final accountRepositoryProvider = Provider<AccountRepository>(
   (ref) => SupabaseAccountRepository(Supabase.instance.client),
@@ -9,7 +10,7 @@ final accountRepositoryProvider = Provider<AccountRepository>(
 
 /// The address the user signs in with.
 final emailProvider = StreamProvider<String?>(
-  (ref) => Supabase.instance.client.auth.onAuthStateChange.map(
+  (ref) => authChanges().map(
     (event) => event.session?.user.email,
   ),
 );

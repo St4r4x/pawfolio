@@ -2,18 +2,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../date_only.dart';
 import '../models/treatment.dart';
+import 'offline_copies.dart';
 
 class TreatmentsRepository {
-  TreatmentsRepository(this._client);
+  TreatmentsRepository(this._client, {this._load = loadFromServer});
 
   final SupabaseClient _client;
+  final LoadRows _load;
 
   Future<List<Treatment>> fetchForPet(String petId) async {
-    final rows = await _client
-        .from('treatments')
-        .select()
-        .eq('pet_id', petId)
-        .order('date_given', ascending: false);
+    final rows = await _load(
+      'treatments/$petId',
+      () => _client
+          .from('treatments')
+          .select()
+          .eq('pet_id', petId)
+          .order('date_given', ascending: false),
+    );
     return rows.map((row) => Treatment.fromJson(row)).toList();
   }
 

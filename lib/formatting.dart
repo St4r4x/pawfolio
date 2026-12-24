@@ -18,6 +18,9 @@ String dayMonth(DateTime date) => '${_day(date)} ${_shortMonths[date.month - 1]}
 /// "12 avr. 2027"
 String shortDate(DateTime date) => '${dayMonth(date)} ${date.year}';
 
+/// "9 h 05"
+String timeOfDay(DateTime date) => '${date.hour} h ${'${date.minute}'.padLeft(2, '0')}';
+
 /// "19 novembre 2025", or "Aujourd'hui, 24 décembre".
 String longDate(DateTime date, {DateTime? now}) {
   final dayAndMonth = '${_day(date)} ${_months[date.month - 1]}';

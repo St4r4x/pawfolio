@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'current_user_id_provider.dart';
+
 /// Raw auth event stream, overridable in tests the same way as
 /// current_user_id_provider.dart.
 final authEventProvider = StreamProvider<AuthChangeEvent>((ref) {
-  return Supabase.instance.client.auth.onAuthStateChange.map((state) => state.event);
+  return authChanges().map((state) => state.event);
 });
 
 /// True once a password-recovery link has been opened, until the reset

@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../date_only.dart';
 import '../models/vaccination.dart';
+import 'offline_copies.dart';
 
 abstract class VaccinationsRepository {
   Future<List<Vaccination>> fetchForPet(String petId);
@@ -20,17 +21,21 @@ abstract class VaccinationsRepository {
 }
 
 class SupabaseVaccinationsRepository implements VaccinationsRepository {
-  SupabaseVaccinationsRepository(this._client);
+  SupabaseVaccinationsRepository(this._client, {this._load = loadFromServer});
 
   final SupabaseClient _client;
+  final LoadRows _load;
 
   @override
   Future<List<Vaccination>> fetchForPet(String petId) async {
-    final rows = await _client
-        .from('vaccinations')
-        .select()
-        .eq('pet_id', petId)
-        .order('date_administered', ascending: false);
+    final rows = await _load(
+      'vaccinations/$petId',
+      () => _client
+          .from('vaccinations')
+          .select()
+          .eq('pet_id', petId)
+          .order('date_administered', ascending: false),
+    );
     return rows.map((row) => Vaccination.fromJson(row)).toList();
   }
 

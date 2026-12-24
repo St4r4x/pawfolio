@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../documents.dart';
 import '../models/pet_document.dart';
+import 'offline_copies.dart';
 
 const petDocumentsBucket = 'pet-documents';
 
@@ -11,18 +12,22 @@ const petDocumentsBucket = 'pet-documents';
 const _linkLifetime = Duration(minutes: 5);
 
 class DocumentsRepository {
-  DocumentsRepository(this._client);
+  DocumentsRepository(this._client, {this._load = loadFromServer});
 
   final SupabaseClient _client;
+  final LoadRows _load;
 
   StorageFileApi get _files => _client.storage.from(petDocumentsBucket);
 
   Future<List<PetDocument>> fetchForPet(String petId) async {
-    final rows = await _client
-        .from('documents')
-        .select()
-        .eq('pet_id', petId)
-        .order('created_at', ascending: false);
+    final rows = await _load(
+      'documents/$petId',
+      () => _client
+          .from('documents')
+          .select()
+          .eq('pet_id', petId)
+          .order('created_at', ascending: false),
+    );
     return rows.map(PetDocument.fromJson).toList();
   }
 

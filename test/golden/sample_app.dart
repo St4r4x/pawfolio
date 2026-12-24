@@ -18,6 +18,7 @@ import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
+import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
@@ -277,6 +278,9 @@ Future<void> openSampleApp(
         firstNameProvider.overrideWith((ref) => Stream.value('Camille')),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+        copyDateProvider.overrideWithBuild(
+          (ref, _) => location == _offline ? DateTime(2026, 12, 23, 18, 5) : null,
+        ),
         householdRepositoryProvider.overrideWithValue(
           FakeHousehold([
             (userId: 'u1', firstName: 'Camille'),
@@ -322,9 +326,13 @@ Future<void> openSampleApp(
 
 final _rex = find.text('Rex');
 
+/// The home screen, without a connection.
+const _offline = '/?hors-ligne';
+
 /// Every screen worth a look: where it is, and what to tap from there.
 final sampleScreens = <String, (String, List<Finder>)>{
   'accueil': ('/', []),
+  'hors_ligne': (_offline, []),
   'rappels': ('/reminders', []),
   'fiche': ('/', [_rex]),
   'fiche_chat': ('/', [find.text('Mia')]),

@@ -5,6 +5,7 @@ import '../models/pet.dart';
 import '../pet_photos.dart';
 import '../weights.dart';
 import 'documents_repository.dart';
+import 'offline_copies.dart';
 
 abstract class PetsRepository {
   Future<List<Pet>> fetchAll();
@@ -19,13 +20,17 @@ abstract class PetsRepository {
 }
 
 class SupabasePetsRepository implements PetsRepository {
-  SupabasePetsRepository(this._client);
+  SupabasePetsRepository(this._client, {this._load = loadFromServer});
 
   final SupabaseClient _client;
+  final LoadRows _load;
 
   @override
   Future<List<Pet>> fetchAll() async {
-    final rows = await _client.from('pets').select().order('created_at');
+    final rows = await _load(
+      'pets',
+      () => _client.from('pets').select().order('created_at'),
+    );
     return rows.map((row) => Pet.fromJson(row)).toList();
   }
 

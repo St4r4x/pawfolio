@@ -40,6 +40,9 @@ Deux précisions :
 
 Les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
 
+Une copie du carnet (sans les documents) reste aussi sur ton téléphone, pour le consulter sans
+réseau. Elle est effacée quand tu te déconnectes ou supprimes ton compte.
+
 ## Ta position
 
 Elle n'est utilisée que si tu touches « Utiliser ma position » ou « Chercher autour de moi » pour

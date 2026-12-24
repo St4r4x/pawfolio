@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_router.dart';
 import 'notifications/reminder_scheduler.dart';
+import 'providers/offline_provider.dart';
 import 'providers/reminder_sync_provider.dart';
 import 'providers/resume_refresh_provider.dart';
 import 'providers/theme_mode_provider.dart';
@@ -39,6 +40,7 @@ class PawfolioApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     ref.watch(reminderSyncProvider);
     ref.watch(resumeRefreshProvider);
+    ref.watch(offlineRecordsProvider);
     return MaterialApp.router(
       title: 'Pawfolio',
       theme: pawfolioTheme,
