@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../barcode/barcode_prefill.dart';
 import '../../barcode/barcode_scanner_page.dart';
+import '../../browser.dart';
 import '../../formatting.dart';
 import '../../models/pet.dart';
 import '../../models/treatment.dart';
@@ -227,11 +228,14 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
             controller: _reference,
             decoration: InputDecoration(
               hintText: 'Code-barres',
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.qr_code_scanner),
-                tooltip: 'Scanner un code-barres',
-                onPressed: _scan,
-              ),
+              // The service that names the product behind a code turns browsers away.
+              suffixIcon: ref.watch(browserProvider) != null
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.qr_code_scanner),
+                      tooltip: 'Scanner un code-barres',
+                      onPressed: _scan,
+                    ),
             ),
           ),
         ),

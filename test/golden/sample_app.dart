@@ -384,7 +384,7 @@ Future<void> openSampleApp(
         accountRepositoryProvider.overrideWithValue(FakeAccount()),
         // Never tapped: only there for its button.
         googleAccountsProvider.overrideWithValue(
-          GoogleAccounts(Supabase.instance.client.auth, clientId: 'web-client'),
+          PhoneGoogleAccounts(Supabase.instance.client.auth, clientId: 'web-client'),
         ),
         appVersionProvider.overrideWith((ref) async => '1.0.0'),
         clockProvider.overrideWithValue(

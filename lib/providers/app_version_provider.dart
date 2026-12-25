@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../app_config.dart';
 import '../app_installer.dart';
 import '../app_updates.dart';
+import '../browser.dart';
 
 /// The version of the app, as shown in the store.
 final appVersionProvider = FutureProvider<String>(
@@ -13,7 +14,8 @@ final appVersionProvider = FutureProvider<String>(
 
 /// Where to download a newer version of the app, when there is one.
 final appUpdateProvider = FutureProvider<Uri?>((ref) async {
-  if (AppConfig.updatesRepo.isEmpty) return null;
+  // A page is always the latest version.
+  if (AppConfig.updatesRepo.isEmpty || ref.watch(browserProvider) != null) return null;
   final build = int.tryParse((await PackageInfo.fromPlatform()).buildNumber);
   if (build == null) return null;
   final update = await AppUpdates(repo: AppConfig.updatesRepo).newerThan(build);

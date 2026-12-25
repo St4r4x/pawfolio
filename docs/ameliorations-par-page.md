@@ -98,14 +98,12 @@ base. Rien ici ne coûte d'argent.
 
 ## Sur iPhone
 
-Pas encore décidé. Essai du 25 décembre 2026 : l'application se construit pour le web sans rien
-changer, et la connexion, l'accueil, les rappels, l'urgence et le profil s'affichent bien à la
-taille d'un iPhone. L'essai s'est fait dans Chromium, pas dans Safari.
-
-- ⭐ 🟡 **Version web gratuite**, à ajouter à l'écran d'accueil depuis Safari. Hébergée par GitHub
-  Pages, et mise à jour avec chaque version Android. À vérifier sur un vrai iPhone : photos,
-  documents, code-barres, position, partage.
-- 🟡 **Rappels dans le calendrier de l'iPhone**, avec un fichier à ouvrir. Sans serveur.
+- ⭐ 🟡 🗄️ **Version web gratuite**, à ajouter à l'écran d'accueil depuis Safari. Hébergée par
+  GitHub Pages, et mise à jour avec chaque version Android. **Codée.** À vérifier sur un vrai
+  iPhone : connexion avec Google, photos, documents, position, partage. Sans code-barres ni widget.
+- 🟡 🗄️ **Rappels dans le calendrier de l'iPhone**, auquel on s'abonne une fois. **Codé.** À
+  vérifier sur un vrai iPhone : l'abonnement depuis l'icône, et les alertes.
+- 🟡 **Ouvrir la version web sans réseau.** Le carnet y est gardé, mais pas l'application elle-même.
 - 🔴 🗄️ **Vraies notifications sur la version web.** Il faut iOS 16.4, l'application ajoutée à
   l'écran d'accueil, et un envoi chaque jour depuis Supabase.
 - 🔴 **Application sur l'App Store ou TestFlight.** Demande le compte développeur d'Apple, à

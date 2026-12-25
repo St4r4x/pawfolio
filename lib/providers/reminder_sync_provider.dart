@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../browser.dart';
 import '../notifications/reminder_scheduler.dart';
 import '../reminders.dart';
 import 'current_user_id_provider.dart';
@@ -14,6 +15,8 @@ import 'reminders_widget_provider.dart';
 /// sign-out. Watched by the app's root widget: a screen's own listeners pause
 /// while another page covers it.
 final reminderSyncProvider = Provider<void>((ref) {
+  // It has neither: see calendar_feed_provider.dart.
+  if (ref.watch(browserProvider) != null) return;
   final scheduler = ref.watch(reminderSchedulerProvider);
   final widget = ref.watch(remindersWidgetProvider);
   final notices = ref.watch(noticesProvider).value;

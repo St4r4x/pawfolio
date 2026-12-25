@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../browser.dart';
 import '../../calendar.dart';
 import '../../formatting.dart';
 import '../../models/favorite_vet.dart';
 import '../../models/vet_visit.dart';
 import '../../notices.dart';
+import '../../providers/calendar_feed_provider.dart';
 import '../../providers/favorite_vets_provider.dart';
 import '../../providers/notices_provider.dart';
 import '../../providers/pets_provider.dart';
@@ -156,8 +158,10 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
               time: _time,
               onChanged: (time) => setState(() => _time = time),
             ),
-            if (notices.comingLabel(_date, time: _time) case final label?) NoticeLine(label),
-            if (existing != null && !existing.isOver())
+            if (ref.watch(remindersAnnouncedProvider))
+              if (notices.comingLabel(_date, time: _time) case final label?) NoticeLine(label),
+            // A browser can't open a new event: there, the calendar follows every reminder.
+            if (existing != null && !existing.isOver() && ref.watch(browserProvider) == null)
               TextButton.icon(
                 // In line with the notice above.
                 style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 12)),

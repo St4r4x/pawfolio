@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../browser.dart';
+
 enum LocationStatus { idle, loading, granted, denied, error }
 
 class LocationState {
@@ -18,6 +20,23 @@ const _patience = Duration(seconds: 15);
 /// A position this recent is still where the user is, or close enough to find a clinic.
 const _recent = Duration(minutes: 5);
 
+const _settings = LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: _patience);
+
+LocationState _found(Position position) => LocationState(
+  status: LocationStatus.granted,
+  position: LatLng(position.latitude, position.longitude),
+);
+
+const _refused = LocationState(
+  status: LocationStatus.denied,
+  errorMessage: 'Localisation refusée — entre une adresse à la place.',
+);
+
+const _notFound = LocationState(
+  status: LocationStatus.error,
+  errorMessage: "Impossible d'obtenir ta position.",
+);
+
 /// Asks the phone where it is, and for the permission to know it if need be.
 Future<LocationState> _findPosition() async {
   if (!await Geolocator.isLocationServiceEnabled()) {
@@ -32,10 +51,7 @@ Future<LocationState> _findPosition() async {
     permission = await Geolocator.requestPermission();
   }
   if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-    return const LocationState(
-      status: LocationStatus.denied,
-      errorMessage: 'Localisation refusée — entre une adresse à la place.',
-    );
+    return _refused;
   }
 
   try {
@@ -43,27 +59,31 @@ Future<LocationState> _findPosition() async {
     final known = await Geolocator.getLastKnownPosition();
     final position = known != null && DateTime.now().difference(known.timestamp) < _recent
         ? known
-        : await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
-              timeLimit: _patience,
-            ),
-          );
-    return LocationState(
-      status: LocationStatus.granted,
-      position: LatLng(position.latitude, position.longitude),
-    );
+        : await Geolocator.getCurrentPosition(locationSettings: _settings);
+    return _found(position);
   } catch (_) {
-    return const LocationState(
-      status: LocationStatus.error,
-      errorMessage: 'Impossible d\'obtenir ta position.',
-    );
+    return _notFound;
+  }
+}
+
+/// The same from a browser. It asks for the permission by itself, along with the position,
+/// and keeps the last one it knew to itself.
+Future<LocationState> _findPositionInBrowser() async {
+  try {
+    final position = await Geolocator.getCurrentPosition(locationSettings: _settings);
+    return _found(position);
+  } on PermissionDeniedException {
+    return _refused;
+  } catch (_) {
+    return _notFound;
   }
 }
 
 /// Finds the position once, for a page that keeps the answer to itself. Going through
 /// [locationProvider] would start a search on the vets page too.
-final positionFinderProvider = Provider<Future<LocationState> Function()>((ref) => _findPosition);
+final positionFinderProvider = Provider<Future<LocationState> Function()>(
+  (ref) => ref.watch(browserProvider) == null ? _findPosition : _findPositionInBrowser,
+);
 
 class LocationNotifier extends Notifier<LocationState> {
   @override

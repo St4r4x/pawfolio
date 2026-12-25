@@ -15,9 +15,6 @@ class _FakeAccounts implements GoogleAccounts {
   Completer<void> answer = Completer();
 
   @override
-  String get clientId => 'web-client';
-
-  @override
   Future<void> signIn() {
     signIns++;
     return answer.future;

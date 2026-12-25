@@ -1,7 +1,14 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+
+/// Nominatim wants to know who asks. A browser says which page does by itself, and Safari
+/// would first ask Nominatim whether it accepts this header, which it doesn't.
+const _headers = kIsWeb
+    ? <String, String>{}
+    : {'User-Agent': 'Pawfolio/1.0 (+https://github.com/St4r4x/pawfolio)'};
 
 /// Turns a typed address into coordinates via Nominatim's free, keyless
 /// geocoding endpoint. Never throws: any miss, error, or timeout resolves to
@@ -21,7 +28,7 @@ class GeocodingService {
     });
     try {
       final response = await _client
-          .get(uri, headers: {'User-Agent': 'Pawfolio/1.0 (+https://github.com/St4r4x/pawfolio)'})
+          .get(uri, headers: _headers)
           .timeout(timeout);
       if (response.statusCode != 200) return null;
       final results = jsonDecode(response.body) as List<dynamic>;
@@ -44,7 +51,7 @@ class GeocodingService {
     });
     try {
       final response = await _client
-          .get(uri, headers: {'User-Agent': 'Pawfolio/1.0 (+https://github.com/St4r4x/pawfolio)'})
+          .get(uri, headers: _headers)
           .timeout(timeout);
       if (response.statusCode != 200) return null;
       final body = jsonDecode(response.body) as Map<String, dynamic>;

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../widgets/auth_page.dart';
 import '../../widgets/credentials_form.dart';
 import '../../widgets/google_button.dart';
+import '../../widgets/home_screen_hint.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -16,6 +17,8 @@ class LoginScreen extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // First: what is done in Safari is not found again from the icon.
+        const HomeScreenHint(margin: EdgeInsets.only(bottom: 20)),
         const GoogleButton(),
         CredentialsForm(
           action: 'Se connecter',

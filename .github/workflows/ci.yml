@@ -115,3 +115,13 @@ jobs:
           }
           gh release create "build-$NUMBER" pawfolio.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Pawfolio $NAME" --generate-notes --latest
+
+  # The web version follows the Android one.
+  web:
+    needs: [build, release]
+    if: needs.build.outputs.number
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/web.yml

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_config.dart';
+import '../../browser.dart';
 import '../../error_message.dart';
 import '../../export/pet_exporter.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/app_version_provider.dart';
+import '../../providers/calendar_feed_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
 import '../../providers/pets_provider.dart';
@@ -256,9 +258,13 @@ class _SignOutTile extends ConsumerWidget {
       final confirmed = await confirm(
         context,
         title: 'Te déconnecter ?',
-        message:
-            "Tes animaux t'attendront dans ton compte, mais ce téléphone n'annoncera plus leurs "
-            'rappels.',
+        message: ref.read(browserProvider) == null
+            ? "Tes animaux t'attendront dans ton compte, mais ce téléphone n'annoncera plus "
+                  'leurs rappels.'
+            : ref.read(calendarFeedProvider).value == null
+            ? "Tes animaux t'attendront dans ton compte."
+            : "Tes animaux t'attendront dans ton compte. Ton calendrier garde tes rappels, "
+                  'mais ne suivra plus leurs changements.',
         action: 'Me déconnecter',
         destructive: false,
       );
