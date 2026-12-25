@@ -8,11 +8,15 @@ import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/pet_photo_uploader_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/weights.dart';
+import 'package:pawfolio/widgets/labeled_field.dart';
 
 import '../fake_account.dart';
+import '../fake_records.dart';
 
 class _FakePetsRepository implements PetsRepository {
   Pet? created;
@@ -25,7 +29,7 @@ class _FakePetsRepository implements PetsRepository {
   Future<Pet> create(Pet pet) async {
     if (createError != null) throw createError!;
     created = pet;
-    return pet;
+    return Pet(id: 'new', ownerId: 'u1', name: pet.name, species: pet.species);
   }
 
   @override
@@ -44,8 +48,10 @@ class _FakePetsRepository implements PetsRepository {
 void main() {
   late _FakePetsRepository pets;
   late FakeAccount account;
+  late FakeRecords records;
 
   setUp(() {
+    records = FakeRecords();
     pets = _FakePetsRepository();
     account = FakeAccount();
   });
@@ -60,6 +66,8 @@ void main() {
         petsRepositoryProvider.overrideWithValue(pets),
         accountRepositoryProvider.overrideWithValue(account),
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+        ...records.overrides,
+        upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
         petPhotoUploaderProvider.overrideWithValue(
           (_, {ownerId}) async => 'https://example.com/pet-photos/rex.jpg',
         ),
@@ -92,14 +100,14 @@ void main() {
 
   testWidgets('saves the first name, then asks about the pet', (tester) async {
     await open(tester);
-    expect(find.bySemanticsLabel('Étape 1 sur 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Étape 1 sur 3'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), ' Camille ');
     await goToPetStep(tester);
 
     expect(account.calls, ['prénom Camille']);
     expect(find.text('Ton premier animal'), findsOneWidget);
-    expect(find.bySemanticsLabel('Étape 2 sur 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Étape 2 sur 3'), findsOneWidget);
   });
 
   testWidgets('starts from the name on the Google account', (tester) async {
@@ -125,7 +133,7 @@ void main() {
     await open(tester);
     await tester.enterText(find.byType(TextField), 'Camille');
     await goToPetStep(tester);
-    await tester.enterText(find.byType(TextField), 'Rex');
+    await tester.enterText(find.byType(TextField).first, 'Rex');
 
     await tester.tap(find.byTooltip('Étape précédente'));
     await tester.pumpAndSettle();
@@ -148,18 +156,51 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choisir dans la galerie'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Mia');
+    await tester.enterText(find.byType(TextField).first, 'Mia');
     await tester.tap(find.text('Chat'));
     await tester.pump();
+    await tester.enterText(find.byType(TextField).last, 'Maine Coon');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ajouter'));
     await tester.pumpAndSettle();
 
     expect(pets.created?.name, 'Mia');
     expect(pets.created?.species, 'cat');
     expect(pets.created?.photoUrl, 'https://example.com/pet-photos/rex.jpg');
-    expect(find.text('Home'), findsOneWidget);
+    expect(pets.created?.breed, 'Maine Coon');
+    // Seen by now, whatever comes next: the pet must not be added twice.
     expect(account.calls, ['accueil terminé']);
     expect(container.read(onboardingSeenProvider), 'u1');
+
+    expect(find.text('Le dernier vaccin de Mia'), findsOneWidget);
+    expect(find.byTooltip('Étape précédente'), findsNothing);
+    await tester.tap(find.text('Plus tard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('ends on the last vaccine of the pet', (tester) async {
+    await open(tester);
+    await goToPetStep(tester);
+    await tester.enterText(find.byType(TextField).first, 'Rex');
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+
+    // Closed without a vaccine: still time for one.
+    await tester.tap(find.text('Ajouter un vaccin'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Le dernier vaccin de Rex'), findsOneWidget);
+
+    await tester.tap(find.text('Ajouter un vaccin'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(LabeledField, 'Nom du vaccin'), 'Rage');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(records.vaccinations.rows.single.name, 'Rage');
+    expect(records.vaccinations.rows.single.petId, 'new');
+    expect(find.text('Home'), findsOneWidget);
   });
 
   testWidgets('skipping goes home without a pet, even offline', (tester) async {
@@ -167,6 +208,8 @@ void main() {
     final container = await open(tester);
     await goToPetStep(tester);
 
+    await tester.ensureVisible(find.text('Plus tard'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Plus tard'));
     await tester.pumpAndSettle();
 
@@ -191,7 +234,7 @@ void main() {
     await open(tester);
     await goToPetStep(tester);
 
-    await tester.enterText(find.byType(TextField), 'Rex');
+    await tester.enterText(find.byType(TextField).first, 'Rex');
     await tester.tap(find.text('Ajouter'));
     await tester.pump();
 

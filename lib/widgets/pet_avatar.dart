@@ -33,22 +33,28 @@ class PetAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photoUrl = this.photoUrl;
+    final size = radius * 2;
     final drawing = _drawingOf(species);
+    final drawn = drawing != null
+        ? SvgPicture.asset(drawing)
+        : Icon(Icons.pets, color: _pawColor, size: radius);
     return CircleAvatar(
       radius: radius,
       backgroundColor: speciesBackdrop(species),
-      backgroundImage: photoUrl == null
-          ? null
-          : ResizeImage(
-              NetworkImage(photoUrl),
-              width: (radius * 2 * MediaQuery.devicePixelRatioOf(context)).round(),
-            ),
-      onBackgroundImageError: photoUrl == null ? null : (_, _) {},
-      child: photoUrl != null
-          ? null
-          : drawing != null
-          ? ClipOval(child: SvgPicture.asset(drawing))
-          : Icon(Icons.pets, color: _pawColor, size: radius),
+      child: ClipOval(
+        child: photoUrl == null
+            ? drawn
+            : Image.network(
+                photoUrl,
+                width: size,
+                height: size,
+                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                // Without a connection, say.
+                errorBuilder: (_, _, _) => drawn,
+              ),
+      ),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +16,7 @@ import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/large_text.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
@@ -367,36 +370,47 @@ class _Pets extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 4),
-        LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            // The shadow under the cards needs a little room too.
-            padding: _sidePadding + const EdgeInsets.only(bottom: 8),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        Padding(
+          padding: _sidePadding,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Two side by side on a phone, more once it is held sideways. Alone, a pet
+              // gets the whole width.
+              final columns = usesLargeText(context)
+                  ? 1
+                  : max(2, constraints.maxWidth ~/ 210).clamp(1, pets.length);
+              return Column(
                 spacing: 12,
                 children: [
-                  for (final pet in pets)
-                    SizedBox(
-                      // Alone, a pet gets the whole width.
-                      width: pets.length == 1 ? constraints.maxWidth - 40 : 210,
-                      child: _PetCard(
-                        pet: pet,
-                        status: petStatus([
-                          for (final item in reminders)
-                            if (item.petId == pet.id) item,
-                        ]),
+                  for (var start = 0; start < pets.length; start += columns)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 12,
+                        children: [
+                          for (var i = start; i < start + columns; i++)
+                            Expanded(
+                              child: i < pets.length ? _card(pets[i], reminders) : const SizedBox(),
+                            ),
+                        ],
                       ),
                     ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
         ),
       ],
     );
   }
+
+  _PetCard _card(Pet pet, List<DueItem> reminders) => _PetCard(
+    pet: pet,
+    status: petStatus([
+      for (final item in reminders)
+        if (item.petId == pet.id) item,
+    ]),
+  );
 }
 
 class _PetCard extends StatelessWidget {

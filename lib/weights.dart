@@ -34,6 +34,22 @@ String weightChangeLabel(WeightEntry last, WeightEntry previous) {
   return '$change en ${days < 45 ? '$days jour${days > 1 ? 's' : ''}' : '$months mois'}';
 }
 
+/// Whether a pet born on [birthDate] is still growing, as most dogs and cats do for a
+/// year. Its weight says something from one month to the next, not against a target.
+bool isGrowing(DateTime? birthDate, {DateTime? now}) =>
+    birthDate != null && daysUntil(addMonths(birthDate, 12), now: now) > 0;
+
+/// The weighing closest to a month before the last one, or null. [entries] has the most
+/// recent first.
+WeightEntry? aMonthBefore(List<WeightEntry> entries) {
+  WeightEntry? closest;
+  int gap(WeightEntry entry) => daysUntil(entries.first.recordedAt, now: entry.recordedAt);
+  for (final entry in entries.where((entry) => gap(entry) >= 20 && gap(entry) <= 45)) {
+    if (closest == null || (gap(entry) - 30).abs() < (gap(closest) - 30).abs()) closest = entry;
+  }
+  return closest;
+}
+
 /// The weight typed in a field, with a comma or a dot. Null when it isn't one.
 double? parseWeight(String text) {
   final weight = double.tryParse(text.trim().replaceAll(',', '.'));

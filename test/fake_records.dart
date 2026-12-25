@@ -176,7 +176,8 @@ class FakeDocuments implements DocumentsRepository {
   }
 
   @override
-  Future<Uri> link(PetDocument document) async => Uri.parse('https://files.test/${document.path}');
+  Future<Uri> link(String path, {Duration? lifetime}) async =>
+      Uri.parse('https://files.test/$path');
 }
 
 class FakeFavoriteVets implements FavoriteVetsRepository {

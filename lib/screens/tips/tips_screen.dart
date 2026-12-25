@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/tips.dart';
 import '../../providers/clock_provider.dart';
+import '../../providers/favorite_tips_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../widgets/choice_chips.dart';
 
@@ -15,7 +16,8 @@ class TipsScreen extends ConsumerStatefulWidget {
 }
 
 class _TipsScreenState extends ConsumerState<TipsScreen> {
-  late TipTheme _theme = _today.theme;
+  /// Null for the favorites.
+  late TipTheme? _theme = _today.theme;
 
   Set<String> get _species => {
     for (final pet in ref.read(petsProvider).value ?? const []) pet.species,
@@ -28,6 +30,8 @@ class _TipsScreenState extends ConsumerState<TipsScreen> {
     ref.watch(petsProvider);
     final text = Theme.of(context).textTheme;
     final today = _today;
+    final favorites = ref.watch(favoriteTipsProvider);
+    final day = ref.read(clockProvider)();
     return Scaffold(
       appBar: AppBar(title: const Text('Conseils')),
       body: ListView(
@@ -40,18 +44,26 @@ class _TipsScreenState extends ConsumerState<TipsScreen> {
           Text('Tous les conseils', style: text.titleLarge),
           const SizedBox(height: 8),
           ChoiceChips(
-            options: {for (final theme in TipTheme.values) theme: theme.label},
+            options: {
+              for (final theme in TipTheme.values) theme: theme.label,
+              if (favorites.isNotEmpty || _theme == null) null: 'Favoris',
+            },
             value: _theme,
             onChanged: (theme) => setState(() => _theme = theme),
           ),
           // What the season calls for comes first.
           for (final inSeason in [true, false])
             for (final tip in tips)
-              if (tip != today &&
-                  tip.theme == _theme &&
-                  tip.suits(_species) &&
-                  tip.inSeason(ref.read(clockProvider)()) == inSeason)
+              if (tip.inSeason(day) == inSeason &&
+                  (_theme == null
+                      ? favorites.contains(tip.title)
+                      : tip != today && tip.theme == _theme && tip.suits(_species)))
                 Padding(padding: const EdgeInsets.only(top: 12), child: _TipCard(tip)),
+          if (_theme == null && favorites.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 16),
+              child: Text('Touche le cœur d\'un conseil pour le retrouver ici.'),
+            ),
           const SizedBox(height: 20),
           Text(
             "Ces conseils sont généraux et ne remplacent pas l'avis de ton véto.",
@@ -64,31 +76,48 @@ class _TipsScreenState extends ConsumerState<TipsScreen> {
   }
 }
 
-class _TipCard extends StatelessWidget {
+class _TipCard extends ConsumerWidget {
   const _TipCard(this.tip);
 
   final Tip tip;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final favorite = ref.watch(favoriteTipsProvider).contains(tip.title);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.only(left: 16, right: 4, bottom: 16),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 14,
           children: [
-            Icon(tip.icon, size: 24, semanticLabel: tip.theme.label),
+            Padding(
+              padding: const EdgeInsets.only(top: 16, right: 14),
+              child: Icon(tip.icon, size: 24, semanticLabel: tip.theme.label),
+            ),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  Text(tip.title, style: theme.textTheme.titleMedium),
-                  Text(tip.text, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(tip.title, style: theme.textTheme.titleMedium),
+                    Text(tip.text, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                  ],
+                ),
               ),
+            ),
+            IconButton(
+              icon: Icon(
+                favorite ? Icons.favorite : Icons.favorite_border,
+                size: 20,
+                color: favorite ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+              ),
+              tooltip: favorite
+                  ? 'Retirer « ${tip.title} » des favoris'
+                  : 'Garder « ${tip.title} » en favori',
+              onPressed: () => ref.read(favoriteTipsProvider.notifier).toggle(tip),
             ),
           ],
         ),

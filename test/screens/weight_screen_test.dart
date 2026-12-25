@@ -15,13 +15,21 @@ import '../due_item.dart';
 import '../fake_records.dart';
 
 class _FakePets implements PetsRepository {
-  _FakePets(this.target);
+  _FakePets(this.target, this.birthDate);
 
   WeightRange? target;
+  final DateTime? birthDate;
 
   @override
   Future<List<Pet>> fetchAll() async => [
-    Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog', targetWeight: target),
+    Pet(
+      id: 'p1',
+      ownerId: 'u1',
+      name: 'Rex',
+      species: 'dog',
+      birthDate: birthDate,
+      targetWeight: target,
+    ),
   ];
 
   @override
@@ -39,8 +47,9 @@ void main() {
     WidgetTester tester,
     List<(double, DateTime)> weights, {
     WeightRange? target,
+    DateTime? birthDate,
   }) async {
-    pets = _FakePets(target);
+    pets = _FakePets(target, birthDate);
     tester.view
       ..physicalSize = const Size(400, 1200)
       ..devicePixelRatio = 1;
@@ -181,6 +190,29 @@ void main() {
       expect(pets.target, (min: 32.0, max: 34.0));
       expect(find.text('Dans la cible'), findsOneWidget);
     });
+  });
+
+  testWidgets('a puppy is compared with the month before, not with a target', (tester) async {
+    await pumpScreen(
+      tester,
+      [(9, inDays(0)), (8.5, inDays(-7)), (6, inDays(-30))],
+      target: (min: 30, max: 33),
+      birthDate: inDays(-120),
+    );
+    expect(find.textContaining('+3 kg en 30 jours'), findsOneWidget);
+    expect(find.textContaining('en dessous'), findsNothing);
+    expect(find.text("30 à 33 kg, à l'âge adulte"), findsOneWidget);
+    expect(chart(tester).rangeAnnotations.horizontalRangeAnnotations, isEmpty);
+    expect(find.textContaining('une perte de poids'), findsNothing);
+  });
+
+  testWidgets('a puppy that loses weight should see a vet', (tester) async {
+    await pumpScreen(tester, [(5.8, inDays(0)), (6, inDays(-30))], birthDate: inDays(-120));
+    expect(find.textContaining('Rex grandit encore : une perte de poids'), findsOneWidget);
+
+    // An adult may be on a diet.
+    await pumpScreen(tester, [(5.8, inDays(0)), (6, inDays(-30))], birthDate: inDays(-800));
+    expect(find.textContaining('une perte de poids'), findsNothing);
   });
 
   testWidgets('shows an illustrated empty state when there are no entries', (tester) async {

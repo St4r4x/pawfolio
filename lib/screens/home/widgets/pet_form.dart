@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/breeds.dart';
 import '../../../error_message.dart';
 import '../../../models/pet.dart';
 import '../../../providers/current_user_id_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../widgets/app_form_sheet.dart';
+import '../../../widgets/breed_field.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/date_field.dart';
@@ -34,12 +34,17 @@ class _PetFormState extends ConsumerState<PetForm> {
     },
   );
   late final _allergies = TextEditingController(text: widget.existing?.allergies);
-  final _breedFocus = FocusNode();
   late String _species = widget.existing?.species ?? 'dog';
   late DateTime? _birthDate = widget.existing?.birthDate;
   late String? _sex = widget.existing?.sex;
   late bool? _neutered = widget.existing?.neutered;
   late String? _photoUrl = widget.existing?.photoUrl;
+
+  late final _hasDetails = switch (widget.existing) {
+    Pet(:final sex, :final neutered, :final microchip, :final allergies) =>
+      sex != null || neutered != null || microchip != null || allergies != null,
+    null => false,
+  };
 
   /// What went wrong with the deletion. Saving has its own message, handled by
   /// [AppFormSheet].
@@ -51,7 +56,6 @@ class _PetFormState extends ConsumerState<PetForm> {
     _breed.dispose();
     _microchip.dispose();
     _allergies.dispose();
-    _breedFocus.dispose();
     super.dispose();
   }
 
@@ -156,68 +160,73 @@ class _PetFormState extends ConsumerState<PetForm> {
           value: _species,
           onChanged: (species) => setState(() => _species = species),
         ),
-        LabeledField(
-          label: 'Race (facultatif)',
-          child: Autocomplete<String>(
-            textEditingController: _breed,
-            focusNode: _breedFocus,
-            optionsBuilder: (value) {
-              final query = value.text.toLowerCase();
-              return breedsForSpecies(
-                _species,
-              ).where((breed) => breed.toLowerCase().contains(query));
-            },
-            fieldViewBuilder: (context, controller, focusNode, _) => TextField(
-              controller: controller,
-              focusNode: focusNode,
-              textCapitalization: TextCapitalization.words,
-            ),
-          ),
-        ),
+        BreedField(controller: _breed, species: _species),
         DateField(
           label: 'Date de naissance (facultatif)',
           date: _birthDate,
           lastDate: DateTime.now(),
           onChanged: (date) => setState(() => _birthDate = date),
         ),
-        // Neither is always known, so tapping an answer again takes it back.
-        LabeledField(
-          label: 'Sexe (facultatif)',
-          child: ChoiceChips<String?>(
-            options: const {'male': 'Mâle', 'female': 'Femelle'},
-            value: _sex,
-            onChanged: (sex) => setState(() => _sex = sex == _sex ? null : sex),
+        // What few people know by heart, or fill in on the first day.
+        ExpansionTile(
+          title: const Text('Plus de détails'),
+          subtitle: Text(
+            'Sexe, stérilisation, puce, allergies',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
-        ),
-        LabeledField(
-          label: 'Stérilisation (facultatif)',
-          child: ChoiceChips<bool?>(
-            options: {
-              true: _sex == 'female' ? 'Stérilisée' : 'Stérilisé',
-              false: _sex == 'female' ? 'Non stérilisée' : 'Non stérilisé',
-            },
-            value: _neutered,
-            onChanged: (neutered) =>
-                setState(() => _neutered = neutered == _neutered ? null : neutered),
-          ),
-        ),
-        LabeledField(
-          label: 'Numéro de puce (facultatif)',
-          child: TextField(
-            controller: _microchip,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(hintText: '15 chiffres'),
-          ),
-        ),
-        LabeledField(
-          label: 'Allergies (facultatif)',
-          child: TextField(
-            controller: _allergies,
-            minLines: 1,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Aliment, médicament, pollen…'),
-          ),
+          initiallyExpanded: _hasDetails,
+          // Typed text stays when it is folded again.
+          maintainState: true,
+          shape: const Border(),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(top: 8),
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 18,
+              children: [
+                // Neither is always known, so tapping an answer again takes it back.
+                LabeledField(
+                  label: 'Sexe (facultatif)',
+                  child: ChoiceChips<String?>(
+                    options: const {'male': 'Mâle', 'female': 'Femelle'},
+                    value: _sex,
+                    onChanged: (sex) => setState(() => _sex = sex == _sex ? null : sex),
+                  ),
+                ),
+                LabeledField(
+                  label: 'Stérilisation (facultatif)',
+                  child: ChoiceChips<bool?>(
+                    options: {
+                      true: _sex == 'female' ? 'Stérilisée' : 'Stérilisé',
+                      false: _sex == 'female' ? 'Non stérilisée' : 'Non stérilisé',
+                    },
+                    value: _neutered,
+                    onChanged: (neutered) =>
+                        setState(() => _neutered = neutered == _neutered ? null : neutered),
+                  ),
+                ),
+                LabeledField(
+                  label: 'Numéro de puce (facultatif)',
+                  child: TextField(
+                    controller: _microchip,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(hintText: '15 chiffres'),
+                  ),
+                ),
+                LabeledField(
+                  label: 'Allergies (facultatif)',
+                  child: TextField(
+                    controller: _allergies,
+                    minLines: 1,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(hintText: 'Aliment, médicament, pollen…'),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ],
     );

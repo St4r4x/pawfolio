@@ -12,6 +12,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - 🟢 Raccourci « Peser » sur la carte d'un animal : c'est ce qu'on note le plus souvent.
   **Fait.**
 - 🟡 Avec trois animaux ou plus, passer les cartes en grille. Le troisième est hors de l'écran.
+  **Fait.**
 - 🟢 Souhaiter l'anniversaire de l'animal le jour même. **Fait.**
 
 ## Rappels
@@ -23,8 +24,8 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - 🟢 Relancer une fois quand un rappel est en retard. Passé le jour prévu, plus rien n'est envoyé.
   **Fait** : trois jours après, pour les vaccins et les traitements.
 - 🟢 « Reporter » à une date choisie, en plus d'un jour et d'une semaine. **Fait.**
-- 🟡 Bouton « Ajouter » ici aussi : il faut passer par la fiche d'un animal.
-- 🟡 Vue calendrier du mois.
+- 🟡 Bouton « Ajouter » ici aussi : il faut passer par la fiche d'un animal. **Fait.**
+- 🟡 Vue calendrier du mois. **Fait.**
 
 ## Fiche d'un animal
 
@@ -61,26 +62,27 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - 🟢 Afficher « kg » dans le champ avant qu'on commence à taper, comme pour le poids cible.
   **Fait.**
 - 🟢 Rappel de pesée, chaque mois par exemple.
-- 🟡 Pour un chiot ou un chaton, comparer avec le mois précédent plutôt qu'avec une cible.
+- 🟡 Pour un chiot ou un chaton, comparer avec le mois précédent plutôt qu'avec une cible. **Fait.**
 
 ## Documents
 
 - ⭐ 🟢 Pouvoir renommer un document : le nom est celui du fichier. **Fait.**
-- 🟡 Aperçu des photos dans la liste, au lieu d'une icône.
+- 🟡 Aperçu des photos dans la liste, au lieu d'une icône. **Fait.**
 - 🟢 Ranger la corbeille dans un menu : elle est sur chaque ligne, juste à côté du nom. **Fait.**
 
 ## Vétérinaires
 
 - ⭐ 🟢 Ajouter un vétérinaire à la main. S'il manque sur OpenStreetMap, on ne peut pas l'enregistrer.
   **Fait.**
-- 🟡 Horaires et urgences, quand OpenStreetMap les connaît.
+- 🟡 Horaires et urgences, quand OpenStreetMap les connaît. **Fait** dans les résultats de
+  recherche ; les favoris ne les gardent pas.
 - 🟢 Un vétérinaire « principal », proposé d'office pour un nouveau rendez-vous.
 
 ## Conseils
 
 - 🟢 Varier les icônes : la même se répète sur toutes les cartes d'un thème. **Fait.**
 - 🟢 Thèmes « Santé » et « Saison » (canicule, épillets, pétards, chocolat de Noël). **Fait.**
-- 🟡 Garder un conseil en favori.
+- 🟡 Garder un conseil en favori. **Fait.**
 
 ## Profil
 
@@ -97,11 +99,11 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 
 ## Bienvenue
 
-- 🟢 Demander la race et l'âge du premier animal : les conseils et sa fiche en dépendent.
-- 🟢 Finir sur « Ajoute son dernier vaccin », pour que l'accueil ne soit pas vide.
+- 🟢 Demander la race et l'âge du premier animal : les conseils et sa fiche en dépendent. **Fait.**
+- 🟢 Finir sur « Ajoute son dernier vaccin », pour que l'accueil ne soit pas vide. **Fait.**
 
 ## Formulaire d'un animal
 
 - 🟢 Accepter un âge approximatif : la date exacte est souvent inconnue après une adoption.
-- 🟡 Replier les champs facultatifs. Il y en a sept.
+- 🟡 Replier les champs facultatifs. Il y en a sept. **Fait.**
 - 🟢 Espèces en plus : lapin, oiseau, rongeur. Tout est rangé sous « Autre ».

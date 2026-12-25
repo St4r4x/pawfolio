@@ -8,6 +8,8 @@ class VetClinic {
     this.longitude,
     this.address,
     this.phone,
+    this.hours,
+    this.takesEmergencies = false,
   });
 
   final String id;
@@ -18,6 +20,11 @@ class VetClinic {
   final double? longitude;
   final String? address;
   final String? phone;
+
+  /// In OpenStreetMap's own format, see opening_hours.dart. Like [takesEmergencies],
+  /// only known right after a search: favorites don't keep what would grow old.
+  final String? hours;
+  final bool takesEmergencies;
 
   factory VetClinic.fromOverpassElement(Map<String, dynamic> element) {
     final tags = element['tags'] as Map<String, dynamic>? ?? const {};
@@ -38,6 +45,8 @@ class VetClinic {
         final String phones => phones.split(';').first.trim(),
         _ => null,
       },
+      hours: tags['opening_hours'] as String?,
+      takesEmergencies: tags['emergency'] == 'yes',
     );
   }
 

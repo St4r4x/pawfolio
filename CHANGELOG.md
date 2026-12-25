@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- "Rappels" has a calendar of the month, with the days of a treatment, and an "Ajouter"
+  button.
+- A puppy's or a kitten's weight is compared with the month before, not with a target.
+- Photos show in small in the list of documents.
+- Tips can be kept as favorites, on this phone.
+- Searching for vets shows their opening hours, when OpenStreetMap has them.
+- The welcome pages ask for the breed and the date of birth, then for the last vaccine.
+
+### Changed
+- Pets are side by side on the home screen, rather than on a line to scroll.
+- In a pet's form, what few people know on the first day is under "Plus de détails".
+
+### Fixed
+- A photo that can't be loaded leaves the drawing of the species, instead of an empty
+  circle.
+
 ## [1.3.0] - 2026-12-25
 
 ### Added

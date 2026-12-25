@@ -96,6 +96,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                   for (final document in documents)
                     DocumentTile(
                       isImage: document.isImage,
+                      photoPath: document.isImage ? document.path : null,
                       name: document.name,
                       details: switch (_recordLabel(records, document.record)) {
                         final label? => '$label · ${shortDate(document.createdAt)}',

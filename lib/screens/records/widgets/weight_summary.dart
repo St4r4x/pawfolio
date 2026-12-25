@@ -4,7 +4,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../formatting.dart';
+import '../../../models/pet.dart';
 import '../../../models/weight_entry.dart';
+import '../../../reminders.dart';
 import '../../../theme.dart';
 import '../../../weights.dart';
 import '../../../widgets/app_form_sheet.dart';
@@ -33,7 +35,7 @@ class WeightSummary extends StatefulWidget {
   const WeightSummary({
     required this.petId,
     required this.entries,
-    required this.target,
+    required this.pet,
     super.key,
   });
 
@@ -41,7 +43,9 @@ class WeightSummary extends StatefulWidget {
 
   /// Most recent first, at least one.
   final List<WeightEntry> entries;
-  final WeightRange? target;
+
+  /// Null while it loads.
+  final Pet? pet;
 
   @override
   State<WeightSummary> createState() => _WeightSummaryState();
@@ -52,11 +56,16 @@ class _WeightSummaryState extends State<WeightSummary> {
 
   @override
   Widget build(BuildContext context) {
-    final WeightSummary(:entries, :target) = widget;
+    final WeightSummary(:entries, :pet) = widget;
+    final target = pet?.targetWeight;
+    final growing = isGrowing(pet?.birthDate);
     final text = Theme.of(context).textTheme;
     final last = entries.first;
     final shown = entries.where(_period.contains).toList();
-    final status = target == null ? null : targetStatus(last.weightKg, target);
+    // The target is the weight of an adult.
+    final shownTarget = growing ? null : target;
+    final status = shownTarget == null ? null : targetStatus(last.weightKg, shownTarget);
+    final previous = (growing ? aMonthBefore(entries) : null) ?? entries.elementAtOrNull(1);
 
     return Card(
       child: Column(
@@ -78,10 +87,31 @@ class _WeightSummaryState extends State<WeightSummary> {
                 Text(
                   [
                     'Le ${shortDate(last.recordedAt)}',
-                    if (entries.length > 1) weightChangeLabel(last, entries[1]),
+                    if (previous != null) weightChangeLabel(last, previous),
                   ].join(' · '),
                   style: text.bodySmall,
                 ),
+                if (growing && previous != null && last.weightKg < previous.weightKg)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 20,
+                          color: StatusColors.of(context).forUrgency(ReminderUrgency.soon).strong,
+                        ),
+                        Expanded(
+                          child: Text(
+                            '${pet!.name} grandit encore : une perte de poids à cet âge mérite '
+                            "l'avis de ton véto.",
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (!_Period.threeMonths.contains(entries.last)) ...[
                   const SizedBox(height: 12),
                   ChoiceChips(
@@ -91,7 +121,7 @@ class _WeightSummaryState extends State<WeightSummary> {
                   ),
                 ],
                 if (_days(shown) > 0)
-                  _WeightChart(entries: shown, target: target)
+                  _WeightChart(entries: shown, target: shownTarget)
                 else if (entries.length > 1)
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
@@ -110,7 +140,7 @@ class _WeightSummaryState extends State<WeightSummary> {
               children: [
                 const Flexible(child: Text('Poids cible')),
                 // Doubles as the key of the curve's zone.
-                if (target != null && _days(shown) > 0)
+                if (shownTarget != null && _days(shown) > 0)
                   Container(
                     width: 16,
                     height: 12,
@@ -123,9 +153,12 @@ class _WeightSummaryState extends State<WeightSummary> {
               ],
             ),
             subtitle: Text(
-              target == null
-                  ? 'Ajoute la fourchette conseillée par ton véto.'
-                  : weightRangeLabel(target),
+              switch (target) {
+                null when growing => "Pour plus tard, une fois adulte.",
+                null => 'Ajoute la fourchette conseillée par ton véto.',
+                final target when growing => "${weightRangeLabel(target)}, à l'âge adulte",
+                final target => weightRangeLabel(target),
+              },
             ),
             trailing: Icon(
               target == null ? Icons.add : Icons.edit_outlined,

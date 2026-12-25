@@ -8,17 +8,22 @@ import '../../motion.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/current_user_id_provider.dart';
 import '../../providers/pets_provider.dart';
+import '../../widgets/app_form_sheet.dart';
 import '../../widgets/brand_logo.dart';
+import '../../widgets/breed_field.dart';
+import '../../widgets/date_field.dart';
 import '../../widgets/inline_error.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/pet_avatar.dart';
 import '../../widgets/pet_photo_field.dart';
 import '../../widgets/species_picker.dart';
 import '../../widgets/submit_button.dart';
+import '../records/vaccination_form.dart';
 
-const _stepCount = 2;
+const _stepCount = 3;
 
-/// What a new user sees first: their first name, then their first pet. Both
-/// can be skipped.
+/// What a new user sees first: their first name, their first pet, then its last
+/// vaccine, so that the app has something to say from the start. All can be skipped.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -32,8 +37,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     text: ref.read(accountRepositoryProvider).googleFirstName,
   );
   final _petName = TextEditingController();
+  final _breed = TextEditingController();
   String _species = 'dog';
+  DateTime? _birthDate;
   String? _photoUrl;
+
+  /// Once it is created: there is no going back to the previous steps then.
+  Pet? _pet;
   bool _busy = false;
   String? _error;
 
@@ -41,6 +51,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void dispose() {
     _firstName.dispose();
     _petName.dispose();
+    _breed.dispose();
     super.dispose();
   }
 
@@ -69,11 +80,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _goTo(1);
   }
 
-  void _finish() {
+  void _markSeen() {
     final account = ref.read(accountRepositoryProvider);
     ref.read(onboardingSeenProvider.notifier).markSeen(ref.read(currentUserIdProvider).value);
     _tryTo(account.finishOnboarding);
-    context.go('/');
+  }
+
+  void _skipPet() {
+    _markSeen();
+    _finish();
+  }
+
+  void _finish() => context.go('/');
+
+  Future<void> _addVaccine(Pet pet) async {
+    if (await showFormSheet(context, VaccinationForm(petId: pet.id)) && mounted) _finish();
   }
 
   Future<void> _createPet() async {
@@ -87,11 +108,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _busy = true;
     });
     try {
-      await ref
+      final breed = _breed.text.trim();
+      final pet = await ref
           .read(petsRepositoryProvider)
-          .create(Pet(id: '', ownerId: '', name: name, species: _species, photoUrl: _photoUrl));
+          .create(
+            Pet(
+              id: '',
+              ownerId: '',
+              name: name,
+              species: _species,
+              breed: breed.isEmpty ? null : breed,
+              birthDate: _birthDate,
+              photoUrl: _photoUrl,
+            ),
+          );
       ref.invalidate(petsProvider);
-      if (mounted) _finish();
+      if (!mounted) return;
+      // From now on: coming back here after closing the app would add it twice.
+      _markSeen();
+      _pet = pet;
+      _goTo(2);
     } catch (error) {
       if (mounted) setState(() => _error = errorMessage(error));
     } finally {
@@ -103,7 +139,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) => PopScope(
     canPop: _step == 0,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _goTo(_step - 1);
+      if (didPop) return;
+      _pet == null ? _goTo(_step - 1) : _finish();
     },
     child: Scaffold(
       // The color of sheets, where every other form is: fields stand out on it.
@@ -114,13 +151,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             constraints: const BoxConstraints(maxWidth: 440),
             child: Column(
               children: [
-                _Progress(step: _step, onBack: _step == 0 ? null : () => _goTo(_step - 1)),
+                _Progress(
+                  step: _step,
+                  onBack: _step == 1 ? () => _goTo(0) : null,
+                ),
                 Expanded(
                   child: SingleChildScrollView(
                     // Each step starts from its top.
                     key: ValueKey(_step),
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                    child: _step == 0 ? _buildNameStep(context) : _buildPetStep(context),
+                    child: switch ((_step, _pet)) {
+                      (0, _) => _buildNameStep(context),
+                      (_, null) => _buildPetStep(context),
+                      (_, final pet?) => _buildVaccineStep(context, pet),
+                    },
                   ),
                 ),
               ],
@@ -186,10 +230,40 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         value: _species,
         onChanged: (value) => setState(() => _species = value),
       ),
+      const SizedBox(height: 18),
+      BreedField(controller: _breed, species: _species),
+      const SizedBox(height: 18),
+      DateField(
+        label: 'Date de naissance (facultatif)',
+        date: _birthDate,
+        lastDate: DateTime.now(),
+        onChanged: (date) => setState(() => _birthDate = date),
+      ),
       if (_error != null) InlineError(_error!),
       const SizedBox(height: 24),
       SubmitButton(label: 'Ajouter', busy: _busy, onPressed: _createPet),
-      TextButton(onPressed: _busy ? null : _finish, child: const Text('Plus tard')),
+      TextButton(onPressed: _busy ? null : _skipPet, child: const Text('Plus tard')),
+    ],
+  );
+
+  Widget _buildVaccineStep(BuildContext context, Pet pet) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: PetAvatar(species: pet.species, radius: 44, photoUrl: pet.photoUrl),
+      ),
+      const SizedBox(height: 24),
+      _StepTitle(
+        title: 'Le dernier vaccin de ${pet.name}',
+        message: 'Regarde dans son carnet de santé : Pawfolio te préviendra pour le prochain.',
+      ),
+      const SizedBox(height: 28),
+      FilledButton(
+        onPressed: () => _addVaccine(pet),
+        child: const Text('Ajouter un vaccin'),
+      ),
+      TextButton(onPressed: _finish, child: const Text('Plus tard')),
     ],
   );
 }

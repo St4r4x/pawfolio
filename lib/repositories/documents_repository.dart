@@ -67,9 +67,9 @@ class DocumentsRepository {
     await _deleteFile(document.path);
   }
 
-  /// A link to the file, which stops working after a few minutes.
-  Future<Uri> link(PetDocument document) async =>
-      Uri.parse(await _files.createSignedUrl(document.path, _linkLifetime.inSeconds));
+  /// A link to the file at [path], which stops working after its [lifetime].
+  Future<Uri> link(String path, {Duration lifetime = _linkLifetime}) async =>
+      Uri.parse(await _files.createSignedUrl(path, lifetime.inSeconds));
 
   /// Failing to clean up is not worth reporting: the document is gone from the
   /// app, and its file is private.
