@@ -11,6 +11,10 @@ const onboardingPending = 'pending';
 
 /// The signed-in user's own account.
 abstract class AccountRepository {
+  /// What Google calls the user, for want of a first name of their own. Null for
+  /// those who signed up with an address.
+  String? get googleFirstName;
+
   /// An empty name removes it.
   Future<void> setFirstName(String firstName);
 
@@ -28,6 +32,13 @@ class SupabaseAccountRepository implements AccountRepository {
 
   /// How many files the storage API lists, and deletes, at a time.
   static const _pageSize = 100;
+
+  @override
+  String? get googleFirstName {
+    final fullName = _client.auth.currentUser?.userMetadata?['full_name'];
+    if (fullName is! String || fullName.trim().isEmpty) return null;
+    return fullName.trim().split(RegExp(r'\s+')).first;
+  }
 
   @override
   Future<void> setFirstName(String firstName) =>

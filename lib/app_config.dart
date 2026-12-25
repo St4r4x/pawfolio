@@ -9,6 +9,11 @@ class AppConfig {
   /// updates of its own.
   static const updatesRepo = String.fromEnvironment('UPDATES_REPO');
 
+  /// What lets Google recognize the app: the id of the "Web application" client,
+  /// not of the Android one. Not a secret. Signing in with Google is not offered
+  /// without it, see docs/publication/connexion-google.md.
+  static const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+
   /// OpenStreetMap's own server suits a small audience only: its usage policy
   /// (https://operations.osmfoundation.org/policies/tiles/) promises nothing,
   /// and lets it block an app that weighs too much.

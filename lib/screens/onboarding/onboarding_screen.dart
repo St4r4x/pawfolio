@@ -28,7 +28,9 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _step = 0;
-  final _firstName = TextEditingController();
+  late final _firstName = TextEditingController(
+    text: ref.read(accountRepositoryProvider).googleFirstName,
+  );
   final _petName = TextEditingController();
   String _species = 'dog';
   String? _photoUrl;

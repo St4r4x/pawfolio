@@ -15,6 +15,7 @@ Pour toute question ou demande : [adresse email de contact].
 |---|---|
 | Ton adresse email et ton mot de passe (stocké sous forme chiffrée, illisible) | Te connecter et retrouver ton carnet |
 | Ton prénom, si tu le donnes | T'accueillir |
+| Ton nom, ton adresse et le lien de ta photo Google, si tu choisis « Continuer avec Google » | Te connecter et te proposer ton prénom |
 | La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, photo | Tenir leur carnet |
 | Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
 | Leurs vaccins, traitements, visites, poids et rappels | Tenir leur carnet et te prévenir à temps |
@@ -58,11 +59,12 @@ Certaines fonctions interrogent un service extérieur, qui reçoit alors ton adr
 |---|---|---|
 | Chercher un vétérinaire | OpenStreetMap (Nominatim) et Overpass | L'adresse saisie ou ta position |
 | Chercher un vétérinaire | Annuaire des entreprises (État français) | Le code postal |
+| « Continuer avec Google » | Google | Le fait que tu te connectes à Pawfolio |
 | Afficher la carte | OpenStreetMap | La zone affichée |
 | Itinéraire | Google Maps, ouvert à ta demande | L'adresse du vétérinaire |
 | Scanner un produit | UPCitemdb | Le code-barres |
 
-Aucun ne reçoit ton nom, ton email ou le carnet de tes animaux.
+Pawfolio ne leur envoie ni ton nom, ni ton email, ni le carnet de tes animaux.
 
 ## Combien de temps
 

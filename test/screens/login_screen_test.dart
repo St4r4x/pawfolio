@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
 
 void main() {
   testWidgets('shows the name and the slogan above the form', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginScreen())));
 
     expect(find.text('Le carnet de santé de vos compagnons poilus.'), findsOneWidget);
     expect(find.text('Pawfolio'), findsOneWidget);
   });
 
   testWidgets('toggles password visibility', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginScreen())));
 
     TextField passwordField() => tester.widget<TextField>(find.byType(TextField).at(1));
 
@@ -25,7 +26,7 @@ void main() {
   });
 
   testWidgets("the keyboard's button submits the form", (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginScreen())));
 
     await tester.enterText(find.byType(TextField).at(0), 'test@example.com');
     await tester.enterText(find.byType(TextField).at(1), '123');
@@ -36,7 +37,7 @@ void main() {
   });
 
   testWidgets('leaving an empty field says nothing yet', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginScreen())));
 
     await tester.tap(find.byType(TextField).at(0));
     await tester.pump();
@@ -47,7 +48,7 @@ void main() {
   });
 
   testWidgets('shows inline error and blocks submit on invalid email', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginScreen())));
 
     await tester.enterText(find.byType(TextField).at(0), 'not-an-email');
     await tester.tap(find.byType(TextField).at(1));

@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pawfolio/app_shell.dart';
+import 'package:pawfolio/google_accounts.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
@@ -17,6 +18,7 @@ import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
+import 'package:pawfolio/providers/google_accounts_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
@@ -252,8 +254,13 @@ Future<void> prepareSampleApp() async {
   );
 
   // Loaded up front, the drawings are there from the first frame.
-  for (final name in ['pet_dog', 'pet_cat', 'app_icon']) {
-    final drawing = SvgAssetLoader('assets/illustrations/$name.svg');
+  for (final name in [
+    'illustrations/pet_dog',
+    'illustrations/pet_cat',
+    'illustrations/app_icon',
+    'logos/google',
+  ]) {
+    final drawing = SvgAssetLoader('assets/$name.svg');
     await svg.cache.putIfAbsent(drawing.cacheKey(null), () => drawing.loadBytes(null));
   }
 }
@@ -295,6 +302,10 @@ Future<void> openSampleApp(
           ]),
         ),
         accountRepositoryProvider.overrideWithValue(FakeAccount()),
+        // Never tapped: only there for its button.
+        googleAccountsProvider.overrideWithValue(
+          GoogleAccounts(Supabase.instance.client.auth, clientId: 'web-client'),
+        ),
         appVersionProvider.overrideWith((ref) async => '1.0.0'),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 24)),
         ...FakeRecords(

@@ -5,6 +5,10 @@ class FakeAccount implements AccountRepository {
   FakeAccount({this.error});
 
   Object? error;
+
+  @override
+  String? googleFirstName;
+
   final calls = <String>[];
 
   Future<void> _record(String call) async {

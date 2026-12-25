@@ -83,7 +83,8 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 ## Connexion et inscription
 
 - ⭐ 🟡 « Continuer avec Google » : gratuit, et aucun email à confirmer. Ça règle aussi
-  l'inscription des proches sans payer de nom de domaine.
+  l'inscription des proches sans payer de nom de domaine. **Codé**, à
+  [activer chez Google et Supabase](publication/connexion-google.md).
 
 ## Bienvenue
 
