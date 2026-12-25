@@ -117,14 +117,32 @@ void main() {
       records = FakeRecords(documents: [_document('a.pdf')]);
       await pumpScreen(tester, screen);
 
-      await tapAndSettle(tester, find.byTooltip('Supprimer a.pdf'));
-      await tapAndSettle(tester, find.text('Annuler'));
-      expect(records.documents.rows, hasLength(1));
-
-      await tapAndSettle(tester, find.byTooltip('Supprimer a.pdf'));
-      await tapAndSettle(tester, find.text('Supprimer'));
+      for (final answer in ['Annuler', 'Supprimer']) {
+        expect(records.documents.rows, hasLength(1));
+        await tapAndSettle(tester, find.byTooltip('Options de a.pdf'));
+        await tapAndSettle(tester, find.text('Supprimer'));
+        await tapAndSettle(tester, find.text(answer));
+      }
       expect(records.documents.rows, isEmpty);
       expect(find.text('Aucun document'), findsOneWidget);
+    });
+
+    testWidgets('can be given a name that says more', (tester) async {
+      records = FakeRecords(documents: [_document('scan_0012.pdf')]);
+      await pumpScreen(tester, screen);
+
+      await tapAndSettle(tester, find.byTooltip('Options de scan_0012.pdf'));
+      await tapAndSettle(tester, find.text('Renommer'));
+      await tester.enterText(find.byType(TextField), ' ');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.text('Indique un nom.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Prise de sang ');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+
+      expect(records.documents.rows.single.name, 'Prise de sang');
+      expect(find.text('Prise de sang'), findsOneWidget);
+      expect(find.text('scan_0012.pdf'), findsNothing);
     });
 
     testWidgets("open in the phone's reader, or in the app for a photo", (tester) async {

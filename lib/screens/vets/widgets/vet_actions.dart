@@ -44,12 +44,13 @@ class VetActions extends ConsumerWidget {
             icon: const Icon(Icons.add_call, size: 20),
             label: const Text('Ajouter le numéro'),
           ),
-        TextButton.icon(
-          style: style,
-          onPressed: () => open(clinic.directionsLink, "Impossible d'ouvrir l'itinéraire."),
-          icon: const Icon(Icons.directions_outlined, size: 20),
-          label: const Text('Itinéraire'),
-        ),
+        if (clinic.directionsLink case final link?)
+          TextButton.icon(
+            style: style,
+            onPressed: () => open(link, "Impossible d'ouvrir l'itinéraire."),
+            icon: const Icon(Icons.directions_outlined, size: 20),
+            label: const Text('Itinéraire'),
+          ),
       ],
     );
   }

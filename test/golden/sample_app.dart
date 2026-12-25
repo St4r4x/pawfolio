@@ -342,7 +342,7 @@ Future<void> openSampleApp(
   for (final target in taps) {
     // Lists only build what is near the screen.
     if (target.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(target, 100, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(target, 100, scrollable: _page);
     }
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
@@ -351,36 +351,54 @@ Future<void> openSampleApp(
   }
 }
 
+/// What scrolls the whole screen. A text field scrolls too, but sideways.
+final _page = find
+    .byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
+    )
+    .first;
+
 final _rex = find.text('Rex');
 
 /// The home screen, without a connection.
 const _offline = '/?hors-ligne';
 
-/// Every screen worth a look: where it is, and what to tap from there.
+/// Those that show today's date: no picture can be compared with them.
+final datedScreens = <String, (String, List<Finder>)>{
+  'nouveau_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Ajouter')]),
+};
+
+/// Every other screen worth a look: where it is, and what to tap from there.
 final sampleScreens = <String, (String, List<Finder>)>{
   'accueil': ('/', []),
   'hors_ligne': (_offline, []),
   'rappels': ('/reminders', []),
   'fiche': ('/', [_rex]),
   'fiche_chat': ('/', [find.text('Mia')]),
-  'vaccins': ('/', [_rex, find.text('Vaccins')]),
+  'vaccins': ('/', [_rex, find.text('Vaccins').first]),
   'poids': ('/', [_rex, find.text('Poids').first]),
-  'formulaire_vaccin': ('/', [_rex, find.text('Vaccins'), find.text('Leptospirose')]),
+  'formulaire_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Leptospirose')]),
   'formulaire_animal': ('/', [find.text('Noisette'), find.byTooltip('Modifier Noisette')]),
   'formulaire_visite': (
     '/',
-    [_rex, find.text('Rendez-vous'), find.text('Boiterie patte avant')],
+    [_rex, find.text('Rendez-vous').first, find.text('Boiterie patte avant')],
   ),
-  'rendez_vous': ('/', [_rex, find.text('Rendez-vous')]),
+  'rendez_vous': ('/', [_rex, find.text('Rendez-vous').first]),
   'formulaire_rendez_vous': (
     '/',
-    [_rex, find.text('Rendez-vous'), find.text('Contrôle annuel')],
+    [_rex, find.text('Rendez-vous').first, find.text('Contrôle annuel')],
   ),
   'cible': ('/', [_rex, find.text('Poids').first, find.text('Poids cible')]),
   'identite': ('/', [_rex, find.text('Allergies')]),
   'documents': ('/', [_rex, find.text('Documents')]),
+  'options_document': (
+    '/',
+    [_rex, find.text('Documents'), find.byTooltip('Options de Ordonnance.pdf')],
+  ),
   'fiche_garde': ('/', [_rex, find.text('Faire garder Rex')]),
   'vetos': ('/vets', []),
+  'nouveau_veto': ('/vets', [find.text('Ajouter un vétérinaire à la main')]),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
   'profil': ('/profile', []),
   'invitation': ('/profile', [find.text("Inviter quelqu'un")]),

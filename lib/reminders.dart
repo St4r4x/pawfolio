@@ -51,17 +51,20 @@ class DueItem {
 }
 
 /// Sorts reminders by due date, overdue ones first, leaving out past
-/// appointments. On the same day, what has a time comes last, in that order.
+/// appointments.
 List<DueItem> sortUpcoming(List<DueItem> items, {DateTime? now}) =>
     items.where((item) => !item.isAppointment || daysUntil(item.dueDate, now: now) >= 0).toList()
-      ..sort((a, b) {
-        final byDate = a.dueDate.compareTo(b.dueDate);
-        if (byDate != 0) return byDate;
-        return switch ((a.time, b.time)) {
-          (final a?, final b?) => a.compareTo(b),
-          (final a, final b) => (a == null ? 0 : 1) - (b == null ? 0 : 1),
-        };
-      });
+      ..sort((a, b) => compareDates((a.dueDate, a.time), (b.dueDate, b.time)));
+
+/// The earliest first. On the same day, what has a time comes last, in that order.
+int compareDates((DateTime, TimeOfDay?) a, (DateTime, TimeOfDay?) b) {
+  final byDate = a.$1.compareTo(b.$1);
+  if (byDate != 0) return byDate;
+  return switch ((a.$2, b.$2)) {
+    (final a?, final b?) => a.compareTo(b),
+    (final a, final b) => (a == null ? 0 : 1) - (b == null ? 0 : 1),
+  };
+}
 
 /// Declared most pressing first: the reminders screen lists its sections in
 /// this order.

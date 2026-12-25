@@ -94,11 +94,16 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
     setState(() => _state = const _Idle());
   }
 
+  /// Then back to the favorites, where the new one is.
+  Future<void> _addByHand() async {
+    if (await showFormSheet(context, const FavoriteVetForm()) && mounted) _clear();
+  }
+
   void _locate() => ref.read(locationProvider.notifier).useCurrentPosition();
 
   void _select(VetClinic clinic) {
     setState(() => _selectedId = clinic.id);
-    _mapController.move(LatLng(clinic.latitude, clinic.longitude), 15);
+    _mapController.move(clinic.position!, 15);
     final card = _cards[clinic.id]?.currentContext;
     if (card == null) return;
     Scrollable.ensureVisible(
@@ -179,7 +184,11 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
 
   Widget _buildBody() => switch (_state) {
     _Idle() => switch (ref.watch(favoriteVetsProvider)) {
-      AsyncValue(:final value?) => _Favorites(onePerClinic(value), onLocate: _locate),
+      AsyncValue(:final value?) => _Favorites(
+        onePerClinic(value),
+        onLocate: _locate,
+        onAddByHand: _addByHand,
+      ),
       AsyncError(:final error) => LoadError(
         error: error,
         onRetry: () => ref.invalidate(favoriteVetsProvider),
@@ -191,10 +200,11 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
       illustration: const Icon(Icons.location_off_outlined, size: 64),
       title: message,
     ),
-    _Success(:final clinics) when clinics.isEmpty => const EmptyState(
-      illustration: Icon(Icons.location_off_outlined, size: 64),
+    _Success(:final clinics) when clinics.isEmpty => EmptyState(
+      illustration: const Icon(Icons.location_off_outlined, size: 64),
       title: 'Aucun vétérinaire trouvé à proximité',
       subtitle: 'Essaie avec le nom de la ville la plus proche.',
+      action: _AddByHand(onPressed: _addByHand),
     ),
     _Success(:final center, :final clinics) => LayoutBuilder(
       builder: (context, constraints) => Column(
@@ -240,6 +250,7 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
               favorites.where((vet) => vet.clinic.id == clinic.id).firstOrNull,
               center,
             ),
+          _AddByHand(onPressed: _addByHand),
         ],
       ),
     );
@@ -266,12 +277,27 @@ class _LoadingCards extends StatelessWidget {
   );
 }
 
+/// For a clinic that no search finds.
+class _AddByHand extends StatelessWidget {
+  const _AddByHand({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onPressed,
+    icon: const Icon(Icons.add, size: 20),
+    label: const Text('Ajouter un vétérinaire à la main'),
+  );
+}
+
 /// Shown until something is searched for.
 class _Favorites extends StatelessWidget {
-  const _Favorites(this.vets, {required this.onLocate});
+  const _Favorites(this.vets, {required this.onLocate, required this.onAddByHand});
 
   final List<FavoriteVet> vets;
   final VoidCallback onLocate;
+  final VoidCallback onAddByHand;
 
   @override
   Widget build(BuildContext context) {
@@ -280,10 +306,17 @@ class _Favorites extends StatelessWidget {
         illustration: const Icon(Icons.favorite_border, size: 64),
         title: 'Cherche des vétérinaires près de chez toi',
         subtitle: "Garde le tien en favori pour l'appeler et y aller en un geste.",
-        action: FilledButton.icon(
-          onPressed: onLocate,
-          icon: const Icon(Icons.my_location, size: 22),
-          label: const Text('Chercher autour de moi'),
+        action: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: onLocate,
+              icon: const Icon(Icons.my_location, size: 22),
+              label: const Text('Chercher autour de moi'),
+            ),
+            _AddByHand(onPressed: onAddByHand),
+          ],
         ),
       );
     }
@@ -303,6 +336,8 @@ class _Favorites extends StatelessWidget {
               onTap: () => showFormSheet(context, FavoriteVetForm(vet: vet)),
             ),
           ),
+        const SizedBox(height: 12),
+        _AddByHand(onPressed: onAddByHand),
       ],
     );
   }

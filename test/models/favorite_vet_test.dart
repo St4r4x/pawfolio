@@ -8,6 +8,19 @@ FavoriteVet _vet(String id, String placeId) => FavoriteVet(
 );
 
 void main() {
+  test('a clinic added by hand has no position', () {
+    final vet = FavoriteVet.fromJson({
+      'id': 'a',
+      'place_id': 'manual/1',
+      'name': 'Clinique',
+      'address': null,
+      'phone': null,
+      'latitude': null,
+      'longitude': null,
+    });
+    expect(vet.clinic.position, isNull);
+  });
+
   test('a clinic added by two people of a household shows once', () {
     final vets = [_vet('a', 'lilas'), _vet('b', 'parc'), _vet('c', 'lilas')];
 

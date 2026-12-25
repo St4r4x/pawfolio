@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../formatting.dart';
 import '../../models/favorite_vet.dart';
 import '../../models/pet_document.dart';
+import '../../models/vet_visit.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/favorite_vets_provider.dart';
 import '../../providers/vet_visits_provider.dart';
@@ -40,23 +41,33 @@ class VetVisitsScreen extends ConsumerWidget {
           title: 'Aucun rendez-vous enregistré',
           subtitle: 'Ajoute le premier rendez-vous avec le bouton ci-dessous.',
         ),
-        builder: (visits) => RecordList(
-          tiles: [
-            for (final visit in visits)
-              RecordTile(
-                icon: Icons.medical_services_outlined,
-                title: visit.reason,
-                details: [
-                  withTime(shortDate(visit.visitDate), visit.time),
-                  ?vetNames[visit.vetId],
-                  ?visit.notes,
-                  ?documentCountLabel(documents, (source: ReminderSource.vetVisit, id: visit.id)),
-                ],
-                onEdit: () =>
-                    showFormSheet(context, VetVisitForm(petId: petId, existing: visit)),
-              ),
-          ],
-        ),
+        builder: (visits) {
+          Widget tile(VetVisit visit) => RecordTile(
+            icon: Icons.medical_services_outlined,
+            title: visit.reason,
+            details: [
+              withTime(shortDate(visit.visitDate), visit.time),
+              ?vetNames[visit.vetId],
+              ?visit.notes,
+              ?documentCountLabel(documents, (source: ReminderSource.vetVisit, id: visit.id)),
+            ],
+            onEdit: () => showFormSheet(context, VetVisitForm(petId: petId, existing: visit)),
+          );
+          // The next one first, while past ones start with the most recent.
+          final upcoming = visits.where((visit) => daysUntil(visit.visitDate) >= 0).toList()
+            ..sort((a, b) => compareDates((a.visitDate, a.time), (b.visitDate, b.time)));
+          final past = visits.where((visit) => daysUntil(visit.visitDate) < 0);
+          return RecordList(
+            header: upcoming.isEmpty
+                ? null
+                : RecordSection(
+                    title: 'À venir',
+                    tiles: [for (final visit in upcoming) tile(visit)],
+                    next: past.isEmpty ? null : 'Passés',
+                  ),
+            tiles: [for (final visit in past) tile(visit)],
+          );
+        },
       ),
     );
   }

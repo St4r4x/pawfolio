@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -26,15 +25,17 @@ Future<void> main() async {
   assert(SupabaseConfig.url.isNotEmpty, 'SUPABASE_URL must be passed via --dart-define');
   assert(SupabaseConfig.anonKey.isNotEmpty, 'SUPABASE_ANON_KEY must be passed via --dart-define');
   await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
-  final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
-  await scheduler.init();
-  runApp(pawfolio());
+  final container = pawfolioContainer();
+  await container
+      .read(reminderSchedulerProvider)
+      .init(onOpened: () => container.read(appRouterProvider).go('/reminders'));
+  runApp(UncontrolledProviderScope(container: container, child: const PawfolioApp()));
 }
 
-/// The app and what it holds. When something can't be loaded, the page says so
-/// and offers to try again. Riverpod would first try ten more times by itself,
-/// after Supabase's own attempts: minutes of loading without a connection.
-Widget pawfolio() => ProviderScope(retry: (_, _) => null, child: const PawfolioApp());
+/// What the app holds. When something can't be loaded, the page says so and
+/// offers to try again. Riverpod would first try ten more times by itself, after
+/// Supabase's own attempts: minutes of loading without a connection.
+ProviderContainer pawfolioContainer() => ProviderContainer(retry: (_, _) => null);
 
 class PawfolioApp extends ConsumerWidget {
   const PawfolioApp({super.key});

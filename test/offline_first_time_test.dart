@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/main.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,7 +10,11 @@ void main() {
   setUpAll(startOffline);
 
   testWidgets('without a copy, says so within seconds', (tester) async {
-    await tester.pumpWidget(pawfolio());
+    final container = pawfolioContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const PawfolioApp()),
+    );
     for (var second = 0; second < 20; second++) {
       await tester.pump(const Duration(seconds: 1));
     }

@@ -99,6 +99,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Aucun vétérinaire trouvé à proximité'), findsOneWidget);
+    expect(find.text('Ajouter un vétérinaire à la main'), findsOneWidget);
   });
 
   testWidgets('renders a map alongside the results list', (tester) async {

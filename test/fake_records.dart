@@ -131,6 +131,20 @@ class FakeDocuments implements DocumentsRepository {
   }
 
   @override
+  Future<void> rename(PetDocument document, String name) async {
+    _attempt();
+    rows[rows.indexOf(document)] = PetDocument(
+      id: document.id,
+      petId: document.petId,
+      name: name,
+      path: document.path,
+      mimeType: document.mimeType,
+      createdAt: document.createdAt,
+      record: document.record,
+    );
+  }
+
+  @override
   Future<void> delete(PetDocument document) async {
     _attempt();
     rows.remove(document);

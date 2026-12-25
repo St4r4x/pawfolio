@@ -8,6 +8,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 ## Accueil
 
 - ⭐ 🟢 Dire combien de rappels ne sont pas montrés. La liste s'arrête à trois, sans l'indiquer.
+  **Fait.**
 - 🟢 Raccourci « Peser » sur la carte d'un animal : c'est ce qu'on note le plus souvent.
 - 🟡 Avec trois animaux ou plus, passer les cartes en grille. Le troisième est hors de l'écran.
 - 🟢 Souhaiter l'anniversaire de l'animal le jour même.
@@ -17,6 +18,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - ⭐ 🟡 Prévenir la veille d'un rendez-vous. **Fait** : vers 18 h, puis le jour même vers 9 h s'il est
   après 10 h.
 - ⭐ 🟢 Ouvrir la page Rappels en touchant une notification. Aujourd'hui, elle ouvre l'accueil.
+  **Fait.**
 - 🟢 Relancer une fois quand un rappel est en retard. Passé le jour prévu, plus rien n'est envoyé.
 - 🟢 « Reporter » à une date choisie, en plus d'un jour et d'une semaine.
 - 🟡 Bouton « Ajouter » ici aussi : il faut passer par la fiche d'un animal.
@@ -25,6 +27,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 ## Fiche d'un animal
 
 - ⭐ 🟢 Filtrer l'historique (vaccins, traitements, rendez-vous, poids). Les pesées noient le reste.
+  **Fait.**
 - 🟢 Export : proposer le PDF directement, et ranger CSV et JSON sous « Autres formats ».
 - 🟡 Refaire le PDF : dates écrites « 2026-09-03 », aucune mise en page, pas de photo.
 - 🟡 « En souvenir » : garder la fiche d'un animal décédé, sans rappels. On ne peut que la supprimer.
@@ -32,7 +35,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 ## Vaccins
 
 - ⭐ 🟢 Proposer les noms courants selon l'espèce (rage, CHPPiL, leptospirose, typhus, leucose).
-  Le nom se tape en entier.
+  Le nom se tape en entier. **Fait.**
 - 🟢 Préciser le vétérinaire, comme pour un rendez-vous. Il finit dans les notes.
 
 ## Traitements
@@ -45,7 +48,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 ## Rendez-vous
 
 - ⭐ 🟡 Ajouter l'heure. **Fait.**
-- ⭐ 🟢 Séparer « À venir » et « Passés », comme sur la page Vaccins.
+- ⭐ 🟢 Séparer « À venir » et « Passés », comme sur la page Vaccins. **Fait.**
 - 🟢 « Ajouter à mon agenda » depuis un rendez-vous.
 - 🟡 Noter le prix, avec un total par an.
 
@@ -57,13 +60,14 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 
 ## Documents
 
-- ⭐ 🟢 Pouvoir renommer un document : le nom est celui du fichier.
+- ⭐ 🟢 Pouvoir renommer un document : le nom est celui du fichier. **Fait.**
 - 🟡 Aperçu des photos dans la liste, au lieu d'une icône.
-- 🟢 Ranger la corbeille dans un menu : elle est sur chaque ligne, juste à côté du nom.
+- 🟢 Ranger la corbeille dans un menu : elle est sur chaque ligne, juste à côté du nom. **Fait.**
 
 ## Vétérinaires
 
 - ⭐ 🟢 Ajouter un vétérinaire à la main. S'il manque sur OpenStreetMap, on ne peut pas l'enregistrer.
+  **Fait.**
 - 🟡 Horaires et urgences, quand OpenStreetMap les connaît.
 - 🟢 Un vétérinaire « principal », proposé d'office pour un nouveau rendez-vous.
 

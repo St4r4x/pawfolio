@@ -71,7 +71,7 @@ class RecordList extends StatelessWidget {
     padding: const EdgeInsets.all(20),
     children: [
       ?header,
-      TileCard(tiles: tiles),
+      if (tiles.isNotEmpty) TileCard(tiles: tiles),
     ],
   );
 }

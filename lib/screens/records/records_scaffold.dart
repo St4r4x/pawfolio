@@ -66,21 +66,43 @@ class PendingReminders extends ConsumerWidget {
           item,
     ];
     if (pending.isEmpty) return const SizedBox.shrink();
-    final title = Theme.of(context).textTheme.titleLarge;
+    return RecordSection(
+      title: 'À faire',
+      tiles: [
+        for (final item in pending)
+          ReminderTile(item, actions: ReminderTileActions.all, opensPet: false),
+      ],
+      next: 'Historique',
+    );
+  }
+}
+
+/// What comes before a page's main list: a titled card, then the title of that
+/// list, which needs none on its own.
+class RecordSection extends StatelessWidget {
+  const RecordSection({required this.title, required this.tiles, this.next, super.key});
+
+  final String title;
+  final List<Widget> tiles;
+
+  /// The main list's title. Null when it is empty.
+  final String? next;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: Theme.of(context).textTheme.titleLarge),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('À faire', style: title),
-        const SizedBox(height: 12),
-        TileCard(
-          tiles: [
-            for (final item in pending)
-              ReminderTile(item, actions: ReminderTileActions.all, opensPet: false),
-          ],
-        ),
-        const SizedBox(height: 28),
-        Text('Historique', style: title),
-        const SizedBox(height: 12),
+        heading(title),
+        TileCard(tiles: tiles),
+        if (next case final next?) ...[const SizedBox(height: 28), heading(next)],
       ],
     );
   }

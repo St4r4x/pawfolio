@@ -4,16 +4,18 @@ class VetClinic {
   const VetClinic({
     required this.id,
     required this.name,
-    required this.latitude,
-    required this.longitude,
+    this.latitude,
+    this.longitude,
     this.address,
     this.phone,
   });
 
   final String id;
   final String name;
-  final double latitude;
-  final double longitude;
+
+  /// Null for a clinic added by hand. A search always gives one.
+  final double? latitude;
+  final double? longitude;
   final String? address;
   final String? phone;
 
@@ -60,14 +62,22 @@ class VetClinic {
       ? null
       : Uri(scheme: 'tel', path: phone!.replaceAll(RegExp(r'[^\d+]'), ''));
 
-  /// Opens the way there in the maps app, or in the browser without one.
-  Uri get directionsLink => Uri.https('www.google.com', '/maps/dir/', {
-    'api': '1',
-    'destination': '$latitude,$longitude',
-  });
+  LatLng? get position => switch ((latitude, longitude)) {
+    (final latitude?, final longitude?) => LatLng(latitude, longitude),
+    _ => null,
+  };
 
-  double distanceMetersFrom(LatLng origin) =>
-      const Distance().distance(origin, LatLng(latitude, longitude));
+  /// Opens the way there in the maps app, or in the browser without one. Null
+  /// without a place to go to.
+  Uri? get directionsLink => switch (position == null ? address : '$latitude,$longitude') {
+    final destination? => Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': destination,
+    }),
+    null => null,
+  };
+
+  double distanceMetersFrom(LatLng origin) => const Distance().distance(origin, position!);
 
   String formattedDistanceFrom(LatLng origin) {
     final meters = distanceMetersFrom(origin);

@@ -18,7 +18,7 @@ class _FakeScheduler implements ReminderScheduler {
   bool fails = false;
 
   @override
-  Future<void> init() async {}
+  Future<void> init({required VoidCallback onOpened}) async {}
 
   @override
   Future<void> scheduleAll(List<DueItem> items) async {
