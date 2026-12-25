@@ -144,4 +144,12 @@ void main() {
     expect(clinic.directionsLink!.queryParameters['destination'], '3 rue Haute, Lyon');
     expect(const VetClinic(id: 'manual/1', name: 'Clinique').directionsLink, isNull);
   });
+
+  test('a French phone number is shown in pairs, any other as it is', () {
+    expect(phoneLabel('0472000000'), '04 72 00 00 00');
+    expect(phoneLabel('04.72.00.00.00'), '04 72 00 00 00');
+    expect(phoneLabel('04 72 00 00 00'), '04 72 00 00 00');
+    expect(phoneLabel('+33 4 72 00 00 00'), '+33 4 72 00 00 00');
+    expect(phoneLabel('3115'), '3115');
+  });
 }

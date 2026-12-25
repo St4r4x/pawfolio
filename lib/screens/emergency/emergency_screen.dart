@@ -121,11 +121,13 @@ class _ContactState extends ConsumerState<_Contact> {
     final call = phone == null
         ? Text("Son numéro n'est pas connu.", style: text.bodySmall)
         : FilledButton.icon(
-            onPressed: () =>
-                _open(phoneLink(phone), "Impossible d'ouvrir le téléphone. Compose le $phone."),
+            onPressed: () => _open(
+              phoneLink(phone),
+              "Impossible d'ouvrir le téléphone. Compose le ${phoneLabel(phone)}.",
+            ),
             icon: const Icon(Icons.call, size: 20),
             // The number is there to be typed on another phone too.
-            label: Text(phone, semanticsLabel: 'Appeler $name, $phone'),
+            label: Text(phoneLabel(phone), semanticsLabel: 'Appeler $name, ${phoneLabel(phone)}'),
           );
     final way = directions == null
         ? null

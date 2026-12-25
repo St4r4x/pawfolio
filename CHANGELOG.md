@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Birds and rodents are weighed in grams.
 - The search for vets goes up to 20 km when there are few around.
+- The position is found faster, and the search gives up after 15 seconds instead of waiting
+  for the GPS.
 
 ### Fixed
 - The search for vets missed the clinics that OpenStreetMap has as a building rather than

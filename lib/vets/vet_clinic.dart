@@ -4,6 +4,13 @@ import 'package:latlong2/latlong.dart';
 Uri phoneLink(String phone) =>
     Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^\d+]'), ''));
 
+/// [phone] in pairs when it is a French number, to read it out or type it elsewhere.
+String phoneLabel(String phone) {
+  final digits = phone.replaceAll(RegExp(r'[\s.-]'), '');
+  if (!RegExp(r'^0\d{9}$').hasMatch(digits)) return phone;
+  return [for (var i = 0; i < 10; i += 2) digits.substring(i, i + 2)].join(' ');
+}
+
 class VetClinic {
   const VetClinic({
     required this.id,

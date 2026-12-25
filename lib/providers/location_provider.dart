@@ -12,6 +12,12 @@ class LocationState {
   final String? errorMessage;
 }
 
+/// How long the phone may look for its position: inside, the GPS alone may never find it.
+const _patience = Duration(seconds: 15);
+
+/// A position this recent is still where the user is, or close enough to find a clinic.
+const _recent = Duration(minutes: 5);
+
 /// Asks the phone where it is, and for the permission to know it if need be.
 Future<LocationState> _findPosition() async {
   if (!await Geolocator.isLocationServiceEnabled()) {
@@ -33,7 +39,16 @@ Future<LocationState> _findPosition() async {
   }
 
   try {
-    final position = await Geolocator.getCurrentPosition();
+    // What the phone already knows comes at once, without waking the GPS up.
+    final known = await Geolocator.getLastKnownPosition();
+    final position = known != null && DateTime.now().difference(known.timestamp) < _recent
+        ? known
+        : await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: _patience,
+            ),
+          );
     return LocationState(
       status: LocationStatus.granted,
       position: LatLng(position.latitude, position.longitude),
