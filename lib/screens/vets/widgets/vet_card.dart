@@ -24,7 +24,7 @@ Future<bool> removeFavoriteVet(BuildContext context, FavoriteVet vet) async {
     action: 'Retirer',
   );
   if (!confirmed) return false;
-  await container.read(favoriteVetsRepositoryProvider).remove(vet.id);
+  await container.read(favoriteVetsRepositoryProvider).remove(vet);
   container.invalidate(favoriteVetsProvider);
   container.invalidate(vetVisitsProvider);
   return true;

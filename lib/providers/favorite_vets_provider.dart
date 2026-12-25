@@ -4,9 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/favorite_vet.dart';
 import '../repositories/favorite_vets_repository.dart';
 import 'current_user_id_provider.dart';
+import 'offline_provider.dart';
 
 final favoriteVetsRepositoryProvider = Provider(
-  (ref) => FavoriteVetsRepository(Supabase.instance.client),
+  (ref) => FavoriteVetsRepository(
+    Supabase.instance.client,
+    load: ref.watch(offlineCopiesProvider).load,
+  ),
 );
 
 final favoriteVetsProvider = FutureProvider<List<FavoriteVet>>((ref) {

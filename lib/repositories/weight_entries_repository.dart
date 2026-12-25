@@ -1,18 +1,23 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/weight_entry.dart';
+import 'offline_copies.dart';
 
 class WeightEntriesRepository {
-  WeightEntriesRepository(this._client);
+  WeightEntriesRepository(this._client, {this._load = loadFromServer});
 
   final SupabaseClient _client;
+  final LoadRows _load;
 
   Future<List<WeightEntry>> fetchForPet(String petId) async {
-    final rows = await _client
-        .from('weight_entries')
-        .select()
-        .eq('pet_id', petId)
-        .order('recorded_at', ascending: false);
+    final rows = await _load(
+      'weight_entries/$petId',
+      () => _client
+          .from('weight_entries')
+          .select()
+          .eq('pet_id', petId)
+          .order('recorded_at', ascending: false),
+    );
     return rows.map((row) => WeightEntry.fromJson(row)).toList();
   }
 

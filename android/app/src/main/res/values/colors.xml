@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The page color of lib/theme.dart, so that the app opens without a flash. -->
+<!-- From lib/theme.dart. -->
 <resources>
+    <!-- So that the app opens without a flash. -->
     <color name="page">#F5F4F3</color>
+    <!-- The widget. -->
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#1A1412</color>
+    <color name="muted">#665B56</color>
+    <color name="brand">#A13D26</color>
+    <color name="late">#C62828</color>
+    <color name="soon">#8A5407</color>
+    <color name="on_track">#1F7052</color>
 </resources>

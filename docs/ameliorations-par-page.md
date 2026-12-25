@@ -1,0 +1,97 @@
+# Pawfolio : améliorations page par page
+
+Revue de l'application telle qu'elle est après le lot 4, écran par écran, à partir des captures
+et du code. Rien ici n'est encore décidé.
+
+Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
+
+## Accueil
+
+- ⭐ 🟢 Dire combien de rappels ne sont pas montrés. La liste s'arrête à trois, sans l'indiquer.
+- 🟢 Raccourci « Peser » sur la carte d'un animal : c'est ce qu'on note le plus souvent.
+- 🟡 Avec trois animaux ou plus, passer les cartes en grille. Le troisième est hors de l'écran.
+- 🟢 Souhaiter l'anniversaire de l'animal le jour même.
+
+## Rappels
+
+- ⭐ 🟡 Prévenir la veille d'un rendez-vous. La notification part à 9 h le jour même : trop tard
+  pour un rendez-vous à 8 h 30.
+- ⭐ 🟢 Ouvrir la page Rappels en touchant une notification. Aujourd'hui, elle ouvre l'accueil.
+- 🟢 Relancer une fois quand un rappel est en retard. Passé le jour prévu, plus rien n'est envoyé.
+- 🟢 « Reporter » à une date choisie, en plus d'un jour et d'une semaine.
+- 🟡 Bouton « Ajouter » ici aussi : il faut passer par la fiche d'un animal.
+- 🟡 Vue calendrier du mois.
+
+## Fiche d'un animal
+
+- ⭐ 🟢 Filtrer l'historique (vaccins, traitements, rendez-vous, poids). Les pesées noient le reste.
+- 🟢 Export : proposer le PDF directement, et ranger CSV et JSON sous « Autres formats ».
+- 🟡 Refaire le PDF : dates écrites « 2026-09-03 », aucune mise en page, pas de photo.
+- 🟡 « En souvenir » : garder la fiche d'un animal décédé, sans rappels. On ne peut que la supprimer.
+
+## Vaccins
+
+- ⭐ 🟢 Proposer les noms courants selon l'espèce (rage, CHPPiL, leptospirose, typhus, leucose).
+  Le nom se tape en entier.
+- 🟢 Préciser le vétérinaire, comme pour un rendez-vous. Il finit dans les notes.
+
+## Traitements
+
+- ⭐ 🔴 Traitements sur plusieurs jours, par exemple un comprimé matin et soir pendant une semaine.
+  Seule une date de renouvellement est possible.
+- 🟢 Un champ « Dose », aujourd'hui dans les notes.
+- 🟢 Plus de types : antibiotique, anti-inflammatoire, complément.
+
+## Rendez-vous
+
+- ⭐ 🟡 Ajouter l'heure. Seule la date est enregistrée.
+- ⭐ 🟢 Séparer « À venir » et « Passés », comme sur la page Vaccins.
+- 🟢 « Ajouter à mon agenda » depuis un rendez-vous.
+- 🟡 Noter le prix, avec un total par an.
+
+## Poids
+
+- 🟢 Afficher « kg » dans le champ avant qu'on commence à taper, comme pour le poids cible.
+- 🟢 Rappel de pesée, chaque mois par exemple.
+- 🟡 Pour un chiot ou un chaton, comparer avec le mois précédent plutôt qu'avec une cible.
+
+## Documents
+
+- ⭐ 🟢 Pouvoir renommer un document : le nom est celui du fichier.
+- 🟡 Aperçu des photos dans la liste, au lieu d'une icône.
+- 🟢 Ranger la corbeille dans un menu : elle est sur chaque ligne, juste à côté du nom.
+
+## Vétérinaires
+
+- ⭐ 🟢 Ajouter un vétérinaire à la main. S'il manque sur OpenStreetMap, on ne peut pas l'enregistrer.
+- 🟡 Horaires et urgences, quand OpenStreetMap les connaît.
+- 🟢 Un vétérinaire « principal », proposé d'office pour un nouveau rendez-vous.
+
+## Conseils
+
+- 🟢 Varier les icônes : la même se répète sur toutes les cartes d'un thème.
+- 🟢 Thèmes « Santé » et « Saison » (canicule, épillets, pétards, chocolat de Noël).
+- 🟡 Garder un conseil en favori.
+
+## Profil
+
+- ⭐ 🟡 Réglages des notifications : l'heure, la veille ou le jour même.
+- 🟢 Changer de mot de passe et d'adresse email.
+- 🟢 Demander confirmation avant de se déconnecter.
+- 🟢 « Exporter toutes mes données », au même endroit que la suppression du compte.
+
+## Connexion et inscription
+
+- ⭐ 🟡 « Continuer avec Google » : gratuit, et aucun email à confirmer. Ça règle aussi
+  l'inscription des proches sans payer de nom de domaine.
+
+## Bienvenue
+
+- 🟢 Demander la race et l'âge du premier animal : les conseils et sa fiche en dépendent.
+- 🟢 Finir sur « Ajoute son dernier vaccin », pour que l'accueil ne soit pas vide.
+
+## Formulaire d'un animal
+
+- 🟢 Accepter un âge approximatif : la date exacte est souvent inconnue après une adoption.
+- 🟡 Replier les champs facultatifs. Il y en a sept.
+- 🟢 Espèces en plus : lapin, oiseau, rongeur. Tout est rangé sous « Autre ».

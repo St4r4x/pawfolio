@@ -4,9 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/treatment.dart';
 import '../repositories/treatments_repository.dart';
 import 'current_user_id_provider.dart';
+import 'offline_provider.dart';
 
 final treatmentsRepositoryProvider = Provider(
-  (ref) => TreatmentsRepository(Supabase.instance.client),
+  (ref) => TreatmentsRepository(
+    Supabase.instance.client,
+    load: ref.watch(offlineCopiesProvider).load,
+  ),
 );
 
 final treatmentsProvider = FutureProvider.family<List<Treatment>, String>((

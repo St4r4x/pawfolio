@@ -4,9 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/pet.dart';
 import '../repositories/pets_repository.dart';
 import 'current_user_id_provider.dart';
+import 'offline_provider.dart';
 
 final petsRepositoryProvider = Provider<PetsRepository>(
-  (ref) => SupabasePetsRepository(Supabase.instance.client),
+  (ref) => SupabasePetsRepository(
+    Supabase.instance.client,
+    load: ref.watch(offlineCopiesProvider).load,
+  ),
 );
 
 final petsProvider = FutureProvider<List<Pet>>((ref) {

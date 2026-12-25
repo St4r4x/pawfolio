@@ -35,6 +35,9 @@ class _FakePetsRepository implements PetsRepository {
   Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
+  Future<void> setCare(String petId, PetCare care) async {}
+
+  @override
   Future<void> delete(Pet pet) async {}
 }
 
@@ -58,7 +61,7 @@ void main() {
         accountRepositoryProvider.overrideWithValue(account),
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
         petPhotoUploaderProvider.overrideWithValue(
-          (_) async => 'https://example.com/pet-photos/rex.jpg',
+          (_, {ownerId}) async => 'https://example.com/pet-photos/rex.jpg',
         ),
       ],
     );

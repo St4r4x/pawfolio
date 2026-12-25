@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/breeds.dart';
 import '../../../error_message.dart';
 import '../../../models/pet.dart';
+import '../../../providers/current_user_id_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
@@ -108,12 +109,23 @@ class _PetFormState extends ConsumerState<PetForm> {
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
+    final userId = ref.watch(currentUserIdProvider).value;
+    final isSomeoneElses = userId != null && existing != null && existing.ownerId != userId;
     return AppFormSheet(
       title: existing == null ? 'Nouvel animal' : 'Modifier ${existing.name}',
       validate: _validate,
       onSave: _save,
       footer: existing == null
           ? null
+          : isSomeoneElses
+          ? Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                'Seule la personne qui a ajouté ${existing.name} peut supprimer sa fiche.',
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            )
           : TextButton(
               onPressed: () => _delete(existing),
               style: TextButton.styleFrom(
@@ -127,6 +139,7 @@ class _PetFormState extends ConsumerState<PetForm> {
             PetPhotoField(
               species: _species,
               photoUrl: _photoUrl,
+              ownerId: existing?.ownerId,
               onChanged: (url) => setState(() => _photoUrl = url),
             ),
             if (_error != null) InlineError(_error!),

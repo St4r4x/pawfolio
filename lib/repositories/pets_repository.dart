@@ -5,6 +5,7 @@ import '../models/pet.dart';
 import '../pet_photos.dart';
 import '../weights.dart';
 import 'documents_repository.dart';
+import 'offline_copies.dart';
 
 abstract class PetsRepository {
   Future<List<Pet>> fetchAll();
@@ -14,18 +15,25 @@ abstract class PetsRepository {
   /// Sets the range a pet's weight should stay in, or removes it.
   Future<void> setTargetWeight(String petId, WeightRange? range);
 
+  /// Sets what someone looking after a pet has to know.
+  Future<void> setCare(String petId, PetCare care);
+
   /// Deletes [pet] with all its health records, its photo and its documents.
   Future<void> delete(Pet pet);
 }
 
 class SupabasePetsRepository implements PetsRepository {
-  SupabasePetsRepository(this._client);
+  SupabasePetsRepository(this._client, {this._load = loadFromServer});
 
   final SupabaseClient _client;
+  final LoadRows _load;
 
   @override
   Future<List<Pet>> fetchAll() async {
-    final rows = await _client.from('pets').select().order('created_at');
+    final rows = await _load(
+      'pets',
+      () => _client.from('pets').select().order('created_at'),
+    );
     return rows.map((row) => Pet.fromJson(row)).toList();
   }
 
@@ -52,6 +60,14 @@ class SupabasePetsRepository implements PetsRepository {
     await _client
         .from('pets')
         .update({'target_weight_min': range?.min, 'target_weight_max': range?.max})
+        .eq('id', petId);
+  }
+
+  @override
+  Future<void> setCare(String petId, PetCare care) async {
+    await _client
+        .from('pets')
+        .update({'meals': care.meals, 'habits': care.habits, 'care_contact': care.contact})
         .eq('id', petId);
   }
 

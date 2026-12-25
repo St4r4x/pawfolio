@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
+import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/theme_mode_provider.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fake_account.dart';
+import '../fake_household.dart';
 
 void main() {
   late FakeAccount account;
@@ -20,7 +23,8 @@ void main() {
 
   Future<ProviderContainer> open(WidgetTester tester, {String? firstName = 'Camille'}) async {
     tester.view
-      ..physicalSize = const Size(780, 1688)
+      // Tall enough for the whole page.
+      ..physicalSize = const Size(780, 2200)
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
@@ -28,6 +32,7 @@ void main() {
         accountRepositoryProvider.overrideWithValue(account),
         firstNameProvider.overrideWith((ref) => Stream.value(firstName)),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
+        householdRepositoryProvider.overrideWithValue(FakeHousehold()),
         appVersionProvider.overrideWith((ref) async => '1.2.3'),
       ],
     );
@@ -103,5 +108,22 @@ void main() {
 
     expect(find.textContaining("Ton compte n'a pas été supprimé."), findsOneWidget);
     expect(find.text('Supprimer mon compte'), findsOneWidget);
+  });
+
+  testWidgets('offers the widget where the phone has them', (tester) async {
+    const channel = MethodChannel('pawfolio/reminders_widget');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return true;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+    );
+    await open(tester);
+
+    await tester.tap(find.text("Rappels sur l'écran d'accueil"));
+
+    expect(calls, ['canAdd', 'add']);
   });
 }

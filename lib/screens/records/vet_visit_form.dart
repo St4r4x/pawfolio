@@ -49,6 +49,9 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     null => vets.where((vet) => vet.id == widget.existing!.vetId).firstOrNull,
   };
 
+  List<FavoriteVet>? _clinics(List<FavoriteVet>? vets) =>
+      vets == null ? null : onePerClinic(vets, keep: widget.existing?.vetId);
+
   @override
   void dispose() {
     _reason.dispose();
@@ -58,7 +61,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
 
   Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
-    final vets = container.read(favoriteVetsProvider).value;
+    final vets = _clinics(container.read(favoriteVetsProvider).value);
     final visit = VetVisit(
       id: _id,
       petId: widget.petId,
@@ -80,7 +83,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
-    final vets = ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[];
+    final vets = _clinics(ref.watch(favoriteVetsProvider).value) ?? const <FavoriteVet>[];
     final vet = _vetAmong(vets);
     return AppFormSheet(
       title: existing == null ? 'Nouveau rendez-vous' : 'Modifier le rendez-vous',

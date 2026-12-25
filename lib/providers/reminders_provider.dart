@@ -3,10 +3,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../reminders.dart';
 import '../repositories/reminders_repository.dart';
+import 'offline_provider.dart';
 import 'pets_provider.dart';
 
 final remindersRepositoryProvider =
-    Provider((ref) => RemindersRepository(Supabase.instance.client));
+    Provider((ref) => RemindersRepository(
+    Supabase.instance.client,
+    load: ref.watch(offlineCopiesProvider).load,
+  ));
 
 final upcomingRemindersProvider = FutureProvider<List<DueItem>>((ref) async {
   final pets = await ref.watch(petsProvider.future);

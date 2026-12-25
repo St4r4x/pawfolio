@@ -18,12 +18,17 @@ String dayMonth(DateTime date) => '${_day(date)} ${_shortMonths[date.month - 1]}
 /// "12 avr. 2027"
 String shortDate(DateTime date) => '${dayMonth(date)} ${date.year}';
 
+/// "9 h 05"
+String timeOfDay(DateTime date) => '${date.hour} h ${'${date.minute}'.padLeft(2, '0')}';
+
+/// "19 novembre 2025"
+String fullDate(DateTime date) => '${_day(date)} ${_months[date.month - 1]} ${date.year}';
+
 /// "19 novembre 2025", or "Aujourd'hui, 24 décembre".
 String longDate(DateTime date, {DateTime? now}) {
-  final dayAndMonth = '${_day(date)} ${_months[date.month - 1]}';
   return daysUntil(date, now: now) == 0
-      ? "Aujourd'hui, $dayAndMonth"
-      : '$dayAndMonth ${date.year}';
+      ? "Aujourd'hui, ${_day(date)} ${_months[date.month - 1]}"
+      : fullDate(date);
 }
 
 const _weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];

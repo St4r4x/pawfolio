@@ -179,7 +179,7 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
 
   Widget _buildBody() => switch (_state) {
     _Idle() => switch (ref.watch(favoriteVetsProvider)) {
-      AsyncValue(:final value?) => _Favorites(value, onLocate: _locate),
+      AsyncValue(:final value?) => _Favorites(onePerClinic(value), onLocate: _locate),
       AsyncError(:final error) => LoadError(
         error: error,
         onRetry: () => ref.invalidate(favoriteVetsProvider),

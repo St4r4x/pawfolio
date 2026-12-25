@@ -2,14 +2,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/favorite_vet.dart';
 import '../vets/vet_clinic.dart';
+import 'offline_copies.dart';
 
 class FavoriteVetsRepository {
-  FavoriteVetsRepository(this._client);
+  FavoriteVetsRepository(this._client, {this._load = loadFromServer});
 
   final SupabaseClient _client;
+  final LoadRows _load;
 
   Future<List<FavoriteVet>> fetchAll() async {
-    final rows = await _client.from('favorite_vets').select().order('name');
+    final rows = await _load(
+      'favorite_vets',
+      () => _client.from('favorite_vets').select().order('name'),
+    );
     return rows.map(FavoriteVet.fromJson).toList();
   }
 
@@ -25,6 +30,8 @@ class FavoriteVetsRepository {
     });
   }
 
+  /// Two people of a household may each have added the same clinic: a change
+  /// applies to both copies, and so does [remove].
   Future<void> update(FavoriteVet vet) async {
     await _client
         .from('favorite_vets')
@@ -33,11 +40,11 @@ class FavoriteVetsRepository {
           'address': vet.clinic.address,
           'phone': vet.clinic.phone,
         })
-        .eq('id', vet.id);
+        .eq('place_id', vet.clinic.id);
   }
 
   /// Visits to this vet are kept, without its name.
-  Future<void> remove(String id) async {
-    await _client.from('favorite_vets').delete().eq('id', id);
+  Future<void> remove(FavoriteVet vet) async {
+    await _client.from('favorite_vets').delete().eq('place_id', vet.clinic.id);
   }
 }

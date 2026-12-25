@@ -17,8 +17,11 @@ import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
+import 'package:pawfolio/providers/household_provider.dart';
+import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/providers/reminders_widget_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/auth/forgot_password_screen.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
@@ -41,6 +44,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../due_item.dart';
 import '../fake_account.dart';
+import '../fake_household.dart';
 import '../fake_records.dart';
 
 // The whole app, with made-up pets, for the tests that look at real screens.
@@ -58,6 +62,11 @@ final _pets = [
     microchip: '250269812345678',
     allergies: 'Poulet',
     targetWeight: (min: 30, max: 32),
+    care: (
+      meals: "Matin et soir, 180 g de croquettes. Le sac est sous l'évier.",
+      habits: 'Trois promenades par jour. Il a peur des feux d\'artifice.',
+      contact: 'Camille, 06 00 00 00 00',
+    ),
   ),
   Pet(
     id: 'mia',
@@ -275,6 +284,16 @@ Future<void> openSampleApp(
         firstNameProvider.overrideWith((ref) => Stream.value('Camille')),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+        canAddWidgetProvider.overrideWith((ref) async => true),
+        copyDateProvider.overrideWithBuild(
+          (ref, _) => location == _offline ? DateTime(2026, 12, 23, 18, 5) : null,
+        ),
+        householdRepositoryProvider.overrideWithValue(
+          FakeHousehold([
+            (userId: 'u1', firstName: 'Camille'),
+            (userId: 'u2', firstName: 'Alix'),
+          ]),
+        ),
         accountRepositoryProvider.overrideWithValue(FakeAccount()),
         appVersionProvider.overrideWith((ref) async => '1.0.0'),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 24)),
@@ -314,9 +333,13 @@ Future<void> openSampleApp(
 
 final _rex = find.text('Rex');
 
+/// The home screen, without a connection.
+const _offline = '/?hors-ligne';
+
 /// Every screen worth a look: where it is, and what to tap from there.
 final sampleScreens = <String, (String, List<Finder>)>{
   'accueil': ('/', []),
+  'hors_ligne': (_offline, []),
   'rappels': ('/reminders', []),
   'fiche': ('/', [_rex]),
   'fiche_chat': ('/', [find.text('Mia')]),
@@ -331,9 +354,11 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'cible': ('/', [_rex, find.text('Poids').first, find.text('Poids cible')]),
   'identite': ('/', [_rex, find.text('Allergies')]),
   'documents': ('/', [_rex, find.text('Documents')]),
+  'fiche_garde': ('/', [_rex, find.text('Faire garder Rex')]),
   'vetos': ('/vets', []),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
   'profil': ('/profile', []),
+  'invitation': ('/profile', [find.text("Inviter quelqu'un")]),
   'connexion': ('/login', []),
   'inscription': ('/login', [find.text('Créer un compte')]),
   'bienvenue': ('/onboarding', []),

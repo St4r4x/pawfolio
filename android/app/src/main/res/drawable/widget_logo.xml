@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same paw as ic_notification.xml, in the brand color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="97"
+    android:viewportHeight="97">
+    <group android:translateX="-17.5" android:translateY="-9.0">
+        <group android:pivotX="35" android:pivotY="40" android:rotation="-24">
+            <path android:fillColor="@color/brand" android:pathData="M25.5,40a9.5,13 0,1 1,19.0 0a9.5,13 0,1 1,-19.0 0z" />
+        </group>
+        <group android:pivotX="54" android:pivotY="27" android:rotation="-7">
+            <path android:fillColor="@color/brand" android:pathData="M44,27a10,14 0,1 1,20 0a10,14 0,1 1,-20 0z" />
+        </group>
+        <group android:pivotX="78" android:pivotY="27" android:rotation="7">
+            <path android:fillColor="@color/brand" android:pathData="M68,27a10,14 0,1 1,20 0a10,14 0,1 1,-20 0z" />
+        </group>
+        <group android:pivotX="97" android:pivotY="40" android:rotation="24">
+            <path android:fillColor="@color/brand" android:pathData="M87.5,40a9.5,13 0,1 1,19.0 0a9.5,13 0,1 1,-19.0 0z" />
+        </group>
+        <path android:fillColor="@color/brand" android:pathData="M66,102C50,90 38,80 38,67c0,-9 7,-15 14.5,-15 6,0 10.5,3 13.5,8 3,-5 7.5,-8 13.5,-8C87,52 94,58 94,67c0,13 -12,23 -28,35z" />
+    </group>
+</vector>

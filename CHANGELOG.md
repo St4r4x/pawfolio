@@ -30,8 +30,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   history, photos, and documents.
 - The first name can be changed from Profil, which also shows the app's version
   and the licenses of the software it uses.
+- The home screen tells when a new version can be downloaded. Each change is
+  built, signed, and published on GitHub.
+- "Foyer", in Profil: people who live with the same animals share their pets,
+  records, documents, and favorite vets. One sends a code, good for one person
+  and two days, and the other enters it. Only the person who added a pet can
+  delete it, and leaving takes nothing away from anyone.
+- "Faire garder Rex", on a pet's page: a PDF to send to the pet-sitter, with
+  allergies, meals, habits, the treatments due during the stay, and who to call.
+  What is typed is kept for the next time.
+- A widget for the phone's home screen shows the next reminders. It can be added
+  from Profil.
+- Without a connection, the app shows the record as it was at the last one, and
+  says from when. The document files themselves, and any change, still need the
+  network.
 
 ### Changed
+- Coming back to the app after a while loads everything again.
 - The logo is on the opening screen and the welcome page. Signing in, signing up,
   and the welcome pages share the look of a pet's page.
 - New users see the welcome pages after confirming their address, and can add a
@@ -76,6 +91,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   visit with a future date now counts as an upcoming reminder on its own.
 
 ### Fixed
+- Exported files are named after the pet on Android too.
+- Without a connection, a page that can't be loaded says so after 15 seconds and
+  offers to try again, instead of loading for minutes.
 - The app no longer closes when opening a pet's empty vaccination page.
 - Signing up says to open the link sent by email when the address must be
   confirmed, instead of going back to the login page without a word, and that

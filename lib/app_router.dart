@@ -163,7 +163,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 class GoRouterRefreshStream extends ChangeNotifier {
   GoRouterRefreshStream(Stream<dynamic> stream) {
     notifyListeners();
-    _subscription = stream.asBroadcastStream().listen((_) => notifyListeners());
+    _subscription = stream.asBroadcastStream().listen(
+      (_) => notifyListeners(),
+      // Failing to renew the session changes nothing to where the user may go.
+      onError: (Object _) {},
+    );
   }
 
   late final StreamSubscription<dynamic> _subscription;

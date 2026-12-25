@@ -9,9 +9,13 @@ import '../models/pet_document.dart';
 import '../photo_details.dart';
 import '../repositories/documents_repository.dart';
 import 'current_user_id_provider.dart';
+import 'offline_provider.dart';
 
 final documentsRepositoryProvider = Provider(
-  (ref) => DocumentsRepository(Supabase.instance.client),
+  (ref) => DocumentsRepository(
+    Supabase.instance.client,
+    load: ref.watch(offlineCopiesProvider).load,
+  ),
 );
 
 final documentsProvider = FutureProvider.family<List<PetDocument>, String>((ref, petId) {

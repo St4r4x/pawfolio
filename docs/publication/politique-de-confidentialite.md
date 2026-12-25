@@ -16,9 +16,11 @@ Pour toute question ou demande : [adresse email de contact].
 | Ton adresse email et ton mot de passe (stocké sous forme chiffrée, illisible) | Te connecter et retrouver ton carnet |
 | Ton prénom, si tu le donnes | T'accueillir |
 | La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, photo | Tenir leur carnet |
+| Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
 | Leurs vaccins, traitements, visites, poids et rappels | Tenir leur carnet et te prévenir à temps |
 | Les documents que tu ajoutes (ordonnances, analyses, passeport) | Les retrouver au même endroit |
 | Tes vétérinaires favoris | Les appeler et t'y rendre |
+| Les personnes de ton foyer, si tu en invites | Partager le carnet avec elles |
 
 Pawfolio n'affiche pas de publicité, ne mesure pas ton usage et ne vend aucune donnée.
 
@@ -27,6 +29,10 @@ Pawfolio n'affiche pas de publicité, ne mesure pas ton usage et ne vend aucune 
 Elles sont hébergées par Supabase dans l'Union européenne (Paris). Les échanges avec
 l'application sont chiffrés. Les autres utilisateurs ne peuvent pas lire ton carnet.
 
+**Si tu partages un foyer**, ses membres voient et peuvent modifier la fiche, l'historique et les
+documents de tes animaux, ainsi que tes vétérinaires favoris. Ils voient ton prénom, pas ton
+adresse email. Tu peux quitter le foyer à tout moment : ils perdent alors cet accès.
+
 Deux précisions :
 
 - **Photos de profil des animaux** : elles s'ouvrent avec un lien. Ce lien n'est affiché nulle
@@ -34,6 +40,10 @@ Deux précisions :
 - **Photos envoyées** : le lieu et l'appareil de prise de vue sont retirés avant l'envoi.
 
 Les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
+
+Une copie du carnet (sans les documents) reste aussi sur ton téléphone, pour le consulter sans
+réseau. Si tu ajoutes le widget, tes prochains rappels s'affichent sur l'écran d'accueil du
+téléphone. Tout est effacé quand tu te déconnectes ou supprimes ton compte.
 
 ## Ta position
 

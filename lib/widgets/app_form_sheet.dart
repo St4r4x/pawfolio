@@ -34,6 +34,7 @@ class AppFormSheet extends ConsumerStatefulWidget {
     required this.validate,
     required this.onSave,
     this.petId,
+    this.action = 'Enregistrer',
     this.footer,
     super.key,
   });
@@ -50,6 +51,9 @@ class AppFormSheet extends ConsumerStatefulWidget {
   /// Receives the app's provider container rather than closing over a `ref`: with
   /// documents to send, saving can outlast the sheet.
   final Future<void> Function(ProviderContainer container) onSave;
+
+  /// The save button's label.
+  final String action;
 
   /// Below the save button: deleting, when editing.
   final Widget? footer;
@@ -125,7 +129,7 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
                 if (_error != null) InlineError(_error!),
                 FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+                  child: Text(_saving ? 'Un instant…' : widget.action),
                 ),
                 // Out of the way while typing, when every line of the screen
                 // counts.

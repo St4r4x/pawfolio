@@ -37,6 +37,9 @@ class FakePetsRepository implements PetsRepository {
   Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
+  Future<void> setCare(String petId, PetCare care) async {}
+
+  @override
   Future<void> delete(Pet pet) async => pets.removeWhere((p) => p.id == pet.id);
 }
 
@@ -44,7 +47,7 @@ void main() {
   testWidgets('add a pet, then add a vaccination, and see it on its page', (tester) async {
     // Tall enough for the whole page.
     tester.view
-      ..physicalSize = const Size(400, 1200)
+      ..physicalSize = const Size(400, 1600)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(

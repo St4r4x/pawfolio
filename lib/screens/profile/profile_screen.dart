@@ -8,13 +8,16 @@ import '../../providers/account_provider.dart';
 import '../../providers/app_version_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
+import '../../providers/reminders_widget_provider.dart';
 import '../../providers/theme_mode_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/person_avatar.dart';
 import '../../widgets/record_tile.dart';
 import 'widgets/first_name_form.dart';
+import 'widgets/household_section.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -28,6 +31,8 @@ class ProfileScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
           const _Identity(),
+          const _SectionTitle('Foyer'),
+          const HouseholdSection(),
           const _SectionTitle('Apparence'),
           Card(
             child: Padding(
@@ -43,6 +48,20 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
           ),
+          if (ref.watch(canAddWidgetProvider).value ?? false) ...[
+            const _SectionTitle('Widget'),
+            TileCard(
+              tiles: [
+                ListTile(
+                  leading: const Icon(Icons.widgets_outlined),
+                  title: const Text("Rappels sur l'écran d'accueil"),
+                  subtitle: const Text('Ce qui est à faire, sans ouvrir Pawfolio'),
+                  trailing: const Icon(Icons.add, size: 20),
+                  onTap: () => ref.read(remindersWidgetProvider).add(),
+                ),
+              ],
+            ),
+          ],
           const _SectionTitle('À propos'),
           TileCard(
             tiles: [
@@ -113,34 +132,18 @@ class _Identity extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final firstName = ref.watch(firstNameProvider).value;
     final email = ref.watch(emailProvider).value;
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: CircleAvatar(
-          radius: 26,
-          backgroundColor: colors.primaryContainer,
-          foregroundColor: colors.onPrimaryContainer,
-          child: firstName == null
-              ? const Icon(Icons.person_outline)
-              : ExcludeSemantics(
-                  child: Text(
-                    firstName.characters.first.toUpperCase(),
-                    // A picture made of a letter: it doesn't grow with the text.
-                    textScaler: TextScaler.noScaling,
-                    style: theme.textTheme.titleLarge!.copyWith(color: colors.onPrimaryContainer),
-                  ),
-                ),
-        ),
+        leading: PersonAvatar(firstName: firstName, radius: 26),
         title: Text(firstName ?? 'Ajoute ton prénom'),
         subtitle: email == null ? null : Text(email),
         trailing: Icon(
           Icons.edit_outlined,
           size: 20,
-          color: colors.onSurfaceVariant,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           semanticLabel: 'Modifier',
         ),
         onTap: () => showFormSheet(context, FirstNameForm(firstName: firstName)),
@@ -206,7 +209,8 @@ class _DeleteAccountTileState extends ConsumerState<_DeleteAccountTile> {
       title: 'Supprimer ton compte ?',
       message:
           'Tes animaux, leur historique, leurs photos et leurs documents seront supprimés '
-          'pour toujours. Pour en garder une copie, exporte leurs fiches avant.',
+          'pour toujours, y compris pour ton foyer. Pour en garder une copie, exporte leurs '
+          'fiches avant.',
       action: 'Supprimer mon compte',
     );
     if (!confirmed || !mounted) return;

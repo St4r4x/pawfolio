@@ -2,6 +2,9 @@ import '../date_only.dart';
 import '../formatting.dart';
 import '../weights.dart';
 
+/// What someone looking after the pet has to know.
+typedef PetCare = ({String? meals, String? habits, String? contact});
+
 class Pet {
   const Pet({
     required this.id,
@@ -16,6 +19,7 @@ class Pet {
     this.microchip,
     this.allergies,
     this.targetWeight,
+    this.care = (meals: null, habits: null, contact: null),
   });
 
   final String id;
@@ -37,6 +41,9 @@ class Pet {
   /// Changed on its own, with [PetsRepository.setTargetWeight].
   final WeightRange? targetWeight;
 
+  /// Changed on its own too, with [PetsRepository.setCare].
+  final PetCare care;
+
   factory Pet.fromJson(Map<String, dynamic> json) => Pet(
         id: json['id'] as String,
         ownerId: json['owner_id'] as String,
@@ -53,11 +60,33 @@ class Pet {
           (final num min, final num max) => (min: min.toDouble(), max: max.toDouble()),
           _ => null,
         },
+        care: (
+          meals: json['meals'] as String?,
+          habits: json['habits'] as String?,
+          contact: json['care_contact'] as String?,
+        ),
+      );
+
+  Pet withCare(PetCare care) => Pet(
+        id: id,
+        ownerId: ownerId,
+        name: name,
+        species: species,
+        breed: breed,
+        birthDate: birthDate,
+        photoUrl: photoUrl,
+        sex: sex,
+        neutered: neutered,
+        microchip: microchip,
+        allergies: allergies,
+        targetWeight: targetWeight,
+        care: care,
       );
 
   // Always sent, even when null: toInsertJson is reused for update(), and an
   // omitted key leaves the existing column untouched instead of clearing it.
-  // The target weight is left out for that very reason: this form doesn't hold it.
+  // The target weight and the care are left out for that very reason: this form
+  // doesn't hold them.
   Map<String, dynamic> toInsertJson({required String ownerId}) => {
         'owner_id': ownerId,
         'name': name,
