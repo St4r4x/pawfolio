@@ -136,7 +136,8 @@ final _heart = Treatment(
   type: 'other',
   name: 'Cardalis',
   dateGiven: DateTime(2026, 3, 2),
-  notes: 'Un demi-comprimé, avec le repas',
+  amount: '½ comprimé',
+  notes: 'Avec le repas',
   doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
   given: {(day: inDays(0), number: 0)},
 );
@@ -153,8 +154,9 @@ final _treatments = [
   Treatment(
     id: 't3',
     petId: 'rex',
-    type: 'other',
+    type: 'antibiotic',
     name: 'Amoxicilline',
+    amount: '1 comprimé',
     dateGiven: DateTime(2026, 9, 3),
     lastDay: DateTime(2026, 9, 9),
     doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],

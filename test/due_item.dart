@@ -10,6 +10,7 @@ DueItem dueItem(
   ReminderSource source = ReminderSource.vaccination,
   String recordId = 'v1',
   TimeOfDay? time,
+  String? amount,
 }) => DueItem(
   petId: petId,
   petName: petName,
@@ -18,6 +19,7 @@ DueItem dueItem(
   source: source,
   recordId: recordId,
   time: time,
+  amount: amount,
 );
 
 /// Today at midnight, [days] later.

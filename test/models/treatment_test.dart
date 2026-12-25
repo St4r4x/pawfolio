@@ -101,6 +101,18 @@ void main() {
     expect(sent, isNot(contains('treatment_doses')));
   });
 
+  test('how much to give is sent even when it was cleared', () {
+    final json = {
+      'id': 't1',
+      'pet_id': 'p1',
+      'type': 'antibiotic',
+      'name': 'Amoxicilline',
+      'date_given': '2026-12-24',
+    };
+    expect(Treatment.fromJson({...json, 'amount': '1 comprimé'}).toInsertJson()['amount'], '1 comprimé');
+    expect(Treatment.fromJson(json).toInsertJson(), containsPair('amount', null));
+  });
+
   test('a treatment given once says so, for one that used to last', () {
     final sent = Treatment(
       id: 't1',

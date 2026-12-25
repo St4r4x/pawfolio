@@ -22,6 +22,9 @@ import 'widgets/course_fields.dart';
 const treatmentTypeLabels = {
   'dewormer': 'Vermifuge',
   'antiparasitic': 'Antiparasitaire',
+  'antibiotic': 'Antibiotique',
+  'anti_inflammatory': 'Anti-inflammatoire',
+  'supplement': 'Complément',
   'other': 'Autre',
 };
 
@@ -51,6 +54,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     record: (source: ReminderSource.treatment, id: _id),
   );
   late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
+  late final _amount = TextEditingController(text: (widget.existing ?? widget.renews)?.amount);
   late final _reference = TextEditingController(text: (widget.existing ?? widget.renews)?.reference);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late String _type = (widget.existing ?? widget.renews)?.type ?? 'dewormer';
@@ -85,6 +89,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
   @override
   void dispose() {
     _name.dispose();
+    _amount.dispose();
     _reference.dispose();
     _notes.dispose();
     super.dispose();
@@ -106,6 +111,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
 
   Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
+    final amount = _amount.text.trim();
     final reference = _reference.text.trim();
     final dueDate = _isEndless ? null : _dueDate;
     final treatment = Treatment(
@@ -119,6 +125,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
       snoozedUntil: dueDate == existing?.nextDueDate ? existing?.snoozedUntil : null,
       notes: notesOrNull(_notes),
       reference: reference.isEmpty ? null : reference,
+      amount: amount.isEmpty ? null : amount,
       doseTimes: _times,
       lastDay: _lastDay,
     );
@@ -164,6 +171,13 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
           child: TextField(
             controller: _name,
             textCapitalization: TextCapitalization.sentences,
+          ),
+        ),
+        LabeledField(
+          label: 'Dose (facultatif)',
+          child: TextField(
+            controller: _amount,
+            decoration: const InputDecoration(hintText: '1 comprimé, 2 ml…'),
           ),
         ),
         LabeledField(
@@ -219,7 +233,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
             dueDate: _dueDate,
             onChanged: (date) => setState(() => _dueDate = date),
           ),
-        NotesField(controller: _notes, hint: 'Dose, réaction…'),
+        NotesField(controller: _notes, hint: 'Avec le repas, réaction…'),
         DocumentsField(_documents),
       ],
     );

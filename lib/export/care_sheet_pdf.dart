@@ -1,10 +1,12 @@
-import 'package:flutter/services.dart';
+import 'dart:typed_data';
+
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../care_sheet.dart';
 import '../formatting.dart';
 import '../models/pet.dart';
+import 'pdf_fonts.dart';
 
 // The light theme's colors: a sheet of paper is white.
 const _brand = PdfColor.fromInt(0xFFA13D26);
@@ -14,16 +16,7 @@ const _muted = PdfColor.fromInt(0xFF665B56);
 
 /// Half a sheet of paper: read on a phone, where a full one would come out tiny.
 Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) async {
-  final [text, bold, title] = [
-    for (final weight in ['Medium', 'Bold', 'ExtraBold'])
-      pw.TtfFont(await rootBundle.load('assets/fonts/Manrope-$weight.ttf')),
-  ];
-  // What the font can't draw, such as emojis, would come out as crossed boxes.
-  final known = TtfParser(text.data).charToGlyphIndexMap;
-  String clean(String text) => String.fromCharCodes(
-    text.runes.where((rune) => rune == 0x0A || known.containsKey(rune)),
-  ).replaceAll(RegExp(' +(?=[.,])'), '').trim();
-
+  final PdfFonts(:text, :bold, :title, :clean) = await PdfFonts.load();
   final pet = sheet.pet;
   final muted = const pw.TextStyle(color: _muted, fontSize: 10);
 

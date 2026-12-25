@@ -59,6 +59,7 @@ class _CourseTileState extends State<CourseTile> {
           icon: Icons.medication_outlined,
           title: course.name,
           details: [
+            ?course.amount,
             course.rhythmLabel,
             course.periodLabel,
             ?course.progressLabel(),

@@ -60,7 +60,8 @@ void main() {
         return Response(
           request.url.path.endsWith('/upcoming_reminders')
               ? '[{"pet_id":"p1","label":"Rage","due_date":"2024-06-14","source":"vaccination","record_id":"v1"},'
-                    '{"pet_id":"p1","label":"Contrôle","due_date":"2024-06-20","source":"vet_visit","record_id":"r1"}]'
+                    '{"pet_id":"p1","label":"Contrôle","due_date":"2024-06-20","source":"vet_visit","record_id":"r1"},'
+                    '{"pet_id":"p1","label":"Milbemax","due_date":"2024-06-21","source":"treatment","record_id":"t9","amount":"2 comprimés"}]'
               : '[{"id":"t1","pet_id":"p1","type":"other","name":"Amoxicilline","date_given":"2024-06-10",'
                     '"dose_times":["08:00:00","20:00:00"],"last_day":"2024-06-16",'
                     '"treatment_doses":[{"day":"2024-06-12","number":0}]},'
@@ -81,8 +82,10 @@ void main() {
     expect(items.map((item) => (item.label, item.source, item.recordId)), [
       ('Rage', ReminderSource.vaccination, 'v1'),
       ('Contrôle', ReminderSource.vetVisit, 'r1'),
+      ('Milbemax', ReminderSource.treatment, 't9'),
       ('Amoxicilline', ReminderSource.treatment, 't1'),
     ]);
+    expect(items[2].title, 'Milbemax, 2 comprimés');
     expect(items.last.dose?.at, DateTime(2024, 6, 12, 20));
     expect(items.last.petName, 'Rex');
     // Those that are over, and doses nothing shows, stay on the server.
@@ -238,6 +241,7 @@ void main() {
           'snoozed_until': null,
           'notes': null,
           'reference': null,
+          'amount': null,
           'dose_times': null,
           'last_day': null,
         },

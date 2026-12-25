@@ -27,6 +27,7 @@ class DueItem {
     required this.source,
     required this.recordId,
     this.time,
+    this.amount,
     this.course,
     this.dose,
     this.isReady = true,
@@ -44,6 +45,7 @@ class DueItem {
       time: dose.time,
       source: ReminderSource.treatment,
       recordId: course.id,
+      amount: course.amount,
       course: course,
       dose: dose,
       isReady: dose.isReady(now: now),
@@ -61,6 +63,12 @@ class DueItem {
 
   /// The vaccination, treatment or visit this reminder comes from.
   final String recordId;
+
+  /// How much to give, when a treatment says so.
+  final String? amount;
+
+  /// What it is, for whoever has to give it.
+  String get title => withAmount(label, amount);
 
   /// A vet visit, as opposed to a vaccination or treatment to renew: once its
   /// date has passed it is over, not late.

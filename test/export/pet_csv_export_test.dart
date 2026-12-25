@@ -17,7 +17,7 @@ void main() {
         Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2024, 4, 10)),
       ],
       treatments: [
-        Treatment(id: 't1', petId: 'p1', type: 'dewormer', name: 'Vermifuge', dateGiven: DateTime(2024, 5, 1)),
+        Treatment(id: 't1', petId: 'p1', type: 'dewormer', name: 'Vermifuge', amount: '1 pipette', dateGiven: DateTime(2024, 5, 1)),
         Treatment(
           id: 't2',
           petId: 'p1',
@@ -47,7 +47,7 @@ void main() {
     expect(rows, hasLength(6));
     expect(rows[0], equals(['catégorie', 'libellé', 'date', 'rappel', 'notes']));
     expect(rows[1], equals(['Vaccin', 'Rage', '2024-04-10', '', '']));
-    expect(rows[2], equals(['Traitement', 'Vermifuge', '2024-05-01', '', '']));
+    expect(rows[2], equals(['Traitement', 'Vermifuge', '2024-05-01', '', '1 pipette']));
     expect(rows[3], [
       'Traitement',
       'Amoxicilline',

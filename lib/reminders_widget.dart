@@ -32,7 +32,7 @@ class RemindersWidget {
 String widgetReminders(List<DueItem> items) => jsonEncode([
   for (final item in items.take(_kept))
     {
-      'label': item.label,
+      'label': item.title,
       'pet': item.petName,
       'date': dateOnly(item.dueDate),
       'time': item.time == null ? null : timeLabel(item.time!),

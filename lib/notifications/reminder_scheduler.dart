@@ -91,8 +91,8 @@ class ReminderScheduler {
           // An appointment is only useful with its day and time. The rest is to be
           // done today, unless it says otherwise.
           body: item.isAppointment || daysUntil(item.dueDate, now: at) > 0
-              ? '${dueLabel(item, now: at)} : ${item.label}'
-              : item.label,
+              ? '${dueLabel(item, now: at)} : ${item.title}'
+              : item.title,
         );
       }
     }
@@ -101,7 +101,7 @@ class ReminderScheduler {
       await announce(
         dose.at,
         title: item.petName,
-        body: 'À donner à ${timeLabel(dose.time)} : ${item.label}',
+        body: 'À donner à ${timeLabel(dose.time)} : ${item.title}',
         // Next to the evening's, this morning's would ask for a second tablet.
         until: item.course!.endOf(dose),
       );
