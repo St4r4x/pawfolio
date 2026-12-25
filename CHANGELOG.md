@@ -26,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - "kg" shows in a weight's field before anything is typed.
+- In the form of an appointment, the message saying that a call or directions
+  couldn't open was hidden behind the form.
 
 ## [1.2.0] - 2026-12-25
 

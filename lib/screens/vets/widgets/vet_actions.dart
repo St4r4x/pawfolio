@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/link_opener_provider.dart';
 import '../../../vets/vet_clinic.dart';
+import '../../../widgets/inline_error.dart';
 
 /// Calling a clinic, and getting there.
-class VetActions extends ConsumerWidget {
+class VetActions extends ConsumerStatefulWidget {
   const VetActions(this.clinic, {this.onAddPhone, super.key});
 
   final VetClinic clinic;
@@ -14,17 +15,27 @@ class VetActions extends ConsumerWidget {
   final VoidCallback? onAddPhone;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    Future<void> open(Uri link, String failure) async {
-      final messenger = ScaffoldMessenger.of(context);
-      try {
-        await ref.read(linkOpenerProvider)(link);
-      } catch (error) {
-        debugPrint('$error');
-        messenger.showSnackBar(SnackBar(content: Text(failure)));
-      }
-    }
+  ConsumerState<VetActions> createState() => _VetActionsState();
+}
 
+class _VetActionsState extends ConsumerState<VetActions> {
+  /// Shown right here: a SnackBar would be behind the form of an appointment.
+  String? _failure;
+
+  Future<void> _open(Uri link, String failure) async {
+    var opened = true;
+    try {
+      await ref.read(linkOpenerProvider)(link);
+    } catch (error) {
+      debugPrint('$error');
+      opened = false;
+    }
+    if (mounted) setState(() => _failure = opened ? null : failure);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final VetActions(:clinic, :onAddPhone) = widget;
     // Lined up with what is above.
     final style = TextButton.styleFrom(padding: const EdgeInsets.only(right: 12));
     return Wrap(
@@ -33,7 +44,7 @@ class VetActions extends ConsumerWidget {
         if (clinic.phone case final phone?)
           TextButton.icon(
             style: style,
-            onPressed: () => open(clinic.callLink!, 'Appel impossible. Le numéro est le $phone.'),
+            onPressed: () => _open(clinic.callLink!, 'Appel impossible. Le numéro est le $phone.'),
             icon: const Icon(Icons.call_outlined, size: 20),
             label: const Text('Appeler'),
           )
@@ -47,10 +58,11 @@ class VetActions extends ConsumerWidget {
         if (clinic.directionsLink case final link?)
           TextButton.icon(
             style: style,
-            onPressed: () => open(link, "Impossible d'ouvrir l'itinéraire."),
+            onPressed: () => _open(link, "Impossible d'ouvrir l'itinéraire."),
             icon: const Icon(Icons.directions_outlined, size: 20),
             label: const Text('Itinéraire'),
           ),
+        if (_failure case final failure?) InlineError(failure),
       ],
     );
   }
