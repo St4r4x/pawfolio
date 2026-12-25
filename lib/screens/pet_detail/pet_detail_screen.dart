@@ -15,10 +15,7 @@ import '../../widgets/pet_avatar.dart';
 import '../../widgets/round_button.dart';
 import '../../widgets/skeleton.dart';
 import '../home/widgets/pet_form.dart';
-import '../records/treatment_form.dart';
-import '../records/vaccination_form.dart';
-import '../records/vet_visit_form.dart';
-import '../records/weight_form.dart';
+import '../records/add_sheet.dart';
 import 'widgets/breed_predispositions.dart';
 import 'widgets/export_sheet.dart';
 import 'widgets/pet_history.dart';
@@ -105,7 +102,7 @@ class PetDetailScreen extends ConsumerWidget {
           ],
         ),
       ),
-      bottomNavigationBar: AddBar(onPressed: () => _showAddSheet(context, petId)),
+      bottomNavigationBar: AddBar(onPressed: () => showAddSheet(context, {petId: pet.name})),
     );
   }
 }
@@ -241,42 +238,4 @@ class _Identity extends StatelessWidget {
       ],
     );
   }
-}
-
-void _showAddSheet(BuildContext context, String petId) {
-  final forms = [
-    (Icons.vaccines_outlined, 'Un vaccin', VaccinationForm(petId: petId)),
-    (Icons.medication_outlined, 'Un traitement', TreatmentForm(petId: petId)),
-    (Icons.medical_services_outlined, 'Un rendez-vous', VetVisitForm(petId: petId)),
-    (Icons.monitor_weight_outlined, 'Une pesée', WeightForm(petId: petId)),
-  ];
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text('Ajouter', style: Theme.of(sheetContext).textTheme.titleLarge),
-            ),
-            for (final (icon, label, form) in forms)
-              ListTile(
-                leading: Icon(icon),
-                title: Text(label),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  showFormSheet(context, form);
-                },
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    ),
-  );
 }

@@ -421,6 +421,7 @@ final datedScreens = <String, (String, List<Finder>)>{
   'anniversaire': (_birthday, []),
   'peser': ('/', [_weighRex]),
   'reporter': ('/reminders', [find.text('Reporter').first]),
+  'calendrier': ('/reminders', [find.byTooltip('Voir le calendrier')]),
   'nouveau_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Ajouter')]),
   'nouveau_traitement': (
     '/',
@@ -439,6 +440,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'accueil': ('/', []),
   'hors_ligne': (_offline, []),
   'rappels': ('/reminders', []),
+  'ajouter_rappel': ('/reminders', [find.byTooltip('Ajouter')]),
   'fiche': ('/', [_rex]),
   'fiche_chat': ('/', [find.text('Mia')]),
   'vaccins': ('/', [_rex, find.text('Vaccins').first]),

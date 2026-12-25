@@ -77,14 +77,17 @@ class PetTiles extends StatelessWidget {
           icon: Icons.monitor_weight_outlined,
           label: 'Poids',
           value: weights.isEmpty ? 'Aucun' : weightLabel(weights.first.weightKg),
-          footer: switch ((weights, pet.targetWeight)) {
+          footer: switch ((weights, isGrowing(pet.birthDate) ? null : pet.targetWeight)) {
             ([], _) => const _Footnote('À compléter'),
             ([final last, ...], final target?) => switch (targetStatus(last.weightKg, target)) {
               (:final urgency, :final label) => StatusPill(urgency: urgency, label: label),
             },
             ([final only], null) => _Footnote('Le ${shortDate(only.recordedAt)}'),
             ([final last, final previous, ...], null) => _Footnote(
-              weightChangeLabel(last, previous),
+              weightChangeLabel(
+                last,
+                (isGrowing(pet.birthDate) ? aMonthBefore(weights) : null) ?? previous,
+              ),
             ),
           },
           chart: weights.length < 2 ? null : _Sparkline(weights.take(6).toList().reversed.toList()),

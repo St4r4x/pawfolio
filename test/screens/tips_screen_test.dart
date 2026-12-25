@@ -10,6 +10,7 @@ import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/tips/tips_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final day = DateTime(2026, 12, 24);
@@ -52,5 +53,50 @@ void main() {
         expect(find.text(tip.title), expected ? findsOneWidget : findsNothing, reason: tip.title);
       }
     }
+  });
+
+  testWidgets('a tip can be kept, and found again', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view
+      ..physicalSize = const Size(400, 4000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> open() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            petsProvider.overrideWith((ref) async => <Pet>[]),
+            clockProvider.overrideWithValue(() => day),
+          ],
+          child: const MaterialApp(home: TipsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    final favorites = find.widgetWithText(ChoiceChip, 'Favoris');
+    expect(favorites, findsNothing);
+    final kept = tips.firstWhere(
+      (tip) => tip.theme == TipTheme.travel && tip != tipOfTheDay(day, const {}),
+    );
+    await tap(find.widgetWithText(ChoiceChip, 'Voyage'));
+    await tap(find.byTooltip('Garder « ${kept.title} » en favori'));
+
+    // Still there the next time.
+    await open();
+    await tap(find.widgetWithText(ChoiceChip, 'Alimentation'));
+    expect(find.text(kept.title), findsNothing);
+    await tap(favorites);
+    expect(find.text(kept.title), findsOneWidget);
+
+    await tap(find.byTooltip('Retirer « ${kept.title} » des favoris'));
+    expect(find.textContaining('Touche le cœur'), findsOneWidget);
   });
 }

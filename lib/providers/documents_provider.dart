@@ -25,6 +25,13 @@ final documentsProvider = FutureProvider.family<List<PetDocument>, String>((ref,
   return ref.watch(documentsRepositoryProvider).fetchForPet(petId);
 });
 
+/// Where to get the photo at a path of the documents bucket, for its small picture in
+/// the list. By path: renaming a document must not download its photo again.
+final documentPreviewProvider = FutureProvider.family<Uri, String>((ref, path) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(documentsRepositoryProvider).link(path, lifetime: const Duration(hours: 1));
+});
+
 enum DocumentOrigin { camera, gallery, pdf }
 
 /// Lets the user choose files on their phone. Returns none when they cancel.

@@ -113,7 +113,7 @@ void main() {
         now: DateTime(2026, 12, 25),
       ),
       [
-        'Maine Coon · 6 ans',
+        'Maine Coon · 6\u00a0ans',
         'Née le 1er mai 2020 · Femelle, stérilisée',
         'Puce 250 269 812 345 678',
       ],

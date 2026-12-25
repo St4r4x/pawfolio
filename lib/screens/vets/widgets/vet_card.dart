@@ -5,6 +5,7 @@ import '../../../error_message.dart';
 import '../../../models/favorite_vet.dart';
 import '../../../providers/favorite_vets_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
+import '../../../vets/opening_hours.dart';
 import '../../../vets/vet_clinic.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/confirm_dialog.dart';
@@ -35,6 +36,7 @@ class VetCard extends ConsumerStatefulWidget {
   const VetCard({
     required this.clinic,
     this.favorite,
+    this.found,
     this.distance,
     this.selected = false,
     this.onTap,
@@ -45,6 +47,9 @@ class VetCard extends ConsumerStatefulWidget {
 
   /// Set when this clinic is one of the user's favorites.
   final FavoriteVet? favorite;
+
+  /// What the search says about it, which may have its opening hours.
+  final VetClinic? found;
   final String? distance;
 
   /// The one shown on the map.
@@ -78,9 +83,13 @@ class _VetCardState extends ConsumerState<VetCard> {
 
   @override
   Widget build(BuildContext context) {
-    final VetCard(:clinic, :favorite, :distance, :selected, :onTap) = widget;
+    final VetCard(:clinic, :favorite, :found, :distance, :selected, :onTap) = widget;
     final colors = Theme.of(context).colorScheme;
     final details = [?clinic.address, ?distance].join(' · ');
+    final hours = [
+      ...?openingHoursLines(found?.hours),
+      if (found?.takesEmergencies ?? false) 'Prend les urgences',
+    ];
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
@@ -103,6 +112,25 @@ class _VetCardState extends ConsumerState<VetCard> {
             ),
             onTap: onTap,
           ),
+          if (hours.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Icon(
+                    Icons.schedule,
+                    size: 18,
+                    color: colors.onSurfaceVariant,
+                    semanticLabel: 'Horaires',
+                  ),
+                  Expanded(
+                    child: Text(hours.join('\n'), style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                ],
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 4, 4),
             child: VetActions(

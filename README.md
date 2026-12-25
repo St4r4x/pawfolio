@@ -30,8 +30,8 @@ date. They follow GitHub's light or dark theme, as the app follows the phone's.
   needed, with a barcode scanner), vet visits, weight, and documents such as
   prescriptions, for as many pets as you like
 - **Reminders**: a notification on the day, and the evening before a visit, at the
-  times you choose; one tap to say it is done and plan the next one; and a widget
-  for the phone's home screen
+  times you choose; one tap to say it is done and plan the next one; a calendar of
+  the month; and a widget for the phone's home screen
 - **Household**: people who live with the same pets share their records, with a
   one-time code
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and

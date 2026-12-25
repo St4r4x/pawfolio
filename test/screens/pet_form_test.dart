@@ -172,6 +172,12 @@ void main() {
     await pumpApp(tester, repo);
     await openEditForm(tester);
 
+    // Nothing to show there yet.
+    expect(find.text('Femelle').hitTestable(), findsNothing);
+    await tester.ensureVisible(find.text('Plus de détails'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plus de détails'));
+    await tester.pumpAndSettle();
     final microchip = find.widgetWithText(TextField, '15 chiffres');
     await tester.ensureVisible(microchip);
     await tester.enterText(microchip, '25026981234567');

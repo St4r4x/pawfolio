@@ -145,6 +145,20 @@ void main() {
       expect(find.text('scan_0012.pdf'), findsNothing);
     });
 
+    testWidgets('photos are shown in small, a PDF has an icon', (tester) async {
+      records = FakeRecords(
+        documents: [_document('Radio', mimeType: 'image/jpeg'), _document('Ordonnance.pdf')],
+      );
+      await pumpScreen(tester, screen);
+
+      final preview = tester.widget<Image>(find.byType(Image)).image as ResizeImage;
+      expect((preview.imageProvider as NetworkImage).url, 'https://files.test/u1/p1/Radio');
+      expect(preview.width, 80);
+      // Neither is there while it can't be downloaded, which is always so in tests.
+      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.picture_as_pdf_outlined), findsOneWidget);
+    });
+
     testWidgets("open in the phone's reader, or in the app for a photo", (tester) async {
       records = FakeRecords(
         documents: [_document('a.pdf'), _document('b.jpg', mimeType: 'image/jpeg')],

@@ -29,6 +29,30 @@ void main() {
     expect(weightChangeLabel(entry(32.1, DateTime(2026, 9, 13)), before), 'Stable en 10 jours');
   });
 
+  test('a dog or a cat grows for a year', () {
+    final now = DateTime(2026, 12, 24);
+    expect(isGrowing(DateTime(2025, 12, 25), now: now), isTrue);
+    expect(isGrowing(DateTime(2025, 12, 24), now: now), isFalse);
+    expect(isGrowing(null, now: now), isFalse);
+  });
+
+  test('aMonthBefore takes the weighing closest to a month', () {
+    List<WeightEntry> weighed(List<int> daysAgo) => [
+      for (final days in daysAgo)
+        WeightEntry(
+          id: '$days',
+          petId: 'p1',
+          weightKg: 10,
+          recordedAt: DateTime(2026, 12, 24 - days),
+        ),
+    ];
+    expect(aMonthBefore(weighed([0, 7, 21, 28, 40, 90]))?.id, '28');
+    // Counted from the last weighing, not from today.
+    expect(aMonthBefore(weighed([10, 38, 60]))?.id, '38');
+    expect(aMonthBefore(weighed([0, 7, 90])), isNull);
+    expect(aMonthBefore(weighed([0])), isNull);
+  });
+
   test('parseWeight takes a comma or a dot, and refuses anything else', () {
     expect(parseWeight(' 4,5 '), 4.5);
     expect(parseWeight('12.25'), 12.25);

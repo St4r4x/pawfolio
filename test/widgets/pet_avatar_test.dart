@@ -23,15 +23,17 @@ void main() {
     expect(find.byIcon(Icons.pets), findsOneWidget);
   });
 
-  testWidgets('with a photoUrl, shows the photo instead of any icon', (tester) async {
+  testWidgets('a photo that cannot be read leaves the drawing', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: PetAvatar(species: 'dog', photoUrl: 'https://example.com/rex.jpg')),
     );
-
-    final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
-    final resized = avatar.backgroundImage as ResizeImage;
+    final resized = tester.widget<Image>(find.byType(Image)).image as ResizeImage;
     expect(resized.imageProvider, isA<NetworkImage>().having((i) => i.url, 'url', 'https://example.com/rex.jpg'));
+    // Not while it is on its way.
     expect(find.byType(SvgPicture), findsNothing);
-    expect(find.byIcon(Icons.pets), findsNothing);
+
+    // Every download fails in tests.
+    await tester.pumpAndSettle();
+    expect(find.byType(SvgPicture), findsOneWidget);
   });
 }

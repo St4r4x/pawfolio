@@ -34,6 +34,9 @@ String withAmount(String name, String? amount) => amount == null ? name : '$name
 /// "19 novembre 2025"
 String fullDate(DateTime date) => '${_day(date)} ${_months[date.month - 1]} ${date.year}';
 
+/// "novembre 2025"
+String monthLabel(DateTime date) => '${_months[date.month - 1]} ${date.year}';
+
 /// "19 novembre 2025", or "Aujourd'hui, 24 décembre".
 String longDate(DateTime date, {DateTime? now}) {
   return daysUntil(date, now: now) == 0
@@ -67,9 +70,9 @@ String ageLabel(DateTime birthDate, {DateTime? now}) {
   var months = (today.year - birthDate.year) * 12 + today.month - birthDate.month;
   if (today.day < birthDate.day) months--;
   if (months < 1) return "moins d'un mois";
-  if (months < 12) return '$months mois';
+  if (months < 12) return '$months\u00a0mois';
   final years = months ~/ 12;
-  return years == 1 ? '1 an' : '$years ans';
+  return years == 1 ? '1\u00a0an' : '$years\u00a0ans';
 }
 
 /// How old someone born on [birthDate] turns today, or null on any other day.

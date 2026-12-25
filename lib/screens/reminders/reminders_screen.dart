@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../models/pet.dart';
 import '../../motion.dart';
+import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
+import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
+import '../home/widgets/pet_form.dart';
+import '../records/add_sheet.dart';
+import 'widgets/reminder_calendar.dart';
 import 'widgets/reminder_tile.dart';
 
 const _sectionTitles = {
@@ -17,58 +23,100 @@ const _sectionTitles = {
   ReminderUrgency.later: 'Plus tard',
 };
 
-class RemindersScreen extends ConsumerWidget {
+class RemindersScreen extends ConsumerStatefulWidget {
   const RemindersScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RemindersScreen> createState() => _RemindersScreenState();
+}
+
+class _RemindersScreenState extends ConsumerState<RemindersScreen> {
+  bool _calendar = false;
+
+  /// Without a pet, that comes first.
+  void _add(List<Pet> pets) => pets.isEmpty
+      ? showFormSheet(context, const PetForm())
+      : showAddSheet(context, {for (final pet in pets) pet.id: pet.name});
+
+  @override
+  Widget build(BuildContext context) {
+    final reminders = ref.watch(upcomingRemindersProvider);
+    final pets = ref.watch(petsProvider).value;
+    final add = pets == null ? null : () => _add(pets);
     return Scaffold(
-      appBar: AppBar(title: const Text('Rappels')),
+      appBar: AppBar(
+        title: const Text('Rappels'),
+        actions: [
+          if (reminders.value?.isNotEmpty ?? false)
+            IconButton(
+              icon: Icon(_calendar ? Icons.view_agenda_outlined : Icons.calendar_month_outlined),
+              tooltip: _calendar ? 'Voir la liste' : 'Voir le calendrier',
+              onPressed: () => setState(() => _calendar = !_calendar),
+            ),
+          IconButton(icon: const Icon(Icons.add), tooltip: 'Ajouter', onPressed: add),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: AsyncBody(
-        value: ref.watch(upcomingRemindersProvider),
+        value: reminders,
         onRetry: () => ref.invalidate(upcomingRemindersProvider),
-        empty: const EmptyState(
-          illustration: LineIllustration('no_reminders'),
+        empty: EmptyState(
+          illustration: const LineIllustration('no_reminders'),
           title: 'Aucun rappel à venir',
           subtitle: 'Les vaccins, traitements et visites à venir apparaîtront ici.',
-        ),
-        builder: (items) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          children: AnimateList(
-            interval: AppMotion.durationOrInstant(context, AppMotion.staggerStep),
-            effects: [
-              FadeEffect(
-                duration: AppMotion.durationOrInstant(context, AppMotion.microDuration),
-                curve: AppMotion.entranceCurve,
-              ),
-            ],
-            children: [
-              for (final MapEntry(key: urgency, value: title) in _sectionTitles.entries)
-                if (items.where((item) => reminderUrgency(item.dueDate) == urgency).toList()
-                    case final section when section.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 28),
-                    child: TileCard(
-                      tiles: [
-                        for (final item in section)
-                          ReminderTile(
-                            item,
-                            actions: urgency == ReminderUrgency.later
-                                ? ReminderTileActions.none
-                                : ReminderTileActions.all,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-            ],
+          action: FilledButton.icon(
+            onPressed: add,
+            icon: const Icon(Icons.add, size: 22),
+            label: const Text('Ajouter'),
           ),
         ),
+        builder: (items) => _calendar ? ReminderCalendar(items) : _ReminderList(items),
       ),
     );
   }
+}
+
+/// Every reminder, the most pressing first.
+class _ReminderList extends StatelessWidget {
+  const _ReminderList(this.items);
+
+  final List<DueItem> items;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+    children: AnimateList(
+      interval: AppMotion.durationOrInstant(context, AppMotion.staggerStep),
+      effects: [
+        FadeEffect(
+          duration: AppMotion.durationOrInstant(context, AppMotion.microDuration),
+          curve: AppMotion.entranceCurve,
+        ),
+      ],
+      children: [
+        for (final MapEntry(key: urgency, value: title) in _sectionTitles.entries)
+          if (items.where((item) => reminderUrgency(item.dueDate) == urgency).toList()
+              case final section when section.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 28),
+              child: TileCard(
+                tiles: [
+                  for (final item in section)
+                    ReminderTile(
+                      item,
+                      actions: urgency == ReminderUrgency.later
+                          ? ReminderTileActions.none
+                          : ReminderTileActions.all,
+                    ),
+                ],
+              ),
+            ),
+          ],
+      ],
+    ),
+  );
 }

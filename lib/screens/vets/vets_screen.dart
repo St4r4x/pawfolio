@@ -261,6 +261,7 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
     // Corrected by hand, a favorite knows better than the search.
     clinic: favorite?.clinic ?? clinic,
     favorite: favorite,
+    found: clinic,
     distance: clinic.formattedDistanceFrom(center),
     selected: clinic.id == _selectedId,
     onTap: () => _select(clinic),

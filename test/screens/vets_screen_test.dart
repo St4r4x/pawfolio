@@ -31,7 +31,8 @@ void main() {
     );
     final vetClient = MockClient(
       (request) async => http.Response(
-        '{"elements":[{"type":"node","id":1,"lat":48.857,"lon":2.353,"tags":{"name":"Clinique du Parc"}}]}',
+        '{"elements":[{"type":"node","id":1,"lat":48.857,"lon":2.353,"tags":{"name":"Clinique du Parc",'
+        '"opening_hours":"Mo-Fr 08:30-19:00","emergency":"yes"}}]}',
         200,
       ),
     );
@@ -53,6 +54,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Clinique du Parc'), findsOneWidget);
+    expect(find.textContaining('8\u00a0h\u00a030 – 19\u00a0h'), findsOneWidget);
+    expect(find.textContaining('Prend les urgences'), findsOneWidget);
   });
 
   testWidgets('shows an explicit error when the address has no match', (tester) async {

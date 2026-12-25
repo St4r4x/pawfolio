@@ -34,10 +34,10 @@ void main() {
   test('ages turn over on the birthday, not before', () {
     final now = DateTime(2026, 12, 24);
     expect(ageLabel(DateTime(2026, 11, 25), now: now), "moins d'un mois");
-    expect(ageLabel(DateTime(2026, 11, 24), now: now), '1 mois');
-    expect(ageLabel(DateTime(2025, 12, 25), now: now), '11 mois');
-    expect(ageLabel(DateTime(2025, 12, 24), now: now), '1 an');
-    expect(ageLabel(DateTime(2021, 3, 1), now: now), '5 ans');
+    expect(ageLabel(DateTime(2026, 11, 24), now: now), '1\u00a0mois');
+    expect(ageLabel(DateTime(2025, 12, 25), now: now), '11\u00a0mois');
+    expect(ageLabel(DateTime(2025, 12, 24), now: now), '1\u00a0an');
+    expect(ageLabel(DateTime(2021, 3, 1), now: now), '5\u00a0ans');
   });
 
   test('weights use a comma and drop a useless zero', () {

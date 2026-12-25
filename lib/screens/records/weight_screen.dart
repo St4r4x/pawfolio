@@ -36,7 +36,7 @@ class WeightScreen extends ConsumerWidget {
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              WeightSummary(petId: petId, entries: entries, target: pet?.targetWeight),
+              WeightSummary(petId: petId, entries: entries, pet: pet),
               const SizedBox(height: 28),
               Text('Pesées', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
