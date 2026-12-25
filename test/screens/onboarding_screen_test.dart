@@ -39,6 +39,15 @@ class _FakePetsRepository implements PetsRepository {
   Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
+  Future<void> setWeighing(String petId, WeighingPlan? plan) async {}
+
+  @override
+  Future<void> postponeWeighing(String petId, DateTime until) async {}
+
+  @override
+  Future<void> setDiedOn(String petId, DateTime? date) async {}
+
+  @override
   Future<void> setCare(String petId, PetCare care) async {}
 
   @override
@@ -96,6 +105,13 @@ void main() {
   Future<void> goToPetStep(WidgetTester tester) async {
     await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
+  }
+
+  /// Below the fold.
+  Future<void> addPet(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter'));
   }
 
   testWidgets('saves the first name, then asks about the pet', (tester) async {
@@ -161,7 +177,7 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextField).last, 'Maine Coon');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ajouter'));
+    await addPet(tester);
     await tester.pumpAndSettle();
 
     expect(pets.created?.name, 'Mia');
@@ -183,7 +199,7 @@ void main() {
     await open(tester);
     await goToPetStep(tester);
     await tester.enterText(find.byType(TextField).first, 'Rex');
-    await tester.tap(find.text('Ajouter'));
+    await addPet(tester);
     await tester.pumpAndSettle();
 
     // Closed without a vaccine: still time for one.
@@ -222,7 +238,7 @@ void main() {
     await open(tester);
     await goToPetStep(tester);
 
-    await tester.tap(find.text('Ajouter'));
+    await addPet(tester);
     await tester.pump();
 
     expect(find.text('Indique le nom de ton animal.'), findsOneWidget);
@@ -235,7 +251,7 @@ void main() {
     await goToPetStep(tester);
 
     await tester.enterText(find.byType(TextField).first, 'Rex');
-    await tester.tap(find.text('Ajouter'));
+    await addPet(tester);
     await tester.pump();
 
     expect(

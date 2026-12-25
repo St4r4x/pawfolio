@@ -23,6 +23,7 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
   late final _name = TextEditingController(text: widget.vet?.clinic.name);
   late final _phone = TextEditingController(text: widget.vet?.clinic.phone);
   late final _address = TextEditingController(text: widget.vet?.clinic.address);
+  late bool _isMain = widget.vet?.isMain ?? false;
 
   @override
   void dispose() {
@@ -65,6 +66,9 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
         await (vet == null
             ? repository.add(clinic)
             : repository.update(FavoriteVet(id: vet.id, clinic: clinic)));
+        if (_isMain != (vet?.isMain ?? false)) {
+          await repository.setMain(_isMain ? clinic.id : null);
+        }
         container.invalidate(favoriteVetsProvider);
       },
       fields: [
@@ -79,6 +83,13 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
         LabeledField(
           label: 'Adresse (facultatif)',
           child: TextField(controller: _address, keyboardType: TextInputType.streetAddress),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Vétérinaire principal'),
+          subtitle: const Text("Proposé d'office pour un rendez-vous ou un vaccin."),
+          value: _isMain,
+          onChanged: (isMain) => setState(() => _isMain = isMain),
         ),
       ],
     );

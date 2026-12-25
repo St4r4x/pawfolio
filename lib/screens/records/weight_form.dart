@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../formatting.dart';
 import '../../models/weight_entry.dart';
+import '../../providers/reminders_provider.dart';
 import '../../providers/weight_entries_provider.dart';
 import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
@@ -43,6 +44,8 @@ class _WeightFormState extends ConsumerState<WeightForm> {
     final repository = container.read(weightEntriesRepositoryProvider);
     await (existing == null ? repository.create(entry) : repository.update(entry));
     container.invalidate(weightEntriesProvider(widget.petId));
+    // The next weighing counts from the last.
+    container.invalidate(upcomingRemindersProvider);
   }
 
   @override
@@ -62,7 +65,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
                   container.read(weightEntriesRepositoryProvider).delete(existing.id),
               onRestore: (container) =>
                   container.read(weightEntriesRepositoryProvider).create(existing),
-              refreshes: [weightEntriesProvider(widget.petId)],
+              refreshes: [weightEntriesProvider(widget.petId), upcomingRemindersProvider],
             ),
       fields: [
         WeightField(label: 'Poids', controller: _weight),

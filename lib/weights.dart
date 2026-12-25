@@ -11,6 +11,36 @@ String weightRangeLabel(WeightRange range) => range.min == range.max
     ? weightLabel(range.min)
     : '${decimal(range.min)} à ${weightLabel(range.max)}';
 
+/// How often to weigh a pet, by its name in the database.
+enum WeighingRhythm {
+  week('Chaque semaine'),
+  month('Chaque mois'),
+  quarter('Tous les 3 mois');
+
+  const WeighingRhythm(this.label);
+
+  final String label;
+
+  static WeighingRhythm? fromJson(Object? json) =>
+      values.where((rhythm) => rhythm.name == json).firstOrNull;
+
+  DateTime after(DateTime date) => switch (this) {
+    week => DateTime(date.year, date.month, date.day + 7),
+    month => addMonths(date, 1),
+    quarter => addMonths(date, 3),
+  };
+}
+
+/// When to be reminded to weigh a pet: so long after the last time, but never before
+/// [from], the day the reminder was asked for or postponed to.
+typedef WeighingPlan = ({WeighingRhythm every, DateTime from});
+
+/// When to weigh a pet again. [last] is null when it never was.
+DateTime nextWeighing(WeighingPlan plan, {DateTime? last}) {
+  final due = last == null ? plan.from : plan.every.after(last);
+  return due.isBefore(plan.from) ? plan.from : due;
+}
+
 /// Where a weight stands against the target: "Dans la cible", or how far off.
 ({ReminderUrgency urgency, String label}) targetStatus(double weightKg, WeightRange target) {
   String gap(double kilograms) => weightLabel((kilograms * 1000).round() / 1000);
@@ -34,9 +64,9 @@ String weightChangeLabel(WeightEntry last, WeightEntry previous) {
   return '$change en ${days < 45 ? '$days jour${days > 1 ? 's' : ''}' : '$months mois'}';
 }
 
-/// Whether a pet born on [birthDate] is still growing, as most dogs and cats do for a
-/// year. Its weight says something from one month to the next, not against a target.
-bool isGrowing(DateTime? birthDate, {DateTime? now}) =>
+/// Whether a pet born on [birthDate] may still be growing, as most dogs and cats do for
+/// a year.
+bool isYoung(DateTime? birthDate, {DateTime? now}) =>
     birthDate != null && daysUntil(addMonths(birthDate, 12), now: now) > 0;
 
 /// The weighing closest to a month before the last one, or null. [entries] has the most

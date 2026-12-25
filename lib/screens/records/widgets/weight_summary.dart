@@ -13,6 +13,7 @@ import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/status_pill.dart';
 import '../target_weight_form.dart';
+import '../weighing_form.dart';
 
 enum _Period {
   threeMonths('3 mois', 3),
@@ -58,7 +59,7 @@ class _WeightSummaryState extends State<WeightSummary> {
   Widget build(BuildContext context) {
     final WeightSummary(:entries, :pet) = widget;
     final target = pet?.targetWeight;
-    final growing = isGrowing(pet?.birthDate);
+    final growing = pet?.isGrowing ?? false;
     final text = Theme.of(context).textTheme;
     final last = entries.first;
     final shown = entries.where(_period.contains).toList();
@@ -133,43 +134,69 @@ class _WeightSummaryState extends State<WeightSummary> {
               ],
             ),
           ),
-          const Divider(indent: 16, endIndent: 16),
-          ListTile(
-            title: Row(
-              spacing: 8,
-              children: [
-                const Flexible(child: Text('Poids cible')),
-                // Doubles as the key of the curve's zone.
-                if (shownTarget != null && _days(shown) > 0)
-                  Container(
-                    width: 16,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: StatusColors.of(context).onTrack.soft,
-                      border: Border.all(color: StatusColors.of(context).onTrack.strong),
-                      borderRadius: BorderRadius.circular(3),
+          // Neither is of any use any more for a pet that died.
+          if (pet == null || !pet.isInMemory) ...[
+            const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              title: Row(
+                spacing: 8,
+                children: [
+                  const Flexible(child: Text('Poids cible')),
+                  // Doubles as the key of the curve's zone.
+                  if (shownTarget != null && _days(shown) > 0)
+                    Container(
+                      width: 16,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: StatusColors.of(context).onTrack.soft,
+                        border: Border.all(color: StatusColors.of(context).onTrack.strong),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
+              subtitle: Text(
+                switch (target) {
+                  null when growing => "Pour plus tard, une fois adulte.",
+                  null => 'Ajoute la fourchette conseillée par ton véto.',
+                  final target when growing => "${weightRangeLabel(target)}, à l'âge adulte",
+                  final target => weightRangeLabel(target),
+                },
+              ),
+              trailing: Icon(
+                target == null ? Icons.add : Icons.edit_outlined,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              onTap: () => showFormSheet(
+                context,
+                TargetWeightForm(petId: widget.petId, existing: target),
+              ),
             ),
-            subtitle: Text(
-              switch (target) {
-                null when growing => "Pour plus tard, une fois adulte.",
-                null => 'Ajoute la fourchette conseillée par ton véto.',
-                final target when growing => "${weightRangeLabel(target)}, à l'âge adulte",
-                final target => weightRangeLabel(target),
-              },
+            const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              title: const Text('Rappel de pesée'),
+              subtitle: Text(
+                switch (pet?.weighing) {
+                  null => 'Pour ne pas oublier de le peser.',
+                  final plan =>
+                    '${plan.every.label}, prochaine fois le '
+                        '${shortDate(nextWeighing(plan, last: last.recordedAt))}',
+                },
+              ),
+              trailing: Icon(
+                pet?.weighing == null ? Icons.add : Icons.edit_outlined,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              onTap: pet == null
+                  ? null
+                  : () => showFormSheet(
+                      context,
+                      WeighingForm(pet: pet, lastWeighing: last.recordedAt),
+                    ),
             ),
-            trailing: Icon(
-              target == null ? Icons.add : Icons.edit_outlined,
-              size: 20,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            onTap: () => showFormSheet(
-              context,
-              TargetWeightForm(petId: widget.petId, existing: target),
-            ),
-          ),
+          ],
         ],
       ),
     );

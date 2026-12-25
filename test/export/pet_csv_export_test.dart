@@ -14,7 +14,13 @@ void main() {
     final data = PetExportData(
       pet: const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
       vaccinations: [
-        Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2024, 4, 10)),
+        Vaccination(
+          id: 'v1',
+          petId: 'p1',
+          name: 'Rage',
+          dateAdministered: DateTime(2024, 4, 10),
+          vetId: 'lilas',
+        ),
       ],
       treatments: [
         Treatment(id: 't1', petId: 'p1', type: 'dewormer', name: 'Vermifuge', amount: '1 pipette', dateGiven: DateTime(2024, 5, 1)),
@@ -38,15 +44,18 @@ void main() {
           time: const TimeOfDay(hour: 8, minute: 30),
           reason: 'Contrôle, annuel',
           notes: 'Tout va bien',
+          vetId: 'lilas',
+          price: 45.5,
         ),
       ],
+      vetNames: const {'lilas': 'Clinique des Lilas'},
     );
 
     final rows = Csv().decode(buildPetExportCsv(data));
 
     expect(rows, hasLength(6));
     expect(rows[0], equals(['catégorie', 'libellé', 'date', 'rappel', 'notes']));
-    expect(rows[1], equals(['Vaccin', 'Rage', '2024-04-10', '', '']));
+    expect(rows[1], equals(['Vaccin', 'Rage', '2024-04-10', '', 'Clinique des Lilas']));
     expect(rows[2], equals(['Traitement', 'Vermifuge', '2024-05-01', '', '1 pipette']));
     expect(rows[3], [
       'Traitement',
@@ -57,6 +66,12 @@ void main() {
     ]);
     expect(rows[4], equals(['Poids', '12.5 kg', '2024-06-01', '', '']));
     // A value containing a comma round-trips correctly through CSV escaping.
-    expect(rows[5], equals(['RDV vétérinaire', 'Contrôle, annuel', '2024-07-01 08:30', '', 'Tout va bien']));
+    expect(rows[5], [
+      'RDV vétérinaire',
+      'Contrôle, annuel',
+      '2024-07-01 08:30',
+      '',
+      'Clinique des Lilas · 45,50\u00a0€ · Tout va bien',
+    ]);
   });
 }

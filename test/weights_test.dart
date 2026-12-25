@@ -29,11 +29,23 @@ void main() {
     expect(weightChangeLabel(entry(32.1, DateTime(2026, 9, 13)), before), 'Stable en 10 jours');
   });
 
+  test('nextWeighing counts from the last time, but not before the day asked for', () {
+    WeighingPlan plan(WeighingRhythm every) => (every: every, from: DateTime(2026, 12, 25));
+    DateTime next(WeighingRhythm every, DateTime? last) => nextWeighing(plan(every), last: last);
+
+    expect(next(WeighingRhythm.week, DateTime(2026, 12, 24)), DateTime(2026, 12, 31));
+    expect(next(WeighingRhythm.month, DateTime(2026, 12, 31)), DateTime(2027, 1, 31));
+    expect(next(WeighingRhythm.quarter, DateTime(2026, 11, 30)), DateTime(2027, 2, 28));
+    // Neither a pet weighed long ago nor one that never was is late from the start.
+    expect(next(WeighingRhythm.month, DateTime(2025, 1, 3)), DateTime(2026, 12, 25));
+    expect(next(WeighingRhythm.month, null), DateTime(2026, 12, 25));
+  });
+
   test('a dog or a cat grows for a year', () {
     final now = DateTime(2026, 12, 24);
-    expect(isGrowing(DateTime(2025, 12, 25), now: now), isTrue);
-    expect(isGrowing(DateTime(2025, 12, 24), now: now), isFalse);
-    expect(isGrowing(null, now: now), isFalse);
+    expect(isYoung(DateTime(2025, 12, 25), now: now), isTrue);
+    expect(isYoung(DateTime(2025, 12, 24), now: now), isFalse);
+    expect(isYoung(null, now: now), isFalse);
   });
 
   test('aMonthBefore takes the weighing closest to a month', () {

@@ -169,5 +169,7 @@ String? _recordLabel(PetRecords? records, DocumentRecord? record) {
       records.treatments.where((row) => row.id == record.id).firstOrNull?.name,
     ReminderSource.vetVisit =>
       records.vetVisits.where((row) => row.id == record.id).firstOrNull?.reason,
+    // No document comes with a weight.
+    ReminderSource.weighing => null,
   };
 }

@@ -14,14 +14,13 @@ import '../../providers/reminders_provider.dart';
 import '../../providers/vet_visits_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
-import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/inline_error.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
-import '../vets/widgets/vet_actions.dart';
+import '../../widgets/vet_field.dart';
 
 class VetVisitForm extends ConsumerStatefulWidget {
   const VetVisitForm({required this.petId, this.existing, super.key});
@@ -43,33 +42,30 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
   );
   late final _reason = TextEditingController(text: widget.existing?.reason);
   late final _notes = TextEditingController(text: widget.existing?.notes);
+  late final _price = TextEditingController(
+    text: switch (widget.existing?.price) {
+      final price? => priceLabel(price, unit: false),
+      null => null,
+    },
+  );
+  late final _vet = switch (widget.existing) {
+    VetVisit(:final vetId) => VetChoice.of(vetId),
+    null => VetChoice.suggested(),
+  };
   late DateTime _date = widget.existing?.visitDate ?? DateTime.now();
   late TimeOfDay? _time = widget.existing?.time;
   bool _noCalendar = false;
-
-  /// The favorite vet tapped, once one has been. Null inside means none of them.
-  ({String? id})? _chosenVet;
-
-  /// Who the visit is with. For a new one, the user's vet when they have just one.
-  FavoriteVet? _vetAmong(List<FavoriteVet> vets) => switch (_chosenVet) {
-    (:final id) => vets.where((vet) => vet.id == id).firstOrNull,
-    null when widget.existing == null => vets.singleOrNull,
-    null => vets.where((vet) => vet.id == widget.existing!.vetId).firstOrNull,
-  };
-
-  List<FavoriteVet>? _clinics(List<FavoriteVet>? vets) =>
-      vets == null ? null : onePerClinic(vets, keep: widget.existing?.vetId);
 
   @override
   void dispose() {
     _reason.dispose();
     _notes.dispose();
+    _price.dispose();
     super.dispose();
   }
 
   Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
-    final vets = _clinics(container.read(favoriteVetsProvider).value);
     final visit = VetVisit(
       id: _id,
       petId: widget.petId,
@@ -77,8 +73,8 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
       time: _time,
       reason: _reason.text.trim(),
       notes: notesOrNull(_notes),
-      // Left as it was when the favorites couldn't be loaded.
-      vetId: vets == null ? existing?.vetId : _vetAmong(vets)?.id,
+      vetId: _vet.idAmong(container.read(favoriteVetsProvider).value),
+      price: parsePrice(_price.text),
     );
     // Documents first: if one can't be sent, nothing is saved, and trying again
     // picks up where it stopped.
@@ -87,6 +83,14 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     await (existing == null ? repository.create(visit) : repository.update(visit));
     container.invalidate(vetVisitsProvider(widget.petId));
     container.invalidate(upcomingRemindersProvider);
+  }
+
+  String? _problem() {
+    if (_reason.text.trim().isEmpty) return 'Indique le motif du rendez-vous.';
+    if (_price.text.trim().isNotEmpty && parsePrice(_price.text) == null) {
+      return 'Vérifie le prix, par exemple 45,50.';
+    }
+    return null;
   }
 
   /// Only a saved appointment, as it is in the app: the calendar takes over the
@@ -112,14 +116,13 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
-    final vets = _clinics(ref.watch(favoriteVetsProvider).value) ?? const <FavoriteVet>[];
-    final vet = _vetAmong(vets);
+    final vets = ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[];
     const kind = NoticeKind.appointment;
     final notices = ref.watch(noticesProvider).value?[kind] ?? kind.usual;
     return AppFormSheet(
       title: existing == null ? 'Nouveau rendez-vous' : 'Modifier le rendez-vous',
       petId: widget.petId,
-      validate: () => _reason.text.trim().isEmpty ? 'Indique le motif du rendez-vous.' : null,
+      validate: _problem,
       onSave: _save,
       footer: existing == null
           ? null
@@ -169,27 +172,20 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
             if (_noCalendar) const InlineError("Aucun agenda ne s'est ouvert sur ce téléphone."),
           ],
         ),
+        VetField(_vet, withActions: true),
         LabeledField(
-          label: 'Vétérinaire (facultatif)',
-          child: vets.isEmpty
-              ? Text(
-                  "Ajoute ton véto en favori dans l'onglet Vétos pour le retrouver ici.",
-                  style: Theme.of(context).textTheme.bodySmall,
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ChoiceChips(
-                      options: {for (final vet in vets) vet.id: vet.clinic.name},
-                      value: vet?.id,
-                      onChanged: (id) =>
-                          setState(() => _chosenVet = (id: id == vet?.id ? null : id)),
-                    ),
-                    if (vet != null) VetActions(vet.clinic),
-                  ],
-                ),
+          label: 'Prix (facultatif)',
+          child: TextField(
+            controller: _price,
+            decoration: const InputDecoration(
+              suffixText: '€',
+              // Otherwise "€" only shows once something is typed.
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+            ),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          ),
         ),
-        NotesField(controller: _notes, hint: 'Vétérinaire, conseils, ordonnance…'),
+        NotesField(controller: _notes, hint: 'Conseils, ordonnance…'),
         DocumentsField(_documents),
       ],
     );

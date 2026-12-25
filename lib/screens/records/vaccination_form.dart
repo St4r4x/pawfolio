@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/vaccines.dart';
 import '../../models/vaccination.dart';
+import '../../providers/favorite_vets_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/vaccinations_provider.dart';
@@ -15,6 +16,7 @@ import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
+import '../../widgets/vet_field.dart';
 
 class VaccinationForm extends ConsumerStatefulWidget {
   const VaccinationForm({required this.petId, this.existing, this.renews, super.key})
@@ -43,6 +45,11 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
   );
   late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);
+  late final _vet = switch (widget.existing) {
+    Vaccination(:final vetId) => VetChoice.of(vetId),
+    // The same as last time, most often.
+    null => VetChoice.suggested(likely: widget.renews?.vetId),
+  };
   late DateTime _date = widget.existing?.dateAdministered ?? DateTime.now();
   late DateTime? _dueDate = widget.existing?.nextDueDate ?? _renewedDueDate();
 
@@ -93,6 +100,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
       // Postponed from one due date, not from the next one chosen.
       snoozedUntil: _dueDate == existing?.nextDueDate ? existing?.snoozedUntil : null,
       notes: notesOrNull(_notes),
+      vetId: _vet.idAmong(container.read(favoriteVetsProvider).value),
     );
     // Documents first: if one can't be sent, nothing is saved, and trying again
     // picks up where it stopped.
@@ -154,7 +162,8 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
           dueDate: _dueDate,
           onChanged: (date) => setState(() => _dueDate = date),
         ),
-        NotesField(controller: _notes, hint: 'Lot, vétérinaire, réaction…'),
+        VetField(_vet),
+        NotesField(controller: _notes, hint: 'Lot, réaction…'),
         DocumentsField(_documents),
       ],
     );

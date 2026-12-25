@@ -6,14 +6,15 @@ import '../../../models/pet.dart';
 import '../../../providers/current_user_id_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../widgets/app_form_sheet.dart';
+import '../../../widgets/birth_field.dart';
 import '../../../widgets/breed_field.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/confirm_dialog.dart';
-import '../../../widgets/date_field.dart';
 import '../../../widgets/inline_error.dart';
 import '../../../widgets/labeled_field.dart';
 import '../../../widgets/pet_photo_field.dart';
 import '../../../widgets/species_picker.dart';
+import 'memory_form.dart';
 
 class PetForm extends ConsumerStatefulWidget {
   const PetForm({this.existing, super.key});
@@ -35,7 +36,13 @@ class _PetFormState extends ConsumerState<PetForm> {
   );
   late final _allergies = TextEditingController(text: widget.existing?.allergies);
   late String _species = widget.existing?.species ?? 'dog';
-  late DateTime? _birthDate = widget.existing?.birthDate;
+  late Birth? _birth = switch (widget.existing) {
+    Pet(birthDate: final date?, :final birthDateApproximate) => (
+      date: date,
+      approximate: birthDateApproximate,
+    ),
+    _ => null,
+  };
   late String? _sex = widget.existing?.sex;
   late bool? _neutered = widget.existing?.neutered;
   late String? _photoUrl = widget.existing?.photoUrl;
@@ -80,7 +87,8 @@ class _PetFormState extends ConsumerState<PetForm> {
       name: _name.text.trim(),
       species: _species,
       breed: breed.isEmpty ? null : breed,
-      birthDate: _birthDate,
+      birthDate: _birth?.date,
+      birthDateApproximate: _birth?.approximate ?? false,
       photoUrl: _photoUrl,
       sex: _sex,
       neutered: _neutered,
@@ -110,6 +118,12 @@ class _PetFormState extends ConsumerState<PetForm> {
     }
   }
 
+  /// Once done, there is nothing left to change here.
+  Future<void> _keepInMemory(Pet pet) async {
+    final kept = await showFormSheet(context, MemoryForm(pet: pet));
+    if (kept && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
@@ -121,21 +135,32 @@ class _PetFormState extends ConsumerState<PetForm> {
       onSave: _save,
       footer: existing == null
           ? null
-          : isSomeoneElses
-          ? Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                'Seule la personne qui a ajouté ${existing.name} peut supprimer sa fiche.',
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-            )
-          : TextButton(
-              onPressed: () => _delete(existing),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              child: Text('Supprimer ${existing.name}', textAlign: TextAlign.center),
+          : Column(
+              children: [
+                // First: most people would rather keep it than delete it.
+                if (!existing.isInMemory)
+                  TextButton(
+                    onPressed: () => _keepInMemory(existing),
+                    child: const Text('Garder en souvenir', textAlign: TextAlign.center),
+                  ),
+                if (isSomeoneElses)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      'Seule la personne qui a ajouté ${existing.name} peut supprimer sa fiche.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                else
+                  TextButton(
+                    onPressed: () => _delete(existing),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                    child: Text('Supprimer ${existing.name}', textAlign: TextAlign.center),
+                  ),
+              ],
             ),
       fields: [
         Column(
@@ -161,12 +186,7 @@ class _PetFormState extends ConsumerState<PetForm> {
           onChanged: (species) => setState(() => _species = species),
         ),
         BreedField(controller: _breed, species: _species),
-        DateField(
-          label: 'Date de naissance (facultatif)',
-          date: _birthDate,
-          lastDate: DateTime.now(),
-          onChanged: (date) => setState(() => _birthDate = date),
-        ),
+        BirthField(birth: _birth, onChanged: (birth) => setState(() => _birth = birth)),
         // What few people know by heart, or fill in on the first day.
         ExpansionTile(
           title: const Text('Plus de détails'),

@@ -6,6 +6,7 @@ import '../../formatting.dart';
 import '../../models/pet_document.dart';
 import '../../models/treatment.dart';
 import '../../providers/documents_provider.dart';
+import '../../providers/pets_provider.dart';
 import '../../providers/treatments_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
@@ -25,6 +26,7 @@ class TreatmentsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // A detail that can wait: the list doesn't.
     final documents = ref.watch(documentsProvider(petId)).value ?? const <PetDocument>[];
+    final inMemory = ref.watch(isInMemoryProvider(petId));
     return RecordsScaffold(
       title: 'Traitements',
       petId: petId,
@@ -42,8 +44,9 @@ class TreatmentsScreen extends ConsumerWidget {
               showFormSheet(context, TreatmentForm(petId: petId, existing: treatment));
           String? documentCount(Treatment treatment) =>
               documentCountLabel(documents, (source: ReminderSource.treatment, id: treatment.id));
-          final underWay = treatments.where((treatment) => treatment.isUnderWay());
-          final past = treatments.where((treatment) => !treatment.isUnderWay());
+          bool isUnderWay(Treatment treatment) => !inMemory && treatment.isUnderWay();
+          final underWay = treatments.where(isUnderWay);
+          final past = treatments.where((treatment) => !isUnderWay(treatment));
           final history = past.isEmpty ? null : 'Historique';
           return RecordList(
             header: Column(
@@ -80,7 +83,8 @@ class TreatmentsScreen extends ConsumerWidget {
                     treatment.isCourse
                         ? treatment.periodLabel
                         : 'fait le ${shortDate(treatment.dateGiven)}',
-                    if (treatment.nextDueDate case final due?) 'rappel le ${shortDate(due)}',
+                    if (treatment.nextDueDate case final due? when !inMemory)
+                      'rappel le ${shortDate(due)}',
                     ?treatment.notes,
                     ?documentCount(treatment),
                   ],

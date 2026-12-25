@@ -44,6 +44,7 @@ class _CareSheetFormState extends ConsumerState<CareSheetForm> {
   /// The favorite vet tapped, once one has been. Null inside means none of them.
   ({String? id})? _chosenVet;
 
+  /// The main one unless told otherwise: it comes first.
   FavoriteVet? _vetAmong(List<FavoriteVet> vets) => switch (_chosenVet) {
     (:final id) => vets.where((vet) => vet.id == id).firstOrNull,
     null => vets.firstOrNull,
@@ -69,7 +70,7 @@ class _CareSheetFormState extends ConsumerState<CareSheetForm> {
       habits: notesOrNull(_habits),
       contact: notesOrNull(_contact),
     );
-    final vets = container.read(favoriteVetsProvider).value ?? const [];
+    final vets = onePerClinic(container.read(favoriteVetsProvider).value ?? const []);
     final vet = _vetAmong(vets);
     if (care != widget.pet.care) {
       await container.read(petsRepositoryProvider).setCare(widget.pet.id, care);

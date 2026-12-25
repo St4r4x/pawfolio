@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/pet.dart';
 import '../providers/clock_provider.dart';
+import '../providers/favorite_vets_provider.dart';
 import '../providers/treatments_provider.dart';
 import '../providers/vaccinations_provider.dart';
 import '../providers/vet_visits_provider.dart';
@@ -64,6 +65,7 @@ Future<PetExportData> _fetchExportData(Ref ref, Pet pet, {required bool withPhot
   final treatments = ref.read(treatmentsProvider(pet.id).future);
   final weightEntries = ref.read(weightEntriesProvider(pet.id).future);
   final vetVisits = ref.read(vetVisitsProvider(pet.id).future);
+  final vets = _loadVetNames(ref);
   final photo = withPhoto ? _loadPhoto(pet.photoUrl) : null;
   return PetExportData(
     pet: pet,
@@ -71,8 +73,21 @@ Future<PetExportData> _fetchExportData(Ref ref, Pet pet, {required bool withPhot
     treatments: await treatments,
     weightEntries: await weightEntries,
     vetVisits: await vetVisits,
+    vetNames: await vets,
     photo: await photo,
   );
+}
+
+/// Empty when they can't be loaded: only their names would be missing.
+Future<Map<String, String>> _loadVetNames(Ref ref) async {
+  try {
+    return {
+      for (final vet in await ref.read(favoriteVetsProvider.future)) vet.id: vet.clinic.name,
+    };
+  } catch (error) {
+    debugPrint('Could not load the vets: $error');
+    return const {};
+  }
 }
 
 /// Null when it can't be loaded: without a connection, the rest can still be exported.

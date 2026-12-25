@@ -32,7 +32,7 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   /// How old [pet] turns today, on its birthday only.
-  static int? _age(WidgetRef ref, Pet pet) => pet.birthDate == null
+  static int? _age(WidgetRef ref, Pet pet) => pet.birthDate == null || pet.birthDateApproximate
       ? null
       : birthdayToday(pet.birthDate!, now: ref.watch(clockProvider)());
 
@@ -65,21 +65,37 @@ class HomeScreen extends ConsumerWidget {
                   Padding(padding: _sidePadding, child: Skeleton.list()),
                 ],
                 error: (error, _) => [LoadError(error: error, onRetry: refresh)],
-                data: (pets) => pets.isEmpty
-                    ? const [_NoPets()]
-                    : [
-                        for (final pet in pets)
-                          if (_age(ref, pet) case final age?)
-                            Padding(
-                              padding: _sidePadding + const EdgeInsets.only(bottom: 14),
-                              child: _Birthday(pet, age),
-                            ),
-                        const Padding(padding: _sidePadding, child: _ToDo()),
-                        const SizedBox(height: 14),
-                        _Pets(pets),
-                        const SizedBox(height: 20),
-                        Padding(padding: _sidePadding, child: _TipOfTheDay(pets)),
-                      ],
+                data: (all) {
+                  final pets = [
+                    for (final pet in all)
+                      if (!pet.isInMemory) pet,
+                  ];
+                  final inMemory = [
+                    for (final pet in all)
+                      if (pet.isInMemory) pet,
+                  ];
+                  return [
+                    if (all.isEmpty) const _NoPets(),
+                    if (pets.isNotEmpty) ...[
+                      for (final pet in pets)
+                        if (_age(ref, pet) case final age?)
+                          Padding(
+                            padding: _sidePadding + const EdgeInsets.only(bottom: 14),
+                            child: _Birthday(pet, age),
+                          ),
+                      const Padding(padding: _sidePadding, child: _ToDo()),
+                      const SizedBox(height: 14),
+                      _Pets(pets),
+                      const SizedBox(height: 20),
+                      Padding(padding: _sidePadding, child: _TipOfTheDay(pets)),
+                    ],
+                    if (inMemory.isNotEmpty)
+                      Padding(
+                        padding: _sidePadding + EdgeInsets.only(top: pets.isEmpty ? 0 : 24),
+                        child: _InMemory(inMemory, alone: pets.isEmpty),
+                      ),
+                  ];
+                },
               ),
             ],
           ),
@@ -331,7 +347,7 @@ class _TipOfTheDay extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final tip = tipOfTheDay(ref.watch(clockProvider)(), {for (final pet in pets) pet.species});
+    final tip = tipOfTheDay(ref.watch(clockProvider)(), livingSpecies(pets));
     return Card(
       // Set apart from what there is to do: this can wait.
       color: theme.colorScheme.primaryContainer,
@@ -466,6 +482,52 @@ class _PetCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The pets that died, below everything there is to do for the others.
+class _InMemory extends StatelessWidget {
+  const _InMemory(this.pets, {required this.alone});
+
+  final List<Pet> pets;
+
+  /// Whether there is no other pet: this is then the only place to add one from.
+  final bool alone;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        header: true,
+        child: Text('En souvenir', style: Theme.of(context).textTheme.titleLarge),
+      ),
+      const SizedBox(height: 12),
+      TileCard(
+        tiles: [
+          for (final pet in pets)
+            ListTile(
+              leading: PetAvatar(species: pet.species, radius: 22, photoUrl: pet.photoUrl),
+              title: Text(pet.name),
+              subtitle: Text(yearsLabel(pet)),
+              trailing: Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              onTap: () => context.push('/pets/${pet.id}'),
+            ),
+        ],
+      ),
+      if (alone) ...[
+        const SizedBox(height: 12),
+        TextButton.icon(
+          onPressed: () => showFormSheet(context, const PetForm()),
+          icon: const Icon(Icons.add, size: 20),
+          label: const Text('Ajouter un animal'),
+        ),
+      ],
+    ],
+  );
 }
 
 class _NoPets extends StatelessWidget {

@@ -9,6 +9,7 @@ class Vaccination {
     this.nextDueDate,
     this.snoozedUntil,
     this.notes,
+    this.vetId,
   });
 
   final String id;
@@ -21,6 +22,9 @@ class Vaccination {
   final DateTime? snoozedUntil;
   final String? notes;
 
+  /// Who gave it, among the user's favorite vets.
+  final String? vetId;
+
   factory Vaccination.fromJson(Map<String, dynamic> json) => Vaccination(
         id: json['id'] as String,
         petId: json['pet_id'] as String,
@@ -29,6 +33,7 @@ class Vaccination {
         nextDueDate: json['next_due_date'] == null ? null : DateTime.parse(json['next_due_date'] as String),
         snoozedUntil: json['snoozed_until'] == null ? null : DateTime.parse(json['snoozed_until'] as String),
         notes: json['notes'] as String?,
+        vetId: json['vet_id'] as String?,
       );
 
   // Optional values are always sent, even null: toInsertJson is reused for
@@ -41,5 +46,6 @@ class Vaccination {
         'next_due_date': nextDueDate == null ? null : dateOnly(nextDueDate!),
         'snoozed_until': snoozedUntil == null ? null : dateOnly(snoozedUntil!),
         'notes': notes,
+        'vet_id': vetId,
       };
 }

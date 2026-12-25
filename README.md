@@ -28,16 +28,18 @@ date. They follow GitHub's light or dark theme, as the app follows the phone's.
 
 - **Record**: vaccinations, treatments (once, or several times a day for as long as
   needed, with a barcode scanner), vet visits, weight, and documents such as
-  prescriptions, for as many pets as you like
+  prescriptions, for as many pets as you like: dogs, cats, rabbits, rodents, birds
 - **Reminders**: a notification on the day, and the evening before a visit, at the
   times you choose; one tap to say it is done and plan the next one; a calendar of
-  the month; and a widget for the phone's home screen
+  the month; when to weigh a pet again; and a widget for the phone's home screen
 - **Household**: people who live with the same pets share their records, with a
   one-time code
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
   who to call
 - **Offline**: the record stays readable without a connection
-- **Vets**: search around you or an address, call, get directions, keep favorites
+- **Vets**: search around you or an address, call, get directions, keep favorites,
+  and see what each year cost
+- **In memory**: the page of a pet that died stays, without its reminders
 - **Yours**: export a pet as PDF, CSV, or JSON, or everything at once, and delete
   the account from the app
 

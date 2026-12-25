@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/pet_photo_uploader_provider.dart';
@@ -12,6 +13,7 @@ import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/weights.dart';
+import 'package:pawfolio/widgets/labeled_field.dart';
 
 import '../fake_records.dart';
 
@@ -40,6 +42,15 @@ class _FakePetsRepository implements PetsRepository {
 
   @override
   Future<void> setTargetWeight(String petId, WeightRange? range) async {}
+
+  @override
+  Future<void> setWeighing(String petId, WeighingPlan? plan) async {}
+
+  @override
+  Future<void> postponeWeighing(String petId, DateTime until) async {}
+
+  @override
+  Future<void> setDiedOn(String petId, DateTime? date) async {}
 
   @override
   Future<void> setCare(String petId, PetCare care) async {}
@@ -163,6 +174,70 @@ void main() {
     expect(updated.neutered, isNull);
     expect(updated.microchip, '250269812');
     expect(updated.allergies, 'Poulet');
+  });
+
+  testWidgets('an age will do when the date of birth is unknown', (tester) async {
+    final repo = _FakePetsRepository([
+      Pet(
+        id: 'p1',
+        ownerId: 'u1',
+        name: 'Rex',
+        species: 'dog',
+        birthDate: DateTime(2020, 5),
+      ),
+    ]);
+    await pumpApp(tester, repo);
+    await openEditForm(tester);
+
+    Future<void> tap(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    final age = find.descendant(
+      of: find.widgetWithText(LabeledField, 'Âge approximatif (facultatif)'),
+      matching: find.byType(TextField),
+    );
+    await tap('Je ne connais que son âge');
+    await tester.enterText(age, '8');
+    await tap('mois');
+    await tap('Enregistrer');
+
+    final today = DateTime.now();
+    expect(repo.updated?.birthDateApproximate, isTrue);
+    expect(repo.updated?.birthDate, addMonths(today, -8));
+  });
+
+  testWidgets('an approximate age stays as it is, until it is erased', (tester) async {
+    final birthDate = addMonths(DateTime.now(), -30);
+    final repo = _FakePetsRepository([
+      Pet(
+        id: 'p1',
+        ownerId: 'u1',
+        name: 'Rex',
+        species: 'dog',
+        birthDate: birthDate,
+        birthDateApproximate: true,
+      ),
+    ]);
+    await pumpApp(tester, repo);
+    expect(find.textContaining('environ 2\u00a0ans'), findsOneWidget);
+
+    await openEditForm(tester);
+    expect(find.widgetWithText(TextField, '2'), findsOneWidget);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    // Two years and a half, not two years from today.
+    expect(repo.updated?.birthDate, birthDate);
+
+    await tester.tap(find.byTooltip('Modifier Rex'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, '2'), '');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(repo.updated?.birthDate, isNull);
   });
 
   testWidgets('a microchip number with a missing digit is not saved', (tester) async {

@@ -31,8 +31,8 @@ typedef CareTask = ({String label, String when, String? notes});
 /// How far to look ahead when nobody said when the stay ends.
 const _defaultStay = 30;
 
-/// What is due during the stay, among a pet's own [reminders]. Vaccinations are
-/// left out: they are not for the person who keeps the pet.
+/// What is due during the stay, among a pet's own [reminders]. Vaccinations and
+/// weighings are left out: they are not for the person who keeps the pet.
 List<CareTask> careTasks({
   required Iterable<DueItem> reminders,
   required Iterable<Treatment> treatments,
@@ -60,6 +60,7 @@ List<CareTask> careTasks({
         ),
     for (final item in reminders)
       if (item.source != ReminderSource.vaccination &&
+          item.source != ReminderSource.weighing &&
           item.dose == null &&
           daysUntil(item.dueDate, now: start) >= 0 &&
           daysUntil(item.dueDate, now: last) <= 0)

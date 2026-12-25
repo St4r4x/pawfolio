@@ -30,6 +30,34 @@ void main() {
     expect(visit.toInsertJson(), containsPair('visit_time', null));
   });
 
+  test('spentIn adds up what a year cost so far', () {
+    VetVisit visit(DateTime date, double? price) =>
+        VetVisit(id: '', petId: 'p1', visitDate: date, reason: '', price: price);
+    final visits = [
+      visit(DateTime(2026, 12, 30), 90),
+      visit(DateTime(2026, 12, 25), 45.5),
+      visit(DateTime(2026, 3, 2), 60),
+      visit(DateTime(2026, 2, 2), null),
+      visit(DateTime(2025, 6, 1), null),
+    ];
+    final now = DateTime(2026, 12, 25, 9);
+    // The appointment to come isn't paid yet.
+    expect(spentIn(2026, visits, now: now), 105.5);
+    expect(spentIn(2025, visits, now: now), isNull);
+  });
+
+  test('the price survives a round trip, even a whole one', () {
+    final visit = VetVisit.fromJson({
+      'id': 'vv1',
+      'pet_id': 'p1',
+      'visit_date': '2024-04-10',
+      'reason': 'Bilan',
+      'price': 45,
+    });
+    expect(visit.price, 45.0);
+    expect(visit.toInsertJson(), containsPair('price', 45.0));
+  });
+
   test('toInsertJson sends null notes, so that clearing them persists', () {
     final visit = VetVisit(id: '', petId: 'p1', visitDate: DateTime(2024, 4, 10), reason: 'Contrôle annuel');
     final json = visit.toInsertJson();

@@ -27,6 +27,15 @@ class _CountingPetsRepository implements PetsRepository {
   Future<void> setTargetWeight(String petId, WeightRange? range) async {}
 
   @override
+  Future<void> setWeighing(String petId, WeighingPlan? plan) async {}
+
+  @override
+  Future<void> postponeWeighing(String petId, DateTime until) async {}
+
+  @override
+  Future<void> setDiedOn(String petId, DateTime? date) async {}
+
+  @override
   Future<void> setCare(String petId, PetCare care) async {}
 
   @override

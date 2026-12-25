@@ -22,13 +22,16 @@ class PetTiles extends StatelessWidget {
   final Pet pet;
   final PetRecords records;
 
+  /// Nothing is left to fill in for a pet that died.
+  Widget get _nothingYet => _Footnote(pet.isInMemory ? '' : 'À compléter');
+
   /// The most pressing reminder of one kind, or else the last record.
   (String, Widget) _summary(ReminderSource source, (String, String)? last) {
     final next = records.reminders.where((item) => item.source == source).firstOrNull;
     if (next != null) {
       return (next.label, StatusPill(urgency: next.status, label: shortDueLabel(next)));
     }
-    if (last == null) return ('Aucun', const _Footnote('À compléter'));
+    if (last == null) return ('Aucun', _nothingYet);
     return (last.$1, _Footnote(last.$2));
   }
 
@@ -49,6 +52,13 @@ class PetTiles extends StatelessWidget {
       final last? => (last.reason, 'Le ${shortDate(last.visitDate)}'),
       null => null,
     });
+
+    final weighing = records.reminders
+        .where(
+          (item) =>
+              item.source == ReminderSource.weighing && item.urgency != ReminderUrgency.later,
+        )
+        .firstOrNull;
 
     return _TileGrid(
       tiles: [
@@ -77,8 +87,13 @@ class PetTiles extends StatelessWidget {
           icon: Icons.monitor_weight_outlined,
           label: 'Poids',
           value: weights.isEmpty ? 'Aucun' : weightLabel(weights.first.weightKg),
-          footer: switch ((weights, isGrowing(pet.birthDate) ? null : pet.targetWeight)) {
-            ([], _) => const _Footnote('À compléter'),
+          footer: switch ((weights, pet.isGrowing ? null : pet.targetWeight)) {
+            // An old weight says little: a new one comes first.
+            _ when weighing != null => StatusPill(
+              urgency: weighing.status,
+              label: shortDueLabel(weighing),
+            ),
+            ([], _) => _nothingYet,
             ([final last, ...], final target?) => switch (targetStatus(last.weightKg, target)) {
               (:final urgency, :final label) => StatusPill(urgency: urgency, label: label),
             },
@@ -86,7 +101,7 @@ class PetTiles extends StatelessWidget {
             ([final last, final previous, ...], null) => _Footnote(
               weightChangeLabel(
                 last,
-                (isGrowing(pet.birthDate) ? aMonthBefore(weights) : null) ?? previous,
+                (pet.isGrowing ? aMonthBefore(weights) : null) ?? previous,
               ),
             ),
           },

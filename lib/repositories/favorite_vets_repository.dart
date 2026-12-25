@@ -43,7 +43,13 @@ class FavoriteVetsRepository {
         .eq('place_id', vet.clinic.id);
   }
 
-  /// Visits to this vet are kept, without its name.
+  /// Makes the clinic with this [placeId] the one offered first, in place of any other.
+  /// Null leaves none.
+  Future<void> setMain(String? placeId) async {
+    await _client.rpc<void>('set_main_vet', params: {'main_place_id': placeId});
+  }
+
+  /// Visits to this vet and vaccines are kept, without its name.
   Future<void> remove(FavoriteVet vet) async {
     await _client.from('favorite_vets').delete().eq('place_id', vet.clinic.id);
   }

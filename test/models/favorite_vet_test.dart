@@ -2,8 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
 
-FavoriteVet _vet(String id, String placeId) => FavoriteVet(
+FavoriteVet _vet(String id, String placeId, {bool isMain = false}) => FavoriteVet(
   id: id,
+  isMain: isMain,
   clinic: VetClinic(id: placeId, name: placeId, latitude: 0, longitude: 0),
 );
 
@@ -27,5 +28,20 @@ void main() {
     expect(onePerClinic(vets).map((vet) => vet.id), ['a', 'b']);
     // The copy a visit points to is the one that must be found.
     expect(onePerClinic(vets, keep: 'c').map((vet) => vet.id), ['c', 'b']);
+  });
+
+  test('the main clinic comes first, whoever chose it, and there is only one', () {
+    List<(String, bool)> shown(List<FavoriteVet> vets, {String? keep}) => [
+      for (final vet in onePerClinic(vets, keep: keep)) (vet.id, vet.isMain),
+    ];
+
+    final vets = [_vet('a', 'lilas'), _vet('b', 'parc'), _vet('c', 'parc', isMain: true)];
+    expect(shown(vets), [('b', true), ('a', false)]);
+    expect(shown(vets, keep: 'c'), [('c', true), ('a', false)]);
+    // Each had their own before sharing.
+    expect(shown([_vet('a', 'lilas', isMain: true), _vet('b', 'parc', isMain: true)]), [
+      ('a', true),
+      ('b', false),
+    ]);
   });
 }

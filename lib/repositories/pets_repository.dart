@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../date_only.dart';
 import '../models/pet.dart';
 import '../pet_photos.dart';
 import '../weights.dart';
@@ -17,6 +18,15 @@ abstract class PetsRepository {
 
   /// Sets what someone looking after a pet has to know.
   Future<void> setCare(String petId, PetCare care);
+
+  /// Sets when to be reminded to weigh a pet, or stops reminding.
+  Future<void> setWeighing(String petId, WeighingPlan? plan);
+
+  /// Puts off the next weighing, and no other.
+  Future<void> postponeWeighing(String petId, DateTime until);
+
+  /// Keeps a pet's page once it died, without its reminders. Null takes that back.
+  Future<void> setDiedOn(String petId, DateTime? date);
 
   /// Deletes [pet] with all its health records, its photo and its documents.
   Future<void> delete(Pet pet);
@@ -68,6 +78,30 @@ class SupabasePetsRepository implements PetsRepository {
     await _client
         .from('pets')
         .update({'meals': care.meals, 'habits': care.habits, 'care_contact': care.contact})
+        .eq('id', petId);
+  }
+
+  @override
+  Future<void> setWeighing(String petId, WeighingPlan? plan) async {
+    await _client
+        .from('pets')
+        .update({
+          'weigh_every': plan?.every.name,
+          'weighing_from': plan == null ? null : dateOnly(plan.from),
+        })
+        .eq('id', petId);
+  }
+
+  @override
+  Future<void> postponeWeighing(String petId, DateTime until) async {
+    await _client.from('pets').update({'weighing_from': dateOnly(until)}).eq('id', petId);
+  }
+
+  @override
+  Future<void> setDiedOn(String petId, DateTime? date) async {
+    await _client
+        .from('pets')
+        .update({'died_on': date == null ? null : dateOnly(date)})
         .eq('id', petId);
   }
 

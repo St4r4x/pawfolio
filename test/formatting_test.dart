@@ -38,6 +38,22 @@ void main() {
     expect(ageLabel(DateTime(2025, 12, 25), now: now), '11\u00a0mois');
     expect(ageLabel(DateTime(2025, 12, 24), now: now), '1\u00a0an');
     expect(ageLabel(DateTime(2021, 3, 1), now: now), '5\u00a0ans');
+    expect(
+      ageLabel(DateTime(2021, 3, 1), now: now, approximate: true),
+      'environ 5\u00a0ans',
+    );
+  });
+
+  test('prices are written, and read back, the French way', () {
+    expect(priceLabel(45), '45\u00a0€');
+    expect(priceLabel(45.5), '45,50\u00a0€');
+    expect(priceLabel(1250.05, unit: false), '1250,05');
+    for (final (text, euros) in [('45', 45), (' 45,5 € ', 45.5), ('1 250.05', 1250.05), ('0', 0)]) {
+      expect(parsePrice(text), euros, reason: text);
+    }
+    for (final text in ['', 'cher', '-5', '1000000', 'Infinity', 'NaN']) {
+      expect(parsePrice(text), isNull, reason: text);
+    }
   });
 
   test('weights use a comma and drop a useless zero', () {

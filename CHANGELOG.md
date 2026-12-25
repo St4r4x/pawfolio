@@ -14,10 +14,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tips can be kept as favorites, on this phone.
 - Searching for vets shows their opening hours, when OpenStreetMap has them.
 - The welcome pages ask for the breed and the date of birth, then for the last vaccine.
+- Rabbits, rodents and birds have a species of their own, with a drawing, tips, and the
+  usual breeds and vaccines.
+- "Je ne connais que son âge": an approximate age, when the date of birth is unknown.
+- "Garder en souvenir" keeps the page of a pet that died, apart from the others and
+  without its reminders.
+- The price of a visit, and what the visits of each year cost.
+- A main vet, offered first for a new visit or vaccine.
+- The vet who gave a vaccine.
+- "Rappel de pesée", on the weight page: every week, month, or three months.
 
 ### Changed
 - Pets are side by side on the home screen, rather than on a line to scroll.
 - In a pet's form, what few people know on the first day is under "Plus de détails".
+- Exports have the vets and the prices.
 
 ### Fixed
 - A photo that can't be loaded leaves the drawing of the species, instead of an empty

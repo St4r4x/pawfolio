@@ -35,6 +35,7 @@ class DateField extends StatelessWidget {
     required this.label,
     required this.date,
     required this.onChanged,
+    this.firstDate,
     this.lastDate,
     super.key,
   });
@@ -44,6 +45,7 @@ class DateField extends StatelessWidget {
   /// Null shows an invitation to choose one.
   final DateTime? date;
   final ValueChanged<DateTime> onChanged;
+  final DateTime? firstDate;
   final DateTime? lastDate;
 
   @override
@@ -55,7 +57,12 @@ class DateField extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () async {
-          final picked = await pickDate(context, date, lastDate: lastDate);
+          final picked = await pickDate(
+            context,
+            date,
+            firstDate: firstDate,
+            lastDate: lastDate,
+          );
           if (picked != null) onChanged(picked);
         },
         child: InputDecorator(

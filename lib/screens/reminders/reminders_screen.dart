@@ -42,7 +42,12 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   Widget build(BuildContext context) {
     final reminders = ref.watch(upcomingRemindersProvider);
     final pets = ref.watch(petsProvider).value;
-    final add = pets == null ? null : () => _add(pets);
+    final add = pets == null
+        ? null
+        : () => _add([
+            for (final pet in pets)
+              if (!pet.isInMemory) pet,
+          ]);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Rappels'),

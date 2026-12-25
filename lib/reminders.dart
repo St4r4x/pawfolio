@@ -3,12 +3,16 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'doses.dart';
 import 'formatting.dart';
 import 'models/treatment.dart';
+import 'weights.dart';
 
-/// The kinds of health records, by their name in the database.
+/// What a reminder can be about, by its name in the database.
 enum ReminderSource {
   vaccination('vaccination'),
   treatment('treatment'),
-  vetVisit('vet_visit');
+  vetVisit('vet_visit'),
+
+  /// Worked out by the app from the last one: the record is the pet itself.
+  weighing('weighing');
 
   const ReminderSource(this.json);
 
@@ -32,6 +36,18 @@ class DueItem {
     this.dose,
     this.isReady = true,
   });
+
+  /// The next time to weigh a pet, whose [last] weighing may be unknown.
+  DueItem.weighing(WeighingPlan plan, {required this.petId, required this.petName, DateTime? last})
+    : label = 'Pesée',
+      dueDate = nextWeighing(plan, last: last),
+      source = ReminderSource.weighing,
+      recordId = petId,
+      time = null,
+      amount = null,
+      course = null,
+      dose = null,
+      isReady = true;
 
   /// The next dose of a treatment over several days. Null when none is left.
   static DueItem? nextDose(Treatment course, {required String petName, DateTime? now}) {

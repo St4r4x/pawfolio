@@ -36,12 +36,13 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - 🟡 Refaire le PDF : dates écrites « 2026-09-03 », aucune mise en page, pas de photo.
   **Fait.**
 - 🟡 « En souvenir » : garder la fiche d'un animal décédé, sans rappels. On ne peut que la supprimer.
+  **Fait.**
 
 ## Vaccins
 
 - ⭐ 🟢 Proposer les noms courants selon l'espèce (rage, CHPPiL, leptospirose, typhus, leucose).
   Le nom se tape en entier. **Fait.**
-- 🟢 Préciser le vétérinaire, comme pour un rendez-vous. Il finit dans les notes.
+- 🟢 Préciser le vétérinaire, comme pour un rendez-vous. Il finit dans les notes. **Fait.**
 
 ## Traitements
 
@@ -55,13 +56,14 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - ⭐ 🟡 Ajouter l'heure. **Fait.**
 - ⭐ 🟢 Séparer « À venir » et « Passés », comme sur la page Vaccins. **Fait.**
 - 🟢 « Ajouter à mon agenda » depuis un rendez-vous. **Fait.**
-- 🟡 Noter le prix, avec un total par an.
+- 🟡 Noter le prix, avec un total par an. **Fait.**
 
 ## Poids
 
 - 🟢 Afficher « kg » dans le champ avant qu'on commence à taper, comme pour le poids cible.
   **Fait.**
-- 🟢 Rappel de pesée, chaque mois par exemple.
+- 🟢 Rappel de pesée, chaque mois par exemple. **Fait** : chaque semaine, chaque mois ou tous
+  les trois mois.
 - 🟡 Pour un chiot ou un chaton, comparer avec le mois précédent plutôt qu'avec une cible. **Fait.**
 
 ## Documents
@@ -77,6 +79,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - 🟡 Horaires et urgences, quand OpenStreetMap les connaît. **Fait** dans les résultats de
   recherche ; les favoris ne les gardent pas.
 - 🟢 Un vétérinaire « principal », proposé d'office pour un nouveau rendez-vous.
+  **Fait**, pour un vaccin aussi.
 
 ## Conseils
 
@@ -105,5 +108,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 ## Formulaire d'un animal
 
 - 🟢 Accepter un âge approximatif : la date exacte est souvent inconnue après une adoption.
+  **Fait.**
 - 🟡 Replier les champs facultatifs. Il y en a sept. **Fait.**
-- 🟢 Espèces en plus : lapin, oiseau, rongeur. Tout est rangé sous « Autre ».
+- 🟢 Espèces en plus : lapin, oiseau, rongeur. Tout est rangé sous « Autre ». **Fait**, avec un
+  dessin et des conseils pour chacune.
