@@ -47,7 +47,7 @@ class ReminderTile extends ConsumerWidget {
         .value
         ?.where((pet) => pet.id == item.petId)
         .firstOrNull;
-    final due = dueDateLabel(item.dueDate);
+    final due = dueLabel(item);
 
     // Enlarged text needs the whole width: the button goes below it.
     final done = actions == ReminderTileActions.none ? null : ReminderDoneButton(item);

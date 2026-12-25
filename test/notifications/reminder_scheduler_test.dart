@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
+import 'package:pawfolio/reminders.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 import '../due_item.dart';
@@ -43,6 +45,37 @@ void main() {
     ];
     expect((schedules.last.arguments as Map)['timeZoneName'], 'Etc/UTC');
     expect(scheduled, [DateTime(year, 1, 15, 9), DateTime(year, 7, 15, 9)]);
+  });
+
+  test('announces an appointment the evening before, with its time', () async {
+    final year = DateTime.now().year + 1;
+    DueItem visit(String label, int day, TimeOfDay? time) =>
+        dueItem(label, DateTime(year, 1, day), source: ReminderSource.vetVisit, time: time);
+    await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll([
+      visit('Contrôle', 15, const TimeOfDay(hour: 8, minute: 30)),
+      visit('Détartrage', 20, const TimeOfDay(hour: 14, minute: 0)),
+      visit('Bilan', 25, null),
+    ]);
+
+    final scheduled = [
+      for (final call in calls)
+        if (call.method == 'zonedSchedule') call.arguments as Map,
+    ];
+    expect(
+      [
+        for (final call in scheduled)
+          (DateTime.parse('${call['scheduledDateTime']}Z').toLocal(), call['body']),
+      ],
+      [
+        (DateTime(year, 1, 14, 18), 'Demain à 8 h 30 : Contrôle'),
+        (DateTime(year, 1, 19, 18), 'Demain à 14 h : Détartrage'),
+        (DateTime(year, 1, 20, 9), "Aujourd'hui à 14 h : Détartrage"),
+        (DateTime(year, 1, 24, 18), 'Demain : Bilan'),
+        (DateTime(year, 1, 25, 9), "Aujourd'hui : Bilan"),
+      ],
+    );
+    // One replaces another with the same number.
+    expect({for (final call in scheduled) call['id']}, hasLength(5));
   });
 
   test('overlapping calls run one after the other, so the last one wins', () async {

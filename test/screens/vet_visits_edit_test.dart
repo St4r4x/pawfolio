@@ -39,6 +39,45 @@ void main() {
 
     expect(updated?.reason, 'Contrôle annuel + vaccin');
   });
+
+  testWidgets('a time can be given, then taken away', (tester) async {
+    final visit = VetVisit(id: 'vv1', petId: 'p1', visitDate: DateTime(2099, 1, 12), reason: 'Bilan');
+    final updates = <VetVisit>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          vetVisitsRepositoryProvider.overrideWithValue(
+            _FakeVetVisitsRepository([visit], onUpdate: updates.add),
+          ),
+        ],
+        child: const MaterialApp(home: VetVisitsScreen(petId: 'p1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byIcon(Icons.edit_outlined));
+    expect(find.text('Rappel la veille à 18 h et le jour même à 9 h'), findsOneWidget);
+    await tap(find.text('Choisir une heure'));
+    // The clock starts at 10:00, a likely time.
+    await tap(find.text('OK'));
+    expect(find.text('10 h'), findsOneWidget);
+    await tap(find.text('Enregistrer'));
+    expect(updates.last.time, const TimeOfDay(hour: 10, minute: 0));
+
+    await tap(find.byIcon(Icons.edit_outlined));
+    await tap(find.text('Choisir une heure'));
+    await tap(find.text('OK'));
+    await tap(find.byTooltip("Enlever l'heure"));
+    expect(find.text('Choisir une heure'), findsOneWidget);
+    await tap(find.text('Enregistrer'));
+    expect(updates.last.time, isNull);
+  });
 }
 
 class _FakeVetVisitsRepository implements VetVisitsRepository {

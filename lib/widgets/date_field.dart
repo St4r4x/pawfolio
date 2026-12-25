@@ -59,6 +59,70 @@ class DateField extends StatelessWidget {
   }
 }
 
+/// A time, shown as people say it and changed on a clock. [onChanged] receives
+/// null once it is taken away.
+class TimeField extends StatelessWidget {
+  const TimeField({required this.label, required this.time, required this.onChanged, super.key});
+
+  final String label;
+  final TimeOfDay? time;
+  final ValueChanged<TimeOfDay?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final time = this.time;
+    return LabeledField(
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () async {
+          final picked = await showTimePicker(
+            context: context,
+            initialTime: time ?? const TimeOfDay(hour: 10, minute: 0),
+          );
+          if (picked != null) onChanged(picked);
+        },
+        child: InputDecorator(
+          decoration: InputDecoration(
+            suffixIcon: time == null
+                ? Icon(Icons.schedule, size: 20, color: colors.onSurfaceVariant)
+                : IconButton(
+                    onPressed: () => onChanged(null),
+                    tooltip: "Enlever l'heure",
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+          ),
+          child: Text(
+            time == null ? 'Choisir une heure' : timeLabel(time),
+            style: time == null ? TextStyle(color: colors.onSurfaceVariant) : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Says when the phone will send a notification, under the field that decides it.
+class NoticeLine extends StatelessWidget {
+  const NoticeLine(this.text, {this.icon = Icons.notifications_outlined, super.key});
+
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Row(
+      children: [
+        Icon(icon, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
+
 enum _Due {
   oneMonth(1),
   threeMonths(3),
@@ -131,20 +195,9 @@ class DueDateField extends StatelessWidget {
               }
             },
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Icon(
-                dueDate == null
-                    ? Icons.notifications_off_outlined
-                    : Icons.notifications_outlined,
-                size: 18,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Text(dueDate == null ? 'Pas de rappel' : 'Le ${shortDate(dueDate)}'),
-            ],
-          ),
+          dueDate == null
+              ? const NoticeLine('Pas de rappel', icon: Icons.notifications_off_outlined)
+              : NoticeLine('Le ${shortDate(dueDate)}'),
         ],
       ),
     );

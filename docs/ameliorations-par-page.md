@@ -14,8 +14,8 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 
 ## Rappels
 
-- ⭐ 🟡 Prévenir la veille d'un rendez-vous. La notification part à 9 h le jour même : trop tard
-  pour un rendez-vous à 8 h 30.
+- ⭐ 🟡 Prévenir la veille d'un rendez-vous. **Fait** : à 18 h, puis le jour même à 9 h s'il n'a pas
+  encore commencé.
 - ⭐ 🟢 Ouvrir la page Rappels en touchant une notification. Aujourd'hui, elle ouvre l'accueil.
 - 🟢 Relancer une fois quand un rappel est en retard. Passé le jour prévu, plus rien n'est envoyé.
 - 🟢 « Reporter » à une date choisie, en plus d'un jour et d'une semaine.
@@ -44,7 +44,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 
 ## Rendez-vous
 
-- ⭐ 🟡 Ajouter l'heure. Seule la date est enregistrée.
+- ⭐ 🟡 Ajouter l'heure. **Fait.**
 - ⭐ 🟢 Séparer « À venir » et « Passés », comme sur la page Vaccins.
 - 🟢 « Ajouter à mon agenda » depuis un rendez-vous.
 - 🟡 Noter le prix, avec un total par an.

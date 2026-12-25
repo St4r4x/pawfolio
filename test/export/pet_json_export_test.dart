@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
 import 'package:pawfolio/export/pet_json_export.dart';
@@ -27,7 +28,7 @@ void main() {
         Treatment(id: 't1', petId: 'p1', type: 'dewormer', name: 'Vermifuge', dateGiven: DateTime(2024, 5, 1)),
       ],
       weightEntries: [WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024, 6, 1))],
-      vetVisits: [VetVisit(id: 'vv1', petId: 'p1', visitDate: DateTime(2024, 7, 1), reason: 'Contrôle annuel')],
+      vetVisits: [VetVisit(id: 'vv1', petId: 'p1', visitDate: DateTime(2024, 7, 1), time: const TimeOfDay(hour: 8, minute: 30), reason: 'Contrôle annuel')],
     );
 
     final json = jsonDecode(buildPetExportJson(data)) as Map<String, dynamic>;
@@ -40,6 +41,7 @@ void main() {
     expect(json['treatments'][0]['name'], 'Vermifuge');
     expect(json['weightEntries'][0]['weightKg'], 12.5);
     expect(json['vetVisits'][0]['reason'], 'Contrôle annuel');
+    expect(json['vetVisits'][0]['visitTime'], '08:30');
   });
 
   test('buildPetExportJson omits null optional pet fields', () {

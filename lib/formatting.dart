@@ -1,6 +1,8 @@
 // Dates, ages and weights as people read them. For the database and exports,
 // see date_only.dart.
 
+import 'package:flutter/material.dart' show TimeOfDay;
+
 const _shortMonths = [
   'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', //
   'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
@@ -18,8 +20,13 @@ String dayMonth(DateTime date) => '${_day(date)} ${_shortMonths[date.month - 1]}
 /// "12 avr. 2027"
 String shortDate(DateTime date) => '${dayMonth(date)} ${date.year}';
 
-/// "9 h 05"
-String timeOfDay(DateTime date) => '${date.hour} h ${'${date.minute}'.padLeft(2, '0')}';
+/// "9 h 05", or "14 h"
+String timeLabel(TimeOfDay time) => time.minute == 0
+    ? '${time.hour} h'
+    : '${time.hour} h ${'${time.minute}'.padLeft(2, '0')}';
+
+/// "Demain", followed by " à 8 h 30" when the [time] is known.
+String withTime(String day, TimeOfDay? time) => time == null ? day : '$day à ${timeLabel(time)}';
 
 /// "19 novembre 2025"
 String fullDate(DateTime date) => '${_day(date)} ${_months[date.month - 1]} ${date.year}';

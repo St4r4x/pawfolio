@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:pawfolio/reminders.dart';
 
 /// A reminder with only what a test cares about.
@@ -8,6 +9,7 @@ DueItem dueItem(
   String petName = 'Rex',
   ReminderSource source = ReminderSource.vaccination,
   String recordId = 'v1',
+  TimeOfDay? time,
 }) => DueItem(
   petId: petId,
   petName: petName,
@@ -15,6 +17,7 @@ DueItem dueItem(
   dueDate: dueDate,
   source: source,
   recordId: recordId,
+  time: time,
 );
 
 /// Today at midnight, [days] later.

@@ -40,8 +40,8 @@ class ReminderScheduler {
     }
   }
 
-  /// Replaces every scheduled notification with one per item in [items], at
-  /// 9:00 device time on its due date.
+  /// Replaces every scheduled notification with those of [items], at their
+  /// [noticeTimes].
   ///
   /// Calls run one after the other: two overlapping runs would mix their
   /// cancellations and schedules.
@@ -58,28 +58,28 @@ class ReminderScheduler {
   Future<void> _replaceAll(List<DueItem> items) async {
     await _plugin.cancelAll();
     final now = DateTime.now();
-    var scheduled = false;
-    for (var i = 0; i < items.length; i++) {
-      final item = items[i];
-      final due = item.dueDate;
-      // DateTime resolves 9:00 in the device's own timezone, clock changes
-      // included. It is then handed over in UTC, which names the same instant
-      // without needing the device timezone's name.
-      final localTime = DateTime(due.year, due.month, due.day, 9);
-      if (localTime.isBefore(now)) continue;
-      await _plugin.zonedSchedule(
-        id: i,
-        title: item.petName,
-        body: item.label,
-        scheduledDate: tz.TZDateTime.from(localTime, tz.UTC),
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails('reminders', 'Rappels'),
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
-      scheduled = true;
+    var scheduled = 0;
+    for (final item in items) {
+      final DueItem(:dueDate, :isAppointment, :time) = item;
+      for (final at in noticeTimes(dueDate, isAppointment: isAppointment, time: time)) {
+        if (at.isBefore(now)) continue;
+        await _plugin.zonedSchedule(
+          id: scheduled++,
+          title: item.petName,
+          // An appointment is only useful with its day and time.
+          body: isAppointment ? '${dueLabel(item, now: at)} : ${item.label}' : item.label,
+          // DateTime resolved it in the device's own timezone, clock changes
+          // included. It is then handed over in UTC, which names the same instant
+          // without needing the device timezone's name.
+          scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+          notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails('reminders', 'Rappels'),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      }
     }
     // Not waited for: the next run must not hang on the user's answer.
-    if (scheduled) unawaited(_askForPermission());
+    if (scheduled > 0) unawaited(_askForPermission());
   }
 }

@@ -47,7 +47,7 @@ class VetVisitsScreen extends ConsumerWidget {
                 icon: Icons.medical_services_outlined,
                 title: visit.reason,
                 details: [
-                  shortDate(visit.visitDate),
+                  withTime(shortDate(visit.visitDate), visit.time),
                   ?vetNames[visit.vetId],
                   ?visit.notes,
                   ?documentCountLabel(documents, (source: ReminderSource.vetVisit, id: visit.id)),

@@ -10,6 +10,13 @@ void main() {
   testWidgets('shows vet visits for the given pet', (tester) async {
     final visits = [
       VetVisit(id: 'vv1', petId: 'p1', visitDate: DateTime(2024, 4, 10), reason: 'Contrôle annuel'),
+      VetVisit(
+        id: 'vv2',
+        petId: 'p1',
+        visitDate: DateTime(2024, 2, 1),
+        time: const TimeOfDay(hour: 8, minute: 30),
+        reason: 'Détartrage',
+      ),
     ];
 
     await tester.pumpWidget(
@@ -21,6 +28,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Contrôle annuel'), findsOneWidget);
+    expect(find.textContaining('1er févr. 2024 à 8 h 30'), findsOneWidget);
   });
 
   testWidgets('shows an empty state when there are no visits', (tester) async {

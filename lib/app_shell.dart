@@ -82,7 +82,7 @@ class _OfflineBar extends ConsumerWidget {
             Icon(Icons.cloud_off_outlined, size: 18, color: color),
             Expanded(
               child: Text(
-                'Hors ligne\nCarnet du ${dayMonth(copiedAt)} à ${timeOfDay(copiedAt)}',
+                'Hors ligne\nCarnet du ${withTime(dayMonth(copiedAt), TimeOfDay.fromDateTime(copiedAt))}',
                 style: theme.textTheme.bodySmall!.copyWith(color: color),
               ),
             ),

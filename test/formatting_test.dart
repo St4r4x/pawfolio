@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/formatting.dart';
 
@@ -11,6 +12,13 @@ void main() {
       longDate(DateTime(2026, 12, 24), now: DateTime(2026, 12, 24, 23, 59)),
       "Aujourd'hui, 24 décembre",
     );
+  });
+
+  test('times are written as they are said', () {
+    expect(timeLabel(const TimeOfDay(hour: 8, minute: 5)), '8 h 05');
+    expect(timeLabel(const TimeOfDay(hour: 14, minute: 0)), '14 h');
+    expect(withTime('Demain', const TimeOfDay(hour: 14, minute: 30)), 'Demain à 14 h 30');
+    expect(withTime('Demain', null), 'Demain');
   });
 
   test('ages turn over on the birthday, not before', () {

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/care_sheet.dart';
 import 'package:pawfolio/export/care_sheet_pdf.dart';
@@ -6,6 +7,8 @@ import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
+
+import 'due_item.dart';
 
 DueItem _due(String label, DateTime date, {ReminderSource source = ReminderSource.treatment}) =>
     DueItem(
@@ -72,6 +75,22 @@ void main() {
     expect(task.notes, 'Avec le repas');
   });
 
+  test('says at what time to be at the vet\'s', () {
+    final [task] = careTasks(
+      reminders: [
+        dueItem(
+          'Contrôle',
+          DateTime(2026, 12, 28),
+          source: ReminderSource.vetVisit,
+          time: const TimeOfDay(hour: 8, minute: 30),
+        ),
+      ],
+      treatments: const [],
+      now: now,
+    );
+    expect(task.time, const TimeOfDay(hour: 8, minute: 30));
+  });
+
   test('names the stay, whatever is known of it', () {
     final from = DateTime(2026, 12, 26);
     final until = DateTime(2027, 1, 1);
@@ -93,7 +112,7 @@ void main() {
         )),
         from: now,
         until: DateTime(2027),
-        tasks: [(label: 'Milbemax', date: now, notes: 'Avec le repas')],
+        tasks: [(label: 'Milbemax', date: now, time: null, notes: 'Avec le repas')],
         vet: const VetClinic(
           id: 'n/1',
           name: 'Clinique des Lilas',
