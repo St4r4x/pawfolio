@@ -25,6 +25,19 @@ void main() {
     expect(clinic.address, '12 Rue de la Paix Paris');
   });
 
+  test('fromOverpassElement places a building at its center', () {
+    final clinic = VetClinic.fromOverpassElement({
+      'type': 'way',
+      'id': 7,
+      'center': {'lat': 48.85, 'lon': 2.35},
+      'nodes': [1, 2, 3],
+      'tags': {'name': 'Clinique du Pont'},
+    });
+
+    expect(clinic.id, 'way/7');
+    expect((clinic.latitude, clinic.longitude), (48.85, 2.35));
+  });
+
   test('fromOverpassElement falls back to a generic name and null address when tags are missing', () {
     final clinic = VetClinic.fromOverpassElement({
       'type': 'node',

@@ -38,6 +38,7 @@ class PetTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final petId = pet.id;
+    final unit = WeightUnit.of(pet.species);
     final (:vaccinations, :treatments, :vetVisits, :weights, documents: _, reminders: _) = records;
     final (vaccination, vaccinationStatus) = _summary(ReminderSource.vaccination, switch (vaccinations.firstOrNull) {
       final last? => (last.name, 'Fait le ${shortDate(last.dateAdministered)}'),
@@ -86,7 +87,7 @@ class PetTiles extends StatelessWidget {
         _Tile(
           icon: Icons.monitor_weight_outlined,
           label: 'Poids',
-          value: weights.isEmpty ? 'Aucun' : weightLabel(weights.first.weightKg),
+          value: weights.isEmpty ? 'Aucun' : unit.label(weights.first.weightKg),
           footer: switch ((weights, pet.isGrowing ? null : pet.targetWeight)) {
             // An old weight says little: a new one comes first.
             _ when weighing != null => StatusPill(
@@ -94,7 +95,7 @@ class PetTiles extends StatelessWidget {
               label: shortDueLabel(weighing),
             ),
             ([], _) => _nothingYet,
-            ([final last, ...], final target?) => switch (targetStatus(last.weightKg, target)) {
+            ([final last, ...], final target?) => switch (targetStatus(last.weightKg, target, unit: unit)) {
               (:final urgency, :final label) => StatusPill(urgency: urgency, label: label),
             },
             ([final only], null) => _Footnote('Le ${shortDate(only.recordedAt)}'),
@@ -102,6 +103,7 @@ class PetTiles extends StatelessWidget {
               weightChangeLabel(
                 last,
                 (pet.isGrowing ? aMonthBefore(weights) : null) ?? previous,
+                unit: unit,
               ),
             ),
           },

@@ -157,7 +157,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
               onChanged: (time) => setState(() => _time = time),
             ),
             if (notices.comingLabel(_date, time: _time) case final label?) NoticeLine(label),
-            if (existing != null && daysUntil(existing.visitDate) >= 0)
+            if (existing != null && !existing.isOver())
               TextButton.icon(
                 // In line with the notice above.
                 style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 12)),

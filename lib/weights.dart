@@ -2,14 +2,51 @@ import 'formatting.dart';
 import 'models/weight_entry.dart';
 import 'reminders.dart';
 
+/// What a pet is weighed in: to its owner, a canary is 25 g, not 0,025 kg. The database
+/// keeps everything in kilograms.
+enum WeightUnit {
+  kilograms('kg', 1, 'Indique un poids, par exemple 4,2.', '4 et 4,5'),
+  grams('g', 1000, 'Indique un poids en grammes, par exemple 35.', '30 et 40');
+
+  const WeightUnit(this.symbol, this._perKilogram, this.hint, this.rangeExample);
+
+  /// The unit for a pet of this [species], null while it isn't known.
+  static WeightUnit of(String? species) =>
+      species == 'bird' || species == 'rodent' ? grams : kilograms;
+
+  final String symbol;
+  final int _perKilogram;
+
+  /// What to say when no weight was typed.
+  final String hint;
+  final String rangeExample;
+
+  /// [kilograms] in this unit. To the tenth of a gram: 0,0355 kg is no round number to a
+  /// computer.
+  double from(double kilograms) => (kilograms * 10000).round() * _perKilogram / 10000;
+
+  /// "32,4", without the unit: what the weight field shows and accepts.
+  String number(double kilograms) => decimal(from(kilograms));
+
+  /// "32,4 kg", or "35 g"
+  String label(double kilograms) => '${number(kilograms)} $symbol';
+
+  /// "30 à 33 kg"
+  String rangeLabel(WeightRange range) => range.min == range.max
+      ? label(range.min)
+      : '${number(range.min)} à ${label(range.max)}';
+
+  /// The weight typed in a field, in kilograms, with a comma or a dot. Null when it isn't
+  /// one.
+  double? parse(String text) {
+    final weight = double.tryParse(text.trim().replaceAll(',', '.'));
+    return weight != null && weight > 0 && weight.isFinite ? weight / _perKilogram : null;
+  }
+}
+
 /// The weights, in kilograms, between which a pet is in good shape. Chosen by
 /// its owner or their vet: the app never suggests one.
 typedef WeightRange = ({double min, double max});
-
-/// "30 à 33 kg"
-String weightRangeLabel(WeightRange range) => range.min == range.max
-    ? weightLabel(range.min)
-    : '${decimal(range.min)} à ${weightLabel(range.max)}';
 
 /// How often to weigh a pet, by its name in the database.
 enum WeighingRhythm {
@@ -42,23 +79,30 @@ DateTime nextWeighing(WeighingPlan plan, {DateTime? last}) {
 }
 
 /// Where a weight stands against the target: "Dans la cible", or how far off.
-({ReminderUrgency urgency, String label}) targetStatus(double weightKg, WeightRange target) {
-  String gap(double kilograms) => weightLabel((kilograms * 1000).round() / 1000);
+({ReminderUrgency urgency, String label}) targetStatus(
+  double weightKg,
+  WeightRange target, {
+  WeightUnit unit = WeightUnit.kilograms,
+}) {
   if (weightKg > target.max) {
-    return (urgency: ReminderUrgency.soon, label: '${gap(weightKg - target.max)} au-dessus');
+    return (urgency: ReminderUrgency.soon, label: '${unit.label(weightKg - target.max)} au-dessus');
   }
   if (weightKg < target.min) {
-    return (urgency: ReminderUrgency.soon, label: '${gap(target.min - weightKg)} en dessous');
+    return (urgency: ReminderUrgency.soon, label: '${unit.label(target.min - weightKg)} en dessous');
   }
   return (urgency: ReminderUrgency.later, label: 'Dans la cible');
 }
 
 /// "+0,3 kg en 3 mois", from one weighing to the next.
-String weightChangeLabel(WeightEntry last, WeightEntry previous) {
-  final grams = ((last.weightKg - previous.weightKg) * 1000).round();
-  final change = grams == 0
+String weightChangeLabel(
+  WeightEntry last,
+  WeightEntry previous, {
+  WeightUnit unit = WeightUnit.kilograms,
+}) {
+  final gained = last.weightKg - previous.weightKg;
+  final change = unit.from(gained) == 0
       ? 'Stable'
-      : '${grams > 0 ? '+' : '−'}${weightLabel(grams.abs() / 1000)}';
+      : '${gained > 0 ? '+' : '−'}${unit.label(gained.abs())}';
   final days = daysUntil(last.recordedAt, now: previous.recordedAt);
   final months = (days / 30.4).round();
   return '$change en ${days < 45 ? '$days jour${days > 1 ? 's' : ''}' : '$months mois'}';
@@ -78,10 +122,4 @@ WeightEntry? aMonthBefore(List<WeightEntry> entries) {
     if (closest == null || (gap(entry) - 30).abs() < (gap(closest) - 30).abs()) closest = entry;
   }
   return closest;
-}
-
-/// The weight typed in a field, with a comma or a dot. Null when it isn't one.
-double? parseWeight(String text) {
-  final weight = double.tryParse(text.trim().replaceAll(',', '.'));
-  return weight != null && weight > 0 && weight.isFinite ? weight : null;
 }

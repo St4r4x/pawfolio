@@ -15,8 +15,8 @@ void main() {
   test('returns clinics sorted by distance from the search center', () async {
     final client = MockClient((request) async {
       if (request.url.host == 'overpass-api.de') {
-        expect(request.url.queryParameters['data'], contains('amenity=veterinary'));
-        expect(request.url.queryParameters['data'], contains('around:5000,48.8566,2.3522'));
+        expect(request.url.queryParameters['data'], contains('nwr[amenity=veterinary]'));
+        expect(request.url.queryParameters['data'], matches(RegExp(r'around:(5000|20000),48\.8566,2\.3522')));
         return http.Response(
           '{"elements":['
           '{"type":"node","id":1,"lat":48.87,"lon":2.36,"tags":{"name":"Far"}},'
@@ -32,6 +32,52 @@ void main() {
     final results = await service.nearby(origin);
 
     expect(results.map((c) => c.name), ['Near', 'Far']);
+  });
+
+  /// What is found with [clinics] within 5 km, then how far each search went.
+  Future<String> search(int clinics, {int status = 200}) async {
+    final radiuses = <String?>[];
+    final service = VetSearchService(
+      client: MockClient((request) async {
+        if (request.url.host != 'overpass-api.de') return _noPostcode;
+        final radius = RegExp(r'around:(\d+)')
+            .firstMatch(request.url.queryParameters['data']!)![1];
+        radiuses.add(radius);
+        return http.Response(
+          jsonEncode({
+            'elements': [
+              for (var i = 0; i < clinics; i++)
+                {
+                  'type': 'node',
+                  'id': i,
+                  'lat': 48.8566 + i / 1000,
+                  'lon': 2.3522,
+                  'tags': {'name': '$i'},
+                },
+              if (radius == '20000')
+                {
+                  'type': 'way',
+                  'id': 99,
+                  'center': {'lat': 48.95, 'lon': 2.3522},
+                  'tags': {'name': 'Loin'},
+                },
+            ],
+          }),
+          status,
+        );
+      }),
+    );
+    final names = [for (final clinic in await service.nearby(origin)) clinic.name];
+    return '${names.join(' ')} | ${radiuses.join(' ')}';
+  }
+
+  test('looks further when there are few clinics around', () async {
+    expect(await search(2), '0 1 Loin | 5000 20000');
+    expect(await search(5), '0 1 2 3 4 | 5000');
+  });
+
+  test('does not look further without an answer', () async {
+    expect(await search(2, status: 504), ' | 5000');
   });
 
   test('returns an empty list when there are no elements', () async {
@@ -171,7 +217,7 @@ void main() {
                 'matching_etablissements': [
                   {
                     'siret': '1',
-                    'latitude': '49.0', // ~16km from origin, outside the default 5000m radius.
+                    'latitude': '49.05', // ~21.5km from origin, further than any search goes.
                     'longitude': '2.3522',
                     'liste_enseignes': ['Too Far'],
                   },

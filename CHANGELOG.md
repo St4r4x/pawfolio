@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- "Fait" and "Reporter" on the notifications themselves, "Donné" for a dose, and "Peser" for
+  a weighing. They open the app at the right place.
+- "Partager" for a document, from its menu or from the page of a photo.
+- "Aussi pour": the same treatment for several pets of the same species, written once.
+
+### Changed
+- Birds and rodents are weighed in grams.
+- The search for vets goes up to 20 km when there are few around.
+
+### Fixed
+- The search for vets missed the clinics that OpenStreetMap has as a building rather than
+  a point.
+- An appointment is over an hour after its time, no longer the next day.
+
 ## [1.4.0] - 2026-12-25
 
 ### Added

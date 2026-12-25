@@ -41,112 +41,13 @@ class ReminderDoneButton extends StatefulWidget {
 class _ReminderDoneButtonState extends State<ReminderDoneButton> {
   bool _loading = false;
 
-  /// The record behind the reminder. It may be missing from the list already
-  /// loaded when it was added on another device.
-  Future<T> _find<T>(
-    ProviderContainer container,
-    FutureProviderFamily<List<T>, String> records,
-    String Function(T record) idOf,
-  ) async {
-    final DueItem(:petId, :recordId) = widget.item;
-    bool isIt(T record) => idOf(record) == recordId;
-    final loaded = await container.read(records(petId).future);
-    return loaded.where(isIt).firstOrNull ??
-        (await container.refresh(records(petId).future)).firstWhere(isIt);
-  }
-
-  Future<Widget> _form(ProviderContainer container) async {
-    final item = widget.item;
-    return switch (item.source) {
-      ReminderSource.vaccination => VaccinationForm(
-        petId: item.petId,
-        renews: await _find<Vaccination>(container, vaccinationsProvider, (record) => record.id),
-      ),
-      ReminderSource.treatment => TreatmentForm(
-        petId: item.petId,
-        renews: await _find<Treatment>(container, treatmentsProvider, (record) => record.id),
-      ),
-      ReminderSource.vetVisit => VetVisitForm(
-        petId: item.petId,
-        existing: await _find<VetVisit>(container, vetVisitsProvider, (record) => record.id),
-      ),
-      ReminderSource.weighing => WeightForm(petId: item.petId),
-    };
-  }
-
-  /// Ticks a dose. Once it goes wrong or is taken back, the reminder is there again.
-  Future<void> _give(Treatment course, Dose dose) async {
-    final item = widget.item;
-    final messenger = ScaffoldMessenger.of(context);
-    final container = ProviderScope.containerOf(context, listen: false);
-    Future<bool> attempt({required bool given}) async {
-      try {
-        await setGiven(container, course, dose, given: given);
-        return true;
-      } catch (error) {
-        messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
-        return false;
-      }
-    }
-
-    setState(() => _loading = true);
-    final noted = await attempt(given: true);
-    if (mounted) setState(() => _loading = false);
-    if (!noted) return;
-    unawaited(HapticFeedback.mediumImpact());
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text("${item.label} : c'est noté pour ${item.petName}."),
-          duration: const Duration(seconds: 6),
-          persist: false,
-          action: SnackBarAction(label: 'Annuler', onPressed: () => attempt(given: false)),
-        ),
-      );
-  }
-
-  Future<void> _open() async {
-    final item = widget.item;
-    // This button goes away with its reminder: what comes after saving can't
-    // rely on it.
-    final messenger = ScaffoldMessenger.of(context);
-    final container = ProviderScope.containerOf(context, listen: false);
-    setState(() => _loading = true);
-    final Widget form;
-    try {
-      form = await _form(container);
-    } catch (error) {
-      // Gone from the server: the reminder shouldn't be there either.
-      container.invalidate(upcomingRemindersProvider);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            error is StateError ? "Ce rappel n'existe plus." : errorMessage(error),
-          ),
-        ),
-      );
-      return;
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-    if (!mounted) return;
-    final saved = await showFormSheet(context, form);
-    if (!saved || item.isAppointment) return;
-    // Not waited for: the message matters more than the vibration.
-    unawaited(HapticFeedback.mediumImpact());
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text("${item.label} : c'est noté pour ${item.petName}.")));
-  }
-
   @override
   Widget build(BuildContext context) {
-    final (icon, label, act) = switch (widget.item) {
-      DueItem(:final course?, :final dose?) => (Icons.check, 'Donné', () => _give(course, dose)),
-      DueItem(isAppointment: true) => (Icons.edit_outlined, 'Modifier', _open),
-      DueItem(source: ReminderSource.weighing) => (Icons.monitor_weight_outlined, 'Peser', _open),
-      _ => (Icons.check, 'Fait', _open),
+    final (icon, label) = switch (widget.item) {
+      DueItem(dose: _?) => (Icons.check, 'Donné'),
+      DueItem(isAppointment: true) => (Icons.edit_outlined, 'Modifier'),
+      DueItem(source: ReminderSource.weighing) => (Icons.monitor_weight_outlined, 'Peser'),
+      _ => (Icons.check, 'Fait'),
     };
     return _ReminderButton(
       icon: _loading
@@ -157,9 +58,131 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
           : Icon(icon, size: 18),
       label: label,
       filled: true,
-      onPressed: _loading ? null : act,
+      onPressed: _loading
+          ? null
+          : () => settleReminder(
+              context,
+              widget.item,
+              onLoading: (loading) {
+                if (mounted) setState(() => _loading = loading);
+              },
+            ),
     );
   }
+}
+
+/// Does what [ReminderDoneButton] is for. [onLoading] tells when the user has to wait.
+Future<void> settleReminder(
+  BuildContext context,
+  DueItem item, {
+  ValueChanged<bool>? onLoading,
+}) => switch (item) {
+  DueItem(:final course?, :final dose?) => _give(context, item, course, dose, onLoading),
+  _ => _openForm(context, item, onLoading),
+};
+
+/// The record behind [item]. It may be missing from the list already loaded when it was
+/// added on another device.
+Future<T> _find<T>(
+  ProviderContainer container,
+  DueItem item,
+  FutureProviderFamily<List<T>, String> records,
+  String Function(T record) idOf,
+) async {
+  final DueItem(:petId, :recordId) = item;
+  bool isIt(T record) => idOf(record) == recordId;
+  final loaded = await container.read(records(petId).future);
+  return loaded.where(isIt).firstOrNull ??
+      (await container.refresh(records(petId).future)).firstWhere(isIt);
+}
+
+Future<Widget> _formFor(ProviderContainer container, DueItem item) async => switch (item.source) {
+  ReminderSource.vaccination => VaccinationForm(
+    petId: item.petId,
+    renews: await _find<Vaccination>(container, item, vaccinationsProvider, (record) => record.id),
+  ),
+  ReminderSource.treatment => TreatmentForm(
+    petId: item.petId,
+    renews: await _find<Treatment>(container, item, treatmentsProvider, (record) => record.id),
+  ),
+  ReminderSource.vetVisit => VetVisitForm(
+    petId: item.petId,
+    existing: await _find<VetVisit>(container, item, vetVisitsProvider, (record) => record.id),
+  ),
+  ReminderSource.weighing => WeightForm(petId: item.petId),
+};
+
+/// Ticks a dose. Once it goes wrong or is taken back, the reminder is there again.
+Future<void> _give(
+  BuildContext context,
+  DueItem item,
+  Treatment course,
+  Dose dose,
+  ValueChanged<bool>? onLoading,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  Future<bool> attempt({required bool given}) async {
+    try {
+      await setGiven(container, course, dose, given: given);
+      return true;
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      return false;
+    }
+  }
+
+  onLoading?.call(true);
+  final noted = await attempt(given: true);
+  onLoading?.call(false);
+  if (!noted) return;
+  unawaited(HapticFeedback.mediumImpact());
+  messenger
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        content: Text("${item.label} : c'est noté pour ${item.petName}."),
+        duration: const Duration(seconds: 6),
+        persist: false,
+        action: SnackBarAction(label: 'Annuler', onPressed: () => attempt(given: false)),
+      ),
+    );
+}
+
+Future<void> _openForm(
+  BuildContext context,
+  DueItem item,
+  ValueChanged<bool>? onLoading,
+) async {
+  // The button goes away with its reminder: what comes after saving can't rely on it.
+  final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  onLoading?.call(true);
+  final Widget form;
+  try {
+    form = await _formFor(container, item);
+  } catch (error) {
+    // Gone from the server: the reminder shouldn't be there either.
+    container.invalidate(upcomingRemindersProvider);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          error is StateError ? "Ce rappel n'existe plus." : errorMessage(error),
+        ),
+      ),
+    );
+    return;
+  } finally {
+    onLoading?.call(false);
+  }
+  if (!context.mounted) return;
+  final saved = await showFormSheet(context, form);
+  if (!saved || item.isAppointment) return;
+  // Not waited for: the message matters more than the vibration.
+  unawaited(HapticFeedback.mediumImpact());
+  messenger
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(content: Text("${item.label} : c'est noté pour ${item.petName}.")));
 }
 
 /// "Reporter": the reminder comes back in a day, a week, or on a date of choice. The
@@ -169,63 +192,64 @@ class ReminderPostponeButton extends StatelessWidget {
 
   final DueItem item;
 
-  Future<void> _postpone(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final container = ProviderScope.containerOf(context, listen: false);
-    final until = await showModalBottomSheet<DateTime>(
-      context: context,
-      useRootNavigator: true,
-      builder: (_) => _PostponeSheet(item),
-    );
-    if (until == null) return;
-
-    Future<void> snooze(DateTime until) async {
-      final DueItem(:petId, :recordId) = item;
-      switch (item.source) {
-        case ReminderSource.vaccination:
-          await container.read(vaccinationsRepositoryProvider).snooze(recordId, until);
-          container.invalidate(vaccinationsProvider(petId));
-        case ReminderSource.weighing:
-          await container.read(petsRepositoryProvider).postponeWeighing(petId, until);
-          container.invalidate(petsProvider);
-        case ReminderSource.treatment:
-        // Not offered for an appointment.
-        case ReminderSource.vetVisit:
-          await container.read(treatmentsRepositoryProvider).snooze(recordId, until);
-          container.invalidate(treatmentsProvider(petId));
-      }
-      container.invalidate(upcomingRemindersProvider);
-    }
-
-    Future<void> attempt(DateTime until, {SnackBar? then}) async {
-      try {
-        await snooze(until);
-        messenger.clearSnackBars();
-        if (then != null) messenger.showSnackBar(then);
-      } catch (error) {
-        messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
-      }
-    }
-
-    await attempt(
-      until,
-      then: SnackBar(
-        content: Text('Rappel reporté au ${dayMonth(until)}'),
-        duration: const Duration(seconds: 6),
-        // Flutter keeps a SnackBar with an action open until dismissed.
-        persist: false,
-        // Back to the date it was shown on, which may be an earlier postponing.
-        action: SnackBarAction(label: 'Annuler', onPressed: () => attempt(item.dueDate)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => _ReminderButton(
     icon: const Icon(Icons.schedule, size: 18),
     label: 'Reporter',
     filled: false,
-    onPressed: () => _postpone(context),
+    onPressed: () => postponeReminder(context, item),
+  );
+}
+
+/// Asks until when, then does what [ReminderPostponeButton] is for.
+Future<void> postponeReminder(BuildContext context, DueItem item) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final until = await showModalBottomSheet<DateTime>(
+    context: context,
+    useRootNavigator: true,
+    builder: (_) => _PostponeSheet(item),
+  );
+  if (until == null) return;
+
+  Future<void> snooze(DateTime until) async {
+    final DueItem(:petId, :recordId) = item;
+    switch (item.source) {
+      case ReminderSource.vaccination:
+        await container.read(vaccinationsRepositoryProvider).snooze(recordId, until);
+        container.invalidate(vaccinationsProvider(petId));
+      case ReminderSource.weighing:
+        await container.read(petsRepositoryProvider).postponeWeighing(petId, until);
+        container.invalidate(petsProvider);
+      case ReminderSource.treatment:
+      // Not offered for an appointment.
+      case ReminderSource.vetVisit:
+        await container.read(treatmentsRepositoryProvider).snooze(recordId, until);
+        container.invalidate(treatmentsProvider(petId));
+    }
+    container.invalidate(upcomingRemindersProvider);
+  }
+
+  Future<void> attempt(DateTime until, {SnackBar? then}) async {
+    try {
+      await snooze(until);
+      messenger.clearSnackBars();
+      if (then != null) messenger.showSnackBar(then);
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+    }
+  }
+
+  await attempt(
+    until,
+    then: SnackBar(
+      content: Text('Rappel reporté au ${dayMonth(until)}'),
+      duration: const Duration(seconds: 6),
+      // Flutter keeps a SnackBar with an action open until dismissed.
+      persist: false,
+      // Back to the date it was shown on, which may be an earlier postponing.
+      action: SnackBarAction(label: 'Annuler', onPressed: () => attempt(item.dueDate)),
+    ),
   );
 }
 

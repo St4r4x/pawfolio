@@ -41,6 +41,8 @@ class VetVisit {
         price: (json['price'] as num?)?.toDouble(),
       );
 
+  bool isOver({DateTime? now}) => isAppointmentOver(visitDate, time, now: now);
+
   Map<String, dynamic> toInsertJson() => {
         'id': id,
         'pet_id': petId,
@@ -53,12 +55,21 @@ class VetVisit {
       };
 }
 
+/// Whether an appointment on [day] is over: an hour after its [time], for it to stay at hand
+/// in the waiting room. Without a time, the next day.
+bool isAppointmentOver(DateTime day, TimeOfDay? time, {DateTime? now}) {
+  final at = now ?? DateTime.now();
+  return time == null
+      ? daysUntil(day, now: at) < 0
+      : !DateTime(day.year, day.month, day.day, time.hour + 1, time.minute).isAfter(at);
+}
+
 /// What the past visits of a [year] cost, or null when none has a price. An appointment to
-/// come isn't paid yet, nor is today's, listed with them until tomorrow.
+/// come isn't paid yet.
 double? spentIn(int year, Iterable<VetVisit> visits, {DateTime? now}) {
   final prices = [
     for (final visit in visits)
-      if (visit.visitDate.year == year && daysUntil(visit.visitDate, now: now) < 0)
+      if (visit.visitDate.year == year && visit.isOver(now: now))
         ?visit.price,
   ];
   return prices.isEmpty ? null : prices.reduce((a, b) => a + b);

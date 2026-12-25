@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
@@ -21,6 +22,7 @@ const _evening = TimeOfDay(hour: 20, minute: 0);
 /// Treatments given over several days, from the form to the last dose.
 void main() {
   late FakeRecords records;
+  late List<Pet> pets;
 
   /// The time it is for the reminders.
   late DateTime now;
@@ -46,6 +48,7 @@ void main() {
 
   setUp(() {
     records = FakeRecords();
+    pets = const [Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')];
     now = inDays(0).add(const Duration(hours: 9));
   });
 
@@ -57,9 +60,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          petsProvider.overrideWith(
-            (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
-          ),
+          petsProvider.overrideWith((ref) async => pets),
           upcomingRemindersProvider.overrideWith(
             (ref) async => [
               for (final row in records.treatments.rows)
@@ -105,6 +106,41 @@ void main() {
       expect(saved.doseTimes, const [_morning, _evening]);
       expect(DateUtils.dateOnly(saved.lastDay!), inDays(6));
       expect(saved.nextDueDate, isNull);
+    });
+
+    testWidgets('gives the same to the other pets of the species', (tester) async {
+      pets = const [
+        Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+        Pet(id: 'p2', ownerId: 'u1', name: 'Nala', species: 'dog'),
+        Pet(id: 'p3', ownerId: 'u1', name: 'Filou', species: 'dog'),
+        Pet(id: 'p4', ownerId: 'u1', name: 'Mia', species: 'cat'),
+      ];
+      await open(tester);
+      // What treats a dog can kill a cat.
+      expect(find.text('Mia'), findsNothing);
+      await tester.enterText(find.byType(TextField).first, 'Milbemax');
+      await tap(tester, 'Nala');
+      await tap(tester, 'Filou');
+      await tap(tester, 'Filou');
+      await tap(tester, 'Enregistrer');
+
+      expect(records.treatments.rows.map((row) => (row.petId, row.name)), [
+        ('p2', 'Milbemax'),
+        ('p1', 'Milbemax'),
+      ]);
+      expect({for (final row in records.treatments.rows) row.id}, hasLength(2));
+    });
+
+    testWidgets('is not for other pets any more once saved', (tester) async {
+      pets = const [
+        Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+        Pet(id: 'p2', ownerId: 'u1', name: 'Nala', species: 'dog'),
+      ];
+      await open(tester, existing: course());
+      expect(find.text('Aussi pour'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, renews: course());
+      expect(find.text('Aussi pour'), findsOneWidget);
     });
 
     testWidgets('says how much to give, wherever it has to be given', (tester) async {
@@ -295,6 +331,32 @@ void main() {
       expect(find.text('En retard'), findsOneWidget);
       expect(find.text('Rex · hier à 20\u00a0h'), findsOneWidget);
       expect(find.text('Donné'), findsOneWidget);
+    });
+
+    testWidgets('is ticked from its notification, but not the one after it', (tester) async {
+      records.treatments.rows.add(course());
+      await pump(tester, const RemindersScreen());
+      Future<void> tapNotice() async {
+        ProviderScope.containerOf(tester.element(find.byType(RemindersScreen)))
+            .read(noticeTapProvider.notifier)
+            .set(
+              NoticeTap(
+                NoticeAction.done,
+                source: ReminderSource.treatment,
+                recordId: 't1',
+                dose: (day: inDays(0), number: 0),
+              ),
+            );
+        await tester.pumpAndSettle();
+      }
+
+      await tapNotice();
+      expect(records.treatments.rows.single.given, {(day: inDays(0), number: 0)});
+      expect(find.text("Amoxicilline : c'est noté pour Rex."), findsOneWidget);
+
+      // By then the reminder is about this evening's.
+      await tapNotice();
+      expect(records.treatments.rows.single.given, hasLength(1));
     });
 
     testWidgets('stays when it could not be noted', (tester) async {

@@ -56,12 +56,6 @@ void main() {
     }
   });
 
-  test('weights use a comma and drop a useless zero', () {
-    expect(weightLabel(32.4), '32,4 kg');
-    expect(weightLabel(32), '32 kg');
-    expect(weightLabel(0.35), '0,35 kg');
-  });
-
   test('addMonths stops at the end of a shorter month', () {
     expect(addMonths(DateTime(2026, 12, 24, 15, 30), 12), DateTime(2027, 12, 24));
     expect(addMonths(DateTime(2027, 1, 31), 1), DateTime(2027, 2, 28));

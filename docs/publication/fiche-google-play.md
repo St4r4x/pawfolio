@@ -9,7 +9,7 @@
 **Description complète** (4000) :
 
 ```
-Le carnet de santé de vos compagnons.
+Le carnet de santé de tes compagnons.
 
 Pawfolio garde au même endroit tout ce qui compte pour la santé de tes animaux, et te prévient quand il est temps.
 

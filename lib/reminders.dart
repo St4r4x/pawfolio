@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'doses.dart';
 import 'formatting.dart';
 import 'models/treatment.dart';
+import 'models/vet_visit.dart';
 import 'weights.dart';
 
 /// What a reminder can be about, by its name in the database.
@@ -110,7 +111,9 @@ class DueItem {
 /// Sorts reminders by due date, overdue ones first, leaving out past
 /// appointments.
 List<DueItem> sortUpcoming(List<DueItem> items, {DateTime? now}) =>
-    items.where((item) => !item.isAppointment || daysUntil(item.dueDate, now: now) >= 0).toList()
+    items
+        .where((item) => !item.isAppointment || !isAppointmentOver(item.dueDate, item.time, now: now))
+        .toList()
       ..sort((a, b) => compareDates((a.dueDate, a.time), (b.dueDate, b.time)));
 
 /// The earliest first. On the same day, what has a time comes last, in that order.

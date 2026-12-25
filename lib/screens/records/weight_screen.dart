@@ -5,6 +5,7 @@ import '../../formatting.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/weight_entries_provider.dart';
 import '../../reminders.dart';
+import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
@@ -48,7 +49,7 @@ class WeightScreen extends ConsumerWidget {
             for (final entry in entries)
               RecordTile(
                 icon: Icons.monitor_weight_outlined,
-                title: weightLabel(entry.weightKg),
+                title: WeightUnit.of(pet?.species).label(entry.weightKg),
                 details: [shortDate(entry.recordedAt)],
                 onEdit: () => showFormSheet(context, WeightForm(petId: petId, existing: entry)),
               ),

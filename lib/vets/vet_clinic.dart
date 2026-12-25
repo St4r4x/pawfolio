@@ -28,6 +28,8 @@ class VetClinic {
 
   factory VetClinic.fromOverpassElement(Map<String, dynamic> element) {
     final tags = element['tags'] as Map<String, dynamic>? ?? const {};
+    // A building has no coordinates of its own, only a center.
+    final place = element['center'] as Map<String, dynamic>? ?? element;
     final addressParts = [
       tags['addr:housenumber'],
       tags['addr:street'],
@@ -37,8 +39,8 @@ class VetClinic {
     return VetClinic(
       id: '${element['type']}/${element['id']}',
       name: tags['name'] as String? ?? 'Vétérinaire',
-      latitude: (element['lat'] as num).toDouble(),
-      longitude: (element['lon'] as num).toDouble(),
+      latitude: (place['lat'] as num).toDouble(),
+      longitude: (place['lon'] as num).toDouble(),
       address: addressParts.isEmpty ? null : addressParts.join(' '),
       phone: switch (tags['phone'] ?? tags['contact:phone']) {
         // Several numbers are separated by semicolons.

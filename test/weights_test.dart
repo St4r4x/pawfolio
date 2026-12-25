@@ -4,10 +4,32 @@ import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/weights.dart';
 
 void main() {
-  test('weightRangeLabel', () {
-    expect(weightRangeLabel((min: 30, max: 33)), '30 à 33 kg');
-    expect(weightRangeLabel((min: 4.2, max: 4.5)), '4,2 à 4,5 kg');
-    expect(weightRangeLabel((min: 4, max: 4)), '4 kg');
+  const kilograms = WeightUnit.kilograms;
+  const grams = WeightUnit.grams;
+
+  test('birds and rodents are weighed in grams', () {
+    for (final species in ['bird', 'rodent']) {
+      expect(WeightUnit.of(species), grams, reason: species);
+    }
+    for (final species in ['dog', 'cat', 'rabbit', 'other', null]) {
+      expect(WeightUnit.of(species), kilograms, reason: species);
+    }
+  });
+
+  test('weights use a comma and drop a useless zero', () {
+    expect(kilograms.label(32.4), '32,4 kg');
+    expect(kilograms.label(32), '32 kg');
+    expect(kilograms.label(0.35), '0,35 kg');
+    expect(grams.label(0.035), '35 g');
+    expect(grams.label(0.0355), '35,5 g');
+    expect(grams.label(1.05), '1050 g');
+  });
+
+  test('rangeLabel', () {
+    expect(kilograms.rangeLabel((min: 30, max: 33)), '30 à 33 kg');
+    expect(kilograms.rangeLabel((min: 4.2, max: 4.5)), '4,2 à 4,5 kg');
+    expect(kilograms.rangeLabel((min: 4, max: 4)), '4 kg');
+    expect(grams.rangeLabel((min: 0.03, max: 0.04)), '30 à 40 g');
   });
 
   test('targetStatus says how far off the target a weight is', () {
@@ -18,6 +40,7 @@ void main() {
     for (final weight in [30.0, 31.5, 33.0]) {
       expect(targetStatus(weight, target).urgency, ReminderUrgency.later);
     }
+    expect(targetStatus(0.043, (min: 0.03, max: 0.04), unit: grams).label, '3 g au-dessus');
   });
 
   test('weightChangeLabel', () {
@@ -27,6 +50,14 @@ void main() {
     expect(weightChangeLabel(entry(32.4, DateTime(2026, 12, 2)), before), '+0,3 kg en 3 mois');
     expect(weightChangeLabel(entry(32, DateTime(2026, 9, 4)), before), '−0,1 kg en 1 jour');
     expect(weightChangeLabel(entry(32.1, DateTime(2026, 9, 13)), before), 'Stable en 10 jours');
+    expect(
+      weightChangeLabel(
+        entry(0.0345, DateTime(2026, 9, 13)),
+        entry(0.036, DateTime(2026, 9, 3)),
+        unit: grams,
+      ),
+      '−1,5 g en 10 jours',
+    );
   });
 
   test('nextWeighing counts from the last time, but not before the day asked for', () {
@@ -65,11 +96,14 @@ void main() {
     expect(aMonthBefore(weighed([0])), isNull);
   });
 
-  test('parseWeight takes a comma or a dot, and refuses anything else', () {
-    expect(parseWeight(' 4,5 '), 4.5);
-    expect(parseWeight('12.25'), 12.25);
+  test('parse takes a comma or a dot, and refuses anything else', () {
+    expect(kilograms.parse(' 4,5 '), 4.5);
+    expect(kilograms.parse('12.25'), 12.25);
+    expect(grams.parse('35'), 0.035);
+    // What is typed comes back the same.
+    expect(grams.number(grams.parse('35,5')!), '35,5');
     for (final text in ['', '0', '-3', 'lourd', 'Infinity', 'NaN']) {
-      expect(parseWeight(text), isNull, reason: text);
+      expect(kilograms.parse(text), isNull, reason: text);
     }
   });
 }

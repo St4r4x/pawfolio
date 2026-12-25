@@ -5,18 +5,21 @@ base. Rien ici ne coûte d'argent.
 
 # Deuxième revue, après la 1.4.0
 
-À partir des captures, du code et de l'essai sur un Android virtuel. Rien ici n'est encore
-décidé.
+À partir des captures, du code et de l'essai sur un Android virtuel. Ce qui n'est pas marqué
+**Fait** n'est pas encore décidé.
 
 ## Défauts trouvés pendant la revue
 
 - ⭐ 🟢 **Poids des petits animaux.** Tout est en kilogrammes : un canari s'écrit « 0,025 kg », et
-  taper « 25 » enregistre 25 kg. Passer en grammes pour les oiseaux et les rongeurs.
+  taper « 25 » enregistre 25 kg. Passer en grammes pour les oiseaux et les rongeurs. **Fait.**
 - ⭐ 🟢 **Des cliniques manquent dans la recherche.** Sur OpenStreetMap, une clinique est un point ou
   un bâtiment, et seuls les points sont demandés (`node[amenity=veterinary]`). La recherche
-  s'arrête aussi à 5 km, ce qui est peu à la campagne.
+  s'arrête aussi à 5 km, ce qui est peu à la campagne. **Fait** : bâtiments compris, et jusqu'à
+  20 km s'il y a moins de 5 cliniques autour.
 - 🟢 **« Vos compagnons »** sur l'écran de connexion, alors que l'application tutoie partout.
+  **Fait.**
 - 🟢 **Rendez-vous du jour déjà passé.** Celui de 9 h reste « À venir » jusqu'à minuit.
+  **Fait** : il passe dans l'historique une heure après son heure.
 
 ## Accueil
 
@@ -27,7 +30,8 @@ décidé.
 
 ## Rappels et notifications
 
-- ⭐ 🟡 Boutons « Fait » et « Reporter » sur la notification elle-même.
+- ⭐ 🟡 Boutons « Fait » et « Reporter » sur la notification elle-même. **Fait** : ils ouvrent
+  l'application au bon endroit. Une prise est cochée tout de suite.
 - ⭐ 🟢 Expliquer pourquoi avant qu'Android demande l'autorisation, et prévenir dans Rappels si les
   notifications sont bloquées. Aujourd'hui, seul Profil le dit.
 - 🟢 Une seule notification par animal et par moment, au lieu d'une par rappel.
@@ -50,6 +54,7 @@ décidé.
 
 - ⭐ 🟡 🗄️ Dire qui a donné la prise. À deux dans un foyer, rien n'indique qui a coché ni quand.
 - ⭐ 🟢 « Aussi pour Mia » : le même vermifuge pour plusieurs animaux, saisi une fois.
+  **Fait**, entre animaux de la même espèce : un antiparasitaire pour chien peut tuer un chat.
 - 🟡 🗄️ Un jour sur deux, ou certains jours de la semaine. Une cure est forcément quotidienne.
 - 🟡 🗄️ Stock : « il reste 6 comprimés », avec un rappel pour en racheter.
 - 🟢 « Refaire » une ancienne cure, avec la même dose et la même durée.
@@ -64,6 +69,7 @@ décidé.
 ## Documents
 
 - ⭐ 🟢 Partager un document. Le menu propose seulement de le renommer ou de le supprimer.
+  **Fait.**
 - 🟡 Garder les documents sur le téléphone : sans réseau, une ordonnance ne s'ouvre pas.
 
 ## Vétérinaires

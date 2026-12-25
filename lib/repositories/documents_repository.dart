@@ -71,6 +71,9 @@ class DocumentsRepository {
   Future<Uri> link(String path, {Duration lifetime = _linkLifetime}) async =>
       Uri.parse(await _files.createSignedUrl(path, lifetime.inSeconds));
 
+  /// The file at [path] itself, to hand it to another app: a link would stop working.
+  Future<Uint8List> download(String path) => _files.download(path);
+
   /// Failing to clean up is not worth reporting: the document is gone from the
   /// app, and its file is private.
   Future<void> _deleteFile(String path) async {
