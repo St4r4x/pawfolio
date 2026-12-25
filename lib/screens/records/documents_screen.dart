@@ -60,7 +60,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   }
 
   Future<void> _delete(PetDocument document) async {
-    final confirmed = await confirmDeletion(
+    final confirmed = await confirm(
       context,
       title: 'Supprimer ce document ?',
       message: '« ${document.name} » sera supprimé définitivement.',

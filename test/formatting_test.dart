@@ -3,6 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/formatting.dart';
 
 void main() {
+  test('a birthday comes once a year, even for one born on 29 February', () {
+    final born = DateTime(2020, 2, 29);
+    expect(birthdayToday(born, now: DateTime(2024, 2, 29, 23)), 4);
+    expect(birthdayToday(born, now: DateTime(2025, 2, 28)), 5);
+    expect(birthdayToday(born, now: DateTime(2024, 2, 28)), isNull);
+    expect(birthdayToday(born, now: DateTime(2025, 3, 1)), isNull);
+    // Not on the day it was born.
+    expect(birthdayToday(born, now: born), isNull);
+  });
+
   test('dates are written the French way', () {
     expect(shortDate(DateTime(2027, 4, 12)), '12 avr. 2027');
     expect(shortDate(DateTime(2027, 1, 1)), '1er janv. 2027');

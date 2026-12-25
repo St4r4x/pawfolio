@@ -15,7 +15,7 @@ import 'vet_actions.dart';
 /// whether it is gone.
 Future<bool> removeFavoriteVet(BuildContext context, FavoriteVet vet) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  final confirmed = await confirmDeletion(
+  final confirmed = await confirm(
     context,
     title: 'Retirer ce vétérinaire ?',
     message:

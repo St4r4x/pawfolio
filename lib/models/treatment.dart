@@ -88,3 +88,12 @@ class Treatment {
         'last_day': lastDay == null ? null : dateOnly(lastDay!),
       };
 }
+
+const treatmentTypeLabels = {
+  'dewormer': 'Vermifuge',
+  'antiparasitic': 'Antiparasitaire',
+  'antibiotic': 'Antibiotique',
+  'anti_inflammatory': 'Anti-inflammatoire',
+  'supplement': 'Complément',
+  'other': 'Autre',
+};

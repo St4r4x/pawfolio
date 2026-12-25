@@ -89,7 +89,7 @@ class _PetFormState extends ConsumerState<PetForm> {
   }
 
   Future<void> _delete(Pet pet) async {
-    final confirmed = await confirmDeletion(
+    final confirmed = await confirm(
       context,
       title: 'Supprimer ${pet.name} ?',
       message:

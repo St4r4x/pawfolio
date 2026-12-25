@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- "Peser", on each pet of the home screen, which also wishes them a happy birthday.
+- A vaccine or a treatment still to do is announced once more, three days later.
+- "Reporter" accepts any later date.
+- "Ajouter à mon agenda", on an appointment to come, opens the phone's calendar with
+  everything filled in.
+- Tips have two more themes, "Santé" and "Saison", about 25 more of them, and a
+  picture each. Those of the season come first.
+- In Profil: changing one's password, and exporting everything at once, with a PDF
+  for each pet and a JSON file with all of them.
+
+### Changed
+- The PDF export is laid out like the pet-sitter's sheet: A4, the pet's photo, its
+  allergies in a box, dates in words, and numbered pages.
+- The PDF comes first when exporting a pet. CSV and JSON are under "Autres formats".
+- The JSON export has the target weight.
+- Signing out asks first.
+
+### Fixed
+- "kg" shows in a weight's field before anything is typed.
+
 ## [1.2.0] - 2026-12-25
 
 ### Added

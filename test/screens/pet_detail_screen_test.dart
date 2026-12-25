@@ -63,6 +63,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Exporter en PDF'), findsOneWidget);
+    expect(find.text('Exporter en CSV'), findsNothing);
+    await tester.tap(find.text('Autres formats'));
+    await tester.pumpAndSettle();
     expect(find.text('Exporter en CSV'), findsOneWidget);
     expect(find.text('Exporter en JSON'), findsOneWidget);
   });
@@ -85,6 +88,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.ios_share));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Autres formats'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Exporter en CSV'));
     await tester.pumpAndSettle();

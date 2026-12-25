@@ -72,6 +72,14 @@ String ageLabel(DateTime birthDate, {DateTime? now}) {
   return years == 1 ? '1 an' : '$years ans';
 }
 
+/// How old someone born on [birthDate] turns today, or null on any other day.
+int? birthdayToday(DateTime birthDate, {DateTime? now}) {
+  final years = (now ?? DateTime.now()).year - birthDate.year;
+  if (years < 1) return null;
+  // Born on 29 February: on the 28th, most years.
+  return daysUntil(addMonths(birthDate, years * 12), now: now) == 0 ? years : null;
+}
+
 /// "32,4", without a unit: what the weight field shows and accepts.
 String decimal(double value) =>
     value.toString().replaceFirst(RegExp(r'\.0$'), '').replaceFirst('.', ',');

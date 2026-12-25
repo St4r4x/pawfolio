@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pawfolio/app_shell.dart';
+import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/google_accounts.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/pet.dart';
@@ -326,7 +327,9 @@ Future<void> openSampleApp(
       // Opened twice in a test, the app starts over.
       key: UniqueKey(),
       overrides: [
-        petsProvider.overrideWith((ref) async => _pets),
+        petsProvider.overrideWith(
+          (ref) async => location == _birthday ? [_miaTurningSix] : _pets,
+        ),
         upcomingRemindersProvider.overrideWith((ref) async => _reminders),
         firstNameProvider.overrideWith((ref) => Stream.value('Camille')),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
@@ -347,7 +350,9 @@ Future<void> openSampleApp(
           GoogleAccounts(Supabase.instance.client.auth, clientId: 'web-client'),
         ),
         appVersionProvider.overrideWith((ref) async => '1.0.0'),
-        clockProvider.overrideWithValue(() => DateTime(2026, 12, 24)),
+        clockProvider.overrideWithValue(
+          () => location == _birthday ? inDays(0) : DateTime(2026, 12, 24),
+        ),
         ...FakeRecords(
           vaccinations: _vaccinations,
           treatments: _treatments,
@@ -392,11 +397,30 @@ final _page = find
 
 final _rex = find.text('Rex');
 
+/// Every card has such a button.
+final _weighRex = find.byWidgetPredicate(
+  (widget) => widget is Text && widget.semanticsLabel == 'Peser Rex',
+);
+
 /// The home screen, without a connection.
 const _offline = '/?hors-ligne';
 
+/// The home screen, the day Mia turns six.
+const _birthday = '/?anniversaire';
+
+final _miaTurningSix = Pet(
+  id: 'mia',
+  ownerId: 'u1',
+  name: 'Mia',
+  species: 'cat',
+  birthDate: addMonths(inDays(0), -6 * 12),
+);
+
 /// Those that show today's date: no picture can be compared with them.
 final datedScreens = <String, (String, List<Finder>)>{
+  'anniversaire': (_birthday, []),
+  'peser': ('/', [_weighRex]),
+  'reporter': ('/reminders', [find.text('Reporter').first]),
   'nouveau_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Ajouter')]),
   'nouveau_traitement': (
     '/',
@@ -442,12 +466,15 @@ final sampleScreens = <String, (String, List<Finder>)>{
     '/',
     [_rex, find.text('Documents'), find.byTooltip('Options de Ordonnance.pdf')],
   ),
+  'export': ('/', [_rex, find.byIcon(Icons.ios_share), find.text('Autres formats')]),
   'fiche_garde': ('/', [_rex, find.text('Faire garder Rex')]),
   'vetos': ('/vets', []),
   'nouveau_veto': ('/vets', [find.text('Ajouter un vétérinaire à la main')]),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
   'profil': ('/profile', []),
   'notifications': ('/profile', [find.text('Rendez-vous')]),
+  'mot_de_passe': ('/profile', [find.text('Changer de mot de passe')]),
+  'deconnexion': ('/profile', [find.text('Se déconnecter')]),
   'invitation': ('/profile', [find.text("Inviter quelqu'un")]),
   'connexion': ('/login', []),
   'inscription': ('/login', [find.text('Créer un compte')]),

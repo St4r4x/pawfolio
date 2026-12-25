@@ -46,7 +46,13 @@ void main() {
         DateTime.parse('${(call.arguments as Map)['scheduledDateTime']}Z').toLocal(),
     ];
     expect((schedules.last.arguments as Map)['timeZoneName'], 'Etc/UTC');
-    expect(scheduled, [DateTime(year, 1, 15, 9), DateTime(year, 7, 15, 9)]);
+    expect(scheduled, [
+      DateTime(year, 1, 15, 9),
+      // Once more, in case it is still to do.
+      DateTime(year, 1, 18, 9),
+      DateTime(year, 7, 15, 9),
+      DateTime(year, 7, 18, 9),
+    ]);
   });
 
   test('announces an appointment the evening before, with its time', () async {
@@ -108,6 +114,7 @@ void main() {
       [
         (DateTime(year, 1, 14, 20, 30), 'Demain : Milbemax, 2 comprimés'),
         (DateTime(year, 1, 15, 7), 'Milbemax, 2 comprimés'),
+        (DateTime(year, 1, 18, 7), '3 jours de retard : Milbemax, 2 comprimés'),
       ],
     );
   });
@@ -129,7 +136,16 @@ void main() {
           else if (call.method == 'zonedSchedule')
             (call.arguments as Map)['body'],
       ],
-      ['cancelAll', 'A', 'B', 'cancelAll', 'C'],
+      [
+        'cancelAll',
+        'A',
+        '3 jours de retard : A',
+        'B',
+        '3 jours de retard : B',
+        'cancelAll',
+        'C',
+        '3 jours de retard : C',
+      ],
     );
   });
 

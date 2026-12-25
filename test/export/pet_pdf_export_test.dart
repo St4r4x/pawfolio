@@ -1,16 +1,19 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pawfolio/export/pdf_fonts.dart';
+import 'package:pawfolio/export/pdf_style.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
 import 'package:pawfolio/export/pet_pdf_export.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/vaccination.dart';
+import 'package:pawfolio/models/weight_entry.dart';
 
 void main() {
   // The font comes with the app.
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('what the font lacks is left out, except for how much to give', () async {
-    final PdfFonts(:clean) = await PdfFonts.load();
+    final PdfStyle(:clean) = await PdfStyle.load();
 
     expect(clean('Œdème du cœur, l’aspirine… 🙂'), 'Œdème du cœur, l’aspirine…');
     expect(clean('½ comprimé'), '½ comprimé');
@@ -37,12 +40,36 @@ void main() {
       vetVisits: const [],
     );
 
-    final withRecordsBytes = await buildPetExportPdf(withRecords);
-    final emptyBytes = await buildPetExportPdf(empty);
+    final now = DateTime(2026, 12, 25);
+    for (final data in [withRecords, empty]) {
+      final bytes = await buildPetExportPdf(data, now: now);
+      // %PDF is the standard file signature for a valid PDF document.
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    }
+  });
 
-    // %PDF is the standard file signature for a valid PDF document.
-    expect(String.fromCharCodes(withRecordsBytes.take(4)), '%PDF');
-    expect(String.fromCharCodes(emptyBytes.take(4)), '%PDF');
+  test('a long record runs over several pages, and a broken photo is left out', () async {
+    final bytes = await buildPetExportPdf(
+      PetExportData(
+        pet: const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+        vaccinations: const [],
+        treatments: const [],
+        weightEntries: [
+          for (var i = 0; i < 90; i++)
+            WeightEntry(
+              id: '$i',
+              petId: 'p1',
+              weightKg: 30 + i / 10,
+              recordedAt: DateTime(2026, 12, 25 - i),
+            ),
+        ],
+        vetVisits: const [],
+        photo: Uint8List.fromList([1, 2, 3]),
+      ),
+      now: DateTime(2026, 12, 25),
+    );
+    final pages = RegExp(r'/Type\s*/Page\b').allMatches(String.fromCharCodes(bytes));
+    expect(pages.length, greaterThan(1));
   });
 
   test('the PDF names the pet with everything known about it, and nothing else', () {
@@ -60,18 +87,19 @@ void main() {
           microchip: '250269812345678',
           allergies: 'Pénicilline',
         ),
+        now: DateTime(2026, 12, 25),
       ),
       [
-        'Chat',
-        'Maine Coon',
-        'Né(e) le 2020-05-01',
-        'Femelle, stérilisée',
-        'Puce : 250 269 812 345 678',
-        'Allergies : Pénicilline',
+        'Maine Coon · 6 ans',
+        'Née le 1er mai 2020 · Femelle, stérilisée',
+        'Puce 250 269 812 345 678',
       ],
     );
     expect(
-      identityLines(const Pet(id: 'p1', ownerId: 'u1', name: 'Mia', species: 'cat')),
+      identityLines(
+        const Pet(id: 'p1', ownerId: 'u1', name: 'Mia', species: 'cat'),
+        now: DateTime(2026, 12, 25),
+      ),
       ['Chat'],
     );
   });

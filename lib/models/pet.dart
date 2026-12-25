@@ -106,9 +106,9 @@ const _speciesLabels = {'dog': 'Chien', 'cat': 'Chat', 'other': 'Autre'};
 String speciesLabel(String species) => _speciesLabels[species] ?? species;
 
 /// "Berger Allemand · 5 ans"
-String petDescription(Pet pet) => [
+String petDescription(Pet pet, {DateTime? now}) => [
   pet.breed ?? speciesLabel(pet.species),
-  if (pet.birthDate case final birthDate?) ageLabel(birthDate),
+  if (pet.birthDate case final birthDate?) ageLabel(birthDate, now: now),
 ].join(' · ');
 
 /// "Mâle, stérilisé", or null when neither is known.

@@ -19,15 +19,6 @@ import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
 import 'widgets/course_fields.dart';
 
-const treatmentTypeLabels = {
-  'dewormer': 'Vermifuge',
-  'antiparasitic': 'Antiparasitaire',
-  'antibiotic': 'Antibiotique',
-  'anti_inflammatory': 'Anti-inflammatoire',
-  'supplement': 'Complément',
-  'other': 'Autre',
-};
-
 class TreatmentForm extends ConsumerStatefulWidget {
   const TreatmentForm({required this.petId, this.existing, this.renews, super.key})
     : assert(existing == null || renews == null);

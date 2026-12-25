@@ -59,4 +59,17 @@ void main() {
     expect(json['pet'].containsKey('breed'), isFalse);
     expect(json['pet'].containsKey('birthDate'), isFalse);
   });
+
+  test('every pet fits in one file', () {
+    PetExportData data(String name) => PetExportData(
+      pet: Pet(id: name, ownerId: 'u1', name: name, species: 'dog', targetWeight: (min: 30, max: 33)),
+      vaccinations: const [],
+      treatments: const [],
+      weightEntries: const [],
+      vetVisits: const [],
+    );
+    final json = jsonDecode(buildAllPetsExportJson([data('Rex'), data('Mia')])) as Map;
+    expect([for (final pet in json['pets'] as List) pet['pet']['name']], ['Rex', 'Mia']);
+    expect(json['pets'][0]['pet']['targetWeightKg'], {'min': 30, 'max': 33});
+  });
 }

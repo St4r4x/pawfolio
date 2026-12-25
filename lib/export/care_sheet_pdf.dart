@@ -4,26 +4,16 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../care_sheet.dart';
-import '../formatting.dart';
 import '../models/pet.dart';
-import 'pdf_fonts.dart';
-
-// The light theme's colors: a sheet of paper is white.
-const _brand = PdfColor.fromInt(0xFFA13D26);
-const _brandSoft = PdfColor.fromInt(0xFFF7E9E4);
-const _ink = PdfColor.fromInt(0xFF1A1412);
-const _muted = PdfColor.fromInt(0xFF665B56);
+import 'pdf_style.dart';
 
 /// Half a sheet of paper: read on a phone, where a full one would come out tiny.
 Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) async {
-  final PdfFonts(:text, :bold, :title, :clean) = await PdfFonts.load();
+  final style = await PdfStyle.load();
+  final PdfStyle(:bold, :title, :clean, :heading) = style;
+  const muted = PdfStyle.muted;
   final pet = sheet.pet;
-  final muted = const pw.TextStyle(color: _muted, fontSize: 10);
 
-  pw.Widget heading(String label) => pw.Padding(
-    padding: const pw.EdgeInsets.only(top: 12, bottom: 2),
-    child: pw.Text(label, style: pw.TextStyle(font: bold, fontSize: 13, color: _brand)),
-  );
   // In one piece, a heading never ends a page alone.
   List<pw.Widget> section(String label, List<pw.Widget> children) => [
     pw.Inseparable(
@@ -42,24 +32,11 @@ Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) as
   final doc = pw.Document(title: '${pet.name}, fiche de garde', producer: 'Pawfolio');
   doc.addPage(
     pw.MultiPage(
-      pageTheme: pw.PageTheme(
-        pageFormat: PdfPageFormat.a5,
-        margin: const pw.EdgeInsets.all(28),
-        theme: pw.ThemeData(
-          defaultTextStyle: pw.TextStyle(font: text, fontSize: 10.5, color: _ink, lineSpacing: 1.5),
-        ),
-      ),
-      footer: (context) => pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 12),
-        child: pw.Text(
-          'Fiche préparée avec Pawfolio le ${fullDate(now)}'
-          '${context.pagesCount > 1 ? ' · ${context.pageNumber}/${context.pagesCount}' : ''}',
-          style: muted.copyWith(fontSize: 8),
-        ),
-      ),
+      pageTheme: style.page(PdfPageFormat.a5, margin: 28),
+      footer: (context) => style.footer(context, 'Fiche préparée', now),
       build: (context) => [
         pw.Text(clean(pet.name), style: pw.TextStyle(font: title, fontSize: 28)),
-        pw.Text(clean([petDescription(pet), ?sexLabel(pet)].join(' · ')), style: muted),
+        pw.Text(clean([petDescription(pet, now: now), ?sexLabel(pet)].join(' · ')), style: muted),
         // Asked for first when a pet has run away.
         if (pet.microchip case final microchip?)
           pw.Text('Puce ${microchipLabel(microchip)}', style: muted),
@@ -67,21 +44,7 @@ Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) as
           pw.SizedBox(height: 6),
           pw.Text(stay, style: pw.TextStyle(font: bold)),
         ],
-        if (pet.allergies case final allergies?) ...[
-          pw.SizedBox(height: 10),
-          pw.Container(
-            width: double.infinity,
-            padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: const pw.BoxDecoration(
-              color: _brandSoft,
-              borderRadius: pw.BorderRadius.all(pw.Radius.circular(10)),
-            ),
-            child: pw.Text(
-              'Allergies : ${clean(allergies)}',
-              style: pw.TextStyle(font: bold, color: _brand),
-            ),
-          ),
-        ],
+        if (pet.allergies case final allergies?) style.allergies(allergies),
         ...written('Repas', pet.care.meals),
         if (sheet.tasks.isNotEmpty)
           ...section('À faire pendant la garde', [
@@ -96,7 +59,7 @@ Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) as
                       height: 11,
                       margin: const pw.EdgeInsets.only(top: 2, right: 10),
                       decoration: pw.BoxDecoration(
-                        border: pw.Border.all(color: _muted),
+                        border: pw.Border.all(color: pdfMuted),
                         borderRadius: const pw.BorderRadius.all(pw.Radius.circular(3)),
                       ),
                     ),
@@ -125,7 +88,7 @@ Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) as
                 if (vet.phone case final phone?)
                   pw.UrlLink(
                     destination: '${vet.callLink}',
-                    child: pw.Text(phone, style: const pw.TextStyle(color: _brand)),
+                    child: pw.Text(phone, style: const pw.TextStyle(color: pdfBrand)),
                   ),
                 if (vet.address case final address?) pw.Text(clean(address)),
               ],

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_config.dart';
 import '../../error_message.dart';
+import '../../export/pet_exporter.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/app_version_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
+import '../../providers/pets_provider.dart';
 import '../../providers/reminders_widget_provider.dart';
 import '../../providers/theme_mode_provider.dart';
 import '../../widgets/app_form_sheet.dart';
@@ -19,9 +20,16 @@ import '../../widgets/record_tile.dart';
 import 'widgets/first_name_form.dart';
 import 'widgets/household_section.dart';
 import 'widgets/notices_section.dart';
+import 'widgets/password_form.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  static Future<void> _changePassword(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await showFormSheet(context, const PasswordForm())) return;
+    messenger.showSnackBar(const SnackBar(content: Text('Ton mot de passe a changé.')));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,7 +95,20 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
           const _SectionTitle('Compte'),
-          const TileCard(tiles: [_SignOutTile(), _DeleteAccountTile()]),
+          TileCard(
+            tiles: [
+              const _ExportTile(),
+              if (ref.watch(accountRepositoryProvider).hasPassword)
+                ListTile(
+                  leading: const Icon(Icons.password),
+                  title: const Text('Changer de mot de passe'),
+                  trailing: const _Chevron(),
+                  onTap: () => _changePassword(context),
+                ),
+              const _SignOutTile(),
+              const _DeleteAccountTile(),
+            ],
+          ),
           if (version != null)
             Padding(
               padding: const EdgeInsets.only(top: 24),
@@ -177,16 +198,73 @@ class _PrivacyPolicyTile extends ConsumerWidget {
   );
 }
 
-class _SignOutTile extends StatelessWidget {
-  const _SignOutTile();
+/// Everything the user wrote, to keep it or to take it somewhere else.
+class _ExportTile extends ConsumerStatefulWidget {
+  const _ExportTile();
+
+  @override
+  ConsumerState<_ExportTile> createState() => _ExportTileState();
+}
+
+class _ExportTileState extends ConsumerState<_ExportTile> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final export = ref.read(allPetsExporterProvider);
+    setState(() => _busy = true);
+    try {
+      final pets = await ref.read(petsProvider.future);
+      if (pets.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text("Il n'y a encore aucun animal à exporter.")),
+        );
+      } else {
+        await export(pets);
+      }
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => ListTile(
+    enabled: !_busy,
+    leading: _busy
+        ? const SizedBox.square(
+            dimension: 24,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.download_outlined),
+    title: Text(_busy ? 'Préparation…' : 'Exporter toutes mes données'),
+    subtitle: const Text('Les carnets de tes animaux, sans leurs documents'),
+    onTap: _export,
+  );
+}
+
+class _SignOutTile extends ConsumerWidget {
+  const _SignOutTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ListTile(
     leading: const Icon(Icons.logout),
     title: const Text('Se déconnecter'),
     onTap: () async {
+      final account = ref.read(accountRepositoryProvider);
+      final confirmed = await confirm(
+        context,
+        title: 'Te déconnecter ?',
+        message:
+            "Tes animaux t'attendront dans ton compte, mais ce téléphone n'annoncera plus leurs "
+            'rappels.',
+        action: 'Me déconnecter',
+        destructive: false,
+      );
+      if (!confirmed) return;
       try {
-        await Supabase.instance.client.auth.signOut();
+        await account.signOut();
       } catch (error) {
         // This device has forgotten the session anyway: only the server hasn't
         // heard about it.
@@ -207,13 +285,13 @@ class _DeleteAccountTileState extends ConsumerState<_DeleteAccountTile> {
   bool _busy = false;
 
   Future<void> _delete() async {
-    final confirmed = await confirmDeletion(
+    final confirmed = await confirm(
       context,
       title: 'Supprimer ton compte ?',
       message:
           'Tes animaux, leur historique, leurs photos et leurs documents seront supprimés '
-          'pour toujours, y compris pour ton foyer. Pour en garder une copie, exporte leurs '
-          'fiches avant.',
+          'pour toujours, y compris pour ton foyer. Pour en garder une copie, exporte tes '
+          'données avant.',
       action: 'Supprimer mon compte',
     );
     if (!confirmed || !mounted) return;

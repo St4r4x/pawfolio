@@ -1,9 +1,13 @@
+import 'package:flutter/material.dart' show IconData, Icons;
+
 import '../formatting.dart';
 
 enum TipTheme {
   travel('Voyage'),
   food('Alimentation'),
-  wellbeing('Bien-être');
+  wellbeing('Bien-être'),
+  health('Santé'),
+  season('Saison');
 
   const TipTheme(this.label);
 
@@ -13,17 +17,30 @@ enum TipTheme {
 /// A piece of general advice, never a diagnosis or a dose. Whatever is about
 /// health here has to be common ground among vets.
 class Tip {
-  const Tip(this.title, this.text, {required this.theme, this.species, this.months});
+  const Tip(
+    this.title,
+    this.text, {
+    required this.theme,
+    required this.icon,
+    this.species,
+    this.months,
+  });
 
   final String title;
   final String text;
   final TipTheme theme;
 
+  /// What it is about: with the theme's, every card of a page would look the same.
+  final IconData icon;
+
   /// Which pets it is about, or null for all.
   final Set<String>? species;
 
-  /// When it makes sense as the tip of the day, or null for all year round.
+  /// When it makes sense as the tip of the day, or null for all year round. Each
+  /// month needs one about the season for every species.
   final Set<int>? months;
+
+  bool inSeason(DateTime day) => months?.contains(day.month) ?? true;
 
   /// Anything goes for someone without a pet yet.
   bool suits(Set<String> ownedSpecies) =>
@@ -37,7 +54,7 @@ Tip tipOfTheDay(DateTime day, Set<String> species) {
   final theme = TipTheme.values[count % TipTheme.values.length];
   final candidates = [
     for (final tip in tips)
-      if (tip.theme == theme && tip.suits(species) && (tip.months?.contains(day.month) ?? true))
+      if (tip.theme == theme && tip.suits(species) && tip.inSeason(day))
         tip,
   ];
   return candidates[count ~/ TipTheme.values.length % candidates.length];
@@ -57,6 +74,7 @@ const tips = [
         'vaccin contre la rage. Compte au moins 21 jours après la première injection, et '
         'vérifie les règles du pays sur service-public.gouv.fr.',
     theme: TipTheme.travel,
+    icon: Icons.badge_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -64,6 +82,7 @@ const tips = [
     'Certains pays demandent une prise de sang, un certificat ou une quarantaine. Renseigne-toi '
         'plusieurs mois avant auprès de ton véto et de l\'ambassade.',
     theme: TipTheme.travel,
+    icon: Icons.public_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -71,12 +90,14 @@ const tips = [
     'Même à l\'ombre et vitres entrouvertes, l\'habitacle chauffe en quelques minutes, y compris '
         'quand il fait doux dehors. Emmène-le avec toi ou laisse-le à la maison.',
     theme: TipTheme.travel,
+    icon: Icons.no_transfer_outlined,
   ),
   Tip(
     'Bien installé en voiture',
     'Fais-le voyager dans une caisse, derrière une grille ou avec un harnais attaché : au moindre '
         'freinage, c\'est plus sûr pour lui et pour toi.',
     theme: TipTheme.travel,
+    icon: Icons.directions_car_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -84,6 +105,7 @@ const tips = [
     'Laisse la caisse de transport ouverte toute l\'année, avec une couverture et quelques '
         'friandises. Le jour du départ, elle lui sera familière.',
     theme: TipTheme.travel,
+    icon: Icons.inventory_2_outlined,
     species: _cat,
   ),
   Tip(
@@ -91,6 +113,7 @@ const tips = [
     'Sur la route, arrête-toi régulièrement pour le faire boire et marcher. Mets-lui sa laisse '
         'avant d\'ouvrir la portière.',
     theme: TipTheme.travel,
+    icon: Icons.local_cafe_outlined,
     species: _dog,
   ),
   Tip(
@@ -98,6 +121,7 @@ const tips = [
     'Évite un gros repas dans les heures qui précèdent le départ. S\'il bave ou vomit à chaque '
         'trajet, parles-en à ton véto : il existe des traitements.',
     theme: TipTheme.travel,
+    icon: Icons.sick_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -106,6 +130,7 @@ const tips = [
         'ver du cœur. Parle de ta destination à ton véto avant de partir : il existe des '
         'protections.',
     theme: TipTheme.travel,
+    icon: Icons.beach_access_outlined,
     species: _dog,
   ),
   Tip(
@@ -113,6 +138,7 @@ const tips = [
     'S\'il se perd, sa puce ne mène à toi que si ton adresse et ton téléphone sont à jour. '
         'Vérifie-les avant les vacances sur i-cad.fr : c\'est gratuit.',
     theme: TipTheme.travel,
+    icon: Icons.contact_phone_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -120,12 +146,14 @@ const tips = [
     'Emporte son carnet de santé, ses traitements en cours et le numéro d\'un véto sur place. '
         'L\'export PDF de sa fiche résume tout son suivi.',
     theme: TipTheme.travel,
+    icon: Icons.luggage_outlined,
   ),
   Tip(
     'Pendant ton absence',
     'Un chat vit souvent mieux ton absence chez lui que dans un lieu inconnu. Prévois une visite '
         'par jour pour l\'eau, la gamelle, la litière et un peu de compagnie.',
     theme: TipTheme.travel,
+    icon: Icons.key_outlined,
     species: _cat,
   ),
   Tip(
@@ -133,6 +161,7 @@ const tips = [
     'Un petit animal voyage mieux dans une caisse solide, garnie d\'une serviette ou de foin, à '
         'l\'abri du soleil et du bruit.',
     theme: TipTheme.travel,
+    icon: Icons.inventory_2_outlined,
     species: _other,
   ),
 
@@ -142,6 +171,7 @@ const tips = [
     'Plus il est noir, plus il est dangereux. S\'il en a mangé, appelle tout de suite ton véto ou '
         'un centre antipoison vétérinaire, sans essayer de le faire vomir.',
     theme: TipTheme.food,
+    icon: Icons.dangerous_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -149,6 +179,7 @@ const tips = [
     'Frais ou secs, les raisins peuvent abîmer les reins d\'un chien, et la dose dangereuse est '
         'imprévisible. Attention aux cakes et aux brioches.',
     theme: TipTheme.food,
+    icon: Icons.cake_outlined,
     species: _dog,
   ),
   Tip(
@@ -156,6 +187,7 @@ const tips = [
     'Crus, cuits ou en poudre, ils s\'attaquent aux globules rouges des chiens et surtout des '
         'chats. Méfie-toi des restes de plats en sauce.',
     theme: TipTheme.food,
+    icon: Icons.soup_kitchen_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -163,6 +195,7 @@ const tips = [
     'Cet édulcorant se cache dans des chewing-gums, des bonbons et certains beurres de cacahuète. '
         'Chez le chien, il fait chuter le sucre dans le sang : c\'est une urgence.',
     theme: TipTheme.food,
+    icon: Icons.icecream_outlined,
     species: _dog,
   ),
   Tip(
@@ -170,6 +203,7 @@ const tips = [
     'Étale le passage à un nouvel aliment sur une semaine environ, en augmentant sa part chaque '
         'jour. Son ventre te remerciera.',
     theme: TipTheme.food,
+    icon: Icons.sync_alt_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -177,6 +211,7 @@ const tips = [
     'Une balance de cuisine est bien plus précise qu\'un verre doseur. Compte aussi les '
         'friandises : pas plus d\'un dixième de ce qu\'il mange.',
     theme: TipTheme.food,
+    icon: Icons.scale_outlined,
     species: _dogOrCat,
   ),
   Tip(
@@ -184,6 +219,7 @@ const tips = [
     'Place plusieurs bols d\'eau fraîche loin de la gamelle et de la litière, ou essaie une '
         'fontaine. La pâtée, très riche en eau, aide aussi.',
     theme: TipTheme.food,
+    icon: Icons.water_drop_outlined,
     species: _cat,
   ),
   Tip(
@@ -191,6 +227,7 @@ const tips = [
     'S\'il ne mange plus rien depuis une journée, appelle ton véto : son foie peut vite en '
         'souffrir, surtout s\'il est en surpoids.',
     theme: TipTheme.food,
+    icon: Icons.no_meals_outlined,
     species: _cat,
   ),
   Tip(
@@ -198,6 +235,7 @@ const tips = [
     'Ils se cassent en éclats pointus qui peuvent blesser sa gorge ou ses intestins. Préfère un '
         'jouet à mâcher adapté à sa taille.',
     theme: TipTheme.food,
+    icon: Icons.dinner_dining_outlined,
     species: _dog,
   ),
   Tip(
@@ -205,6 +243,7 @@ const tips = [
     'Beaucoup de chats adultes digèrent mal le lait de vache, qui leur donne la diarrhée. De l\'eau '
         'fraîche lui suffit.',
     theme: TipTheme.food,
+    icon: Icons.local_drink_outlined,
     species: _cat,
   ),
   Tip(
@@ -212,6 +251,7 @@ const tips = [
     'Un grand chien qui avale tout très vite risque davantage une torsion de l\'estomac. Donne-lui '
         'deux repas plutôt qu\'un, dans une gamelle anti-glouton, puis du calme.',
     theme: TipTheme.food,
+    icon: Icons.timer_outlined,
     species: _dog,
   ),
   Tip(
@@ -219,6 +259,7 @@ const tips = [
     'Lapins et cochons d\'Inde doivent pouvoir en manger toute la journée : il use leurs dents, qui '
         'poussent sans cesse, et fait travailler leur ventre.',
     theme: TipTheme.food,
+    icon: Icons.grass_outlined,
     species: _other,
   ),
   Tip(
@@ -226,62 +267,17 @@ const tips = [
     'Comme nous, il n\'en fabrique pas. Donne-lui chaque jour des légumes frais qui en sont riches, '
         'comme le poivron.',
     theme: TipTheme.food,
+    icon: Icons.eco_outlined,
     species: _other,
   ),
 
   // Bien-être
   Tip(
-    'Le test du trottoir',
-    'Pose le dos de ta main sur le bitume : si tu ne tiens pas cinq secondes, il est trop chaud '
-        'pour ses coussinets. Sors-le tôt le matin ou tard le soir.',
-    theme: TipTheme.wellbeing,
-    species: _dog,
-    months: _warmMonths,
-  ),
-  Tip(
-    'Coup de chaleur : agis vite',
-    'S\'il halète très fort, bave ou titube, mets-le à l\'ombre, mouille-le aussitôt à l\'eau '
-        'fraîche en l\'éventant, et appelle un véto.',
-    theme: TipTheme.wellbeing,
-    species: _dogOrCat,
-    months: _warmMonths,
-  ),
-  Tip(
-    'Gare aux épillets',
-    'Ces herbes sèches se glissent dans les oreilles, le nez et entre les doigts. Inspecte-le après '
-        'chaque balade dans les herbes hautes.',
-    theme: TipTheme.wellbeing,
-    species: _dog,
-    months: _warmMonths,
-  ),
-  Tip(
-    'La chasse aux tiques',
-    'Après une sortie, passe les doigts dans son pelage, surtout autour des oreilles et du cou. Une '
-        'tique se retire avec un crochet, en tournant, sans éther ni huile.',
-    theme: TipTheme.wellbeing,
-    species: _dogOrCat,
-    months: {3, 4, 5, 6, 7, 8, 9, 10, 11},
-  ),
-  Tip(
-    'Du sel sur les pattes',
-    'L\'hiver, rince ses pattes à l\'eau tiède en rentrant : le sel de déneigement irrite ses '
-        'coussinets, et il l\'avale en se léchant.',
-    theme: TipTheme.wellbeing,
-    species: _dog,
-    months: {12, 1, 2},
-  ),
-  Tip(
-    'Brosse-lui les dents',
-    'Plusieurs fois par semaine, avec un dentifrice pour animaux, tu ralentis le tartre. Jamais avec '
-        'le tien : il peut être toxique pour lui.',
-    theme: TipTheme.wellbeing,
-    species: _dogOrCat,
-  ),
-  Tip(
     'Fais-le chasser',
     'Deux ou trois courtes séances de jeu par jour, avec une canne à plumes, le gardent en forme. '
         'Termine en le laissant attraper sa proie.',
     theme: TipTheme.wellbeing,
+    icon: Icons.sports_baseball_outlined,
     species: _cat,
   ),
   Tip(
@@ -289,6 +285,7 @@ const tips = [
     'Un griffoir haut et stable, près de l\'endroit où il dort, épargne le canapé : un chat adore '
         's\'étirer et griffer au réveil.',
     theme: TipTheme.wellbeing,
+    icon: Icons.weekend_outlined,
     species: _cat,
   ),
   Tip(
@@ -296,6 +293,7 @@ const tips = [
     'Prévois un bac de plus que de chats, dans des coins calmes, et nettoie-les chaque jour. Un chat '
         'qui se retient ou va ailleurs a peut-être un souci de santé.',
     theme: TipTheme.wellbeing,
+    icon: Icons.cleaning_services_outlined,
     species: _cat,
   ),
   Tip(
@@ -303,49 +301,315 @@ const tips = [
     'Suivre une odeur occupe sa tête et l\'apaise. Garde dans chaque balade un moment où c\'est lui '
         'qui choisit le chemin.',
     theme: TipTheme.wellbeing,
+    icon: Icons.air_outlined,
     species: _dog,
-  ),
-  Tip(
-    'Pas de médicament humain',
-    'Le paracétamol peut tuer un chat, et l\'ibuprofène empoisonner un chien. Ne lui donne rien sans '
-        'l\'avis de ton véto.',
-    theme: TipTheme.wellbeing,
-    species: _dogOrCat,
-  ),
-  Tip(
-    'Le lys, mortel pour un chat',
-    'Une feuille, un peu de pollen ou l\'eau du vase peuvent suffire. N\'en garde pas chez toi, même '
-        'en hauteur, et appelle un véto au moindre doute.',
-    theme: TipTheme.wellbeing,
-    species: _cat,
-  ),
-  Tip(
-    'Une pesée par mois',
-    'Un poids qui change est souvent le premier signe d\'un souci. Monte sur la balance avec lui, '
-        'puis sans lui, et note la différence dans sa fiche.',
-    theme: TipTheme.wellbeing,
-    species: _dogOrCat,
-  ),
-  Tip(
-    'Feux d\'artifice et pétards',
-    'Prépare-lui une pièce calme, volets fermés, avec une musique douce et sa couverture. S\'il '
-        'panique à chaque fois, parles-en à ton véto bien à l\'avance.',
-    theme: TipTheme.wellbeing,
-    species: _dogOrCat,
-    months: {12, 6, 7},
-  ),
-  Tip(
-    'Trouve un véto pour NAC',
-    'Lapins, rongeurs, oiseaux et reptiles demandent des soins particuliers. Vérifie que ton véto '
-        'les suit avant d\'en avoir besoin en urgence.',
-    theme: TipTheme.wellbeing,
-    species: _other,
   ),
   Tip(
     'Ni soleil, ni courant d\'air',
     'Place sa cage à l\'écart des fenêtres et des radiateurs. Lapins et rongeurs souffrent de la '
         'chaleur dès 25 °C environ.',
     theme: TipTheme.wellbeing,
+    icon: Icons.wb_sunny_outlined,
     species: _other,
+  ),
+  Tip(
+    'Seul à la maison',
+    'Habitue-le à rester seul par petites étapes, et pars sans en faire toute une histoire. Un '
+        'jouet à mâcher l\'aide à patienter.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.home_outlined,
+    species: _dog,
+  ),
+  Tip(
+    'Un coin rien qu\'à lui',
+    'Un chien adulte dort une bonne moitié de la journée, un chiot bien plus. Offre-lui un '
+        'endroit calme où personne ne vient le déranger.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.bed_outlined,
+    species: _dog,
+  ),
+  Tip(
+    'Une chasse au trésor',
+    'Cache quelques croquettes dans la maison ou dans un tapis de fouille. Les jours de pluie, '
+        'dix minutes de recherche le dépensent vraiment.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.search,
+    species: _dog,
+  ),
+  Tip(
+    'À deux, c\'est mieux',
+    'Lapins et cochons d\'Inde sont faits pour vivre à plusieurs. Renseigne-toi sur les bonnes '
+        'associations avant de lui trouver un compagnon.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.favorite_outline,
+    species: _other,
+  ),
+  Tip(
+    'Dehors tous les jours',
+    'Sors-le de sa cage plusieurs heures par jour, dans une pièce sans câble électrique ni '
+        'plante toxique à portée de dents.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.open_in_full,
+    species: _other,
+  ),
+
+  // Santé
+  Tip(
+    'Brosse-lui les dents',
+    'Plusieurs fois par semaine, avec un dentifrice pour animaux, tu ralentis le tartre. Jamais avec '
+        'le tien : il peut être toxique pour lui.',
+    theme: TipTheme.health,
+    icon: Icons.clean_hands_outlined,
+    species: _dogOrCat,
+  ),
+  Tip(
+    'Pas de médicament humain',
+    'Le paracétamol peut tuer un chat, et l\'ibuprofène empoisonner un chien. Ne lui donne rien sans '
+        'l\'avis de ton véto.',
+    theme: TipTheme.health,
+    icon: Icons.medication_outlined,
+    species: _dogOrCat,
+  ),
+  Tip(
+    'Le lys, mortel pour un chat',
+    'Une feuille, un peu de pollen ou l\'eau du vase peuvent suffire. N\'en garde pas chez toi, même '
+        'en hauteur, et appelle un véto au moindre doute.',
+    theme: TipTheme.health,
+    icon: Icons.local_florist_outlined,
+    species: _cat,
+  ),
+  Tip(
+    'Une pesée par mois',
+    'Un poids qui change est souvent le premier signe d\'un souci. Monte sur la balance avec lui, '
+        'puis sans lui, et note la différence dans sa fiche.',
+    theme: TipTheme.health,
+    icon: Icons.monitor_weight_outlined,
+    species: _dogOrCat,
+  ),
+  Tip(
+    'Trouve un véto pour NAC',
+    'Lapins, rongeurs, oiseaux et reptiles demandent des soins particuliers. Vérifie que ton véto '
+        'les suit avant d\'en avoir besoin en urgence.',
+    theme: TipTheme.health,
+    icon: Icons.medical_services_outlined,
+    species: _other,
+  ),
+  Tip(
+    'Le véto, même en pleine forme',
+    'Une visite par an permet de faire ses rappels et de repérer un souci tôt. Quand il '
+        'vieillit, demande à ton véto s\'il en faut deux.',
+    theme: TipTheme.health,
+    icon: Icons.event_available_outlined,
+    species: _dogOrCat,
+  ),
+  Tip(
+    'Il boit plus que d\'habitude ?',
+    'Une soif qui augmente peut venir des reins, d\'un diabète ou d\'une hormone. Parles-en à '
+        'ton véto sans attendre la prochaine visite.',
+    theme: TipTheme.health,
+    icon: Icons.water_drop_outlined,
+    species: _dogOrCat,
+  ),
+  Tip(
+    'Il force dans sa litière',
+    'Un chat, surtout un mâle, qui va et vient sans réussir à uriner est en danger. Appelle un '
+        'véto tout de suite, même la nuit.',
+    theme: TipTheme.health,
+    icon: Icons.emergency_outlined,
+    species: _cat,
+  ),
+  Tip(
+    'Un ventre qui gonfle',
+    'Un grand chien au ventre gonflé, qui essaie de vomir sans y arriver, doit voir un véto au '
+        'plus vite : son estomac s\'est peut-être tordu.',
+    theme: TipTheme.health,
+    icon: Icons.emergency_outlined,
+    species: _dog,
+  ),
+  Tip(
+    'Des puces ? Traite aussi la maison',
+    'Leurs œufs et leurs larves vivent dans les tapis, les paniers et le parquet. Aspire '
+        'partout, lave ses couvertures et protège tous les animaux du foyer.',
+    theme: TipTheme.health,
+    icon: Icons.bug_report_outlined,
+    species: _dogOrCat,
+  ),
+  Tip(
+    'Vermifuger, mais à quel rythme ?',
+    'Cela dépend de son âge, de ses sorties et des enfants à la maison. Demande à ton véto, '
+        'puis note la date ici : Pawfolio te rappellera la suivante.',
+    theme: TipTheme.health,
+    icon: Icons.event_repeat_outlined,
+    species: _dogOrCat,
+  ),
+  Tip(
+    'Le numéro des urgences',
+    'Repère dès maintenant le véto de garde le plus proche et enregistre son numéro. Le jour '
+        'où il le faudra, tu gagneras du temps.',
+    theme: TipTheme.health,
+    icon: Icons.phone_in_talk_outlined,
+  ),
+  Tip(
+    'Il cache sa douleur',
+    'Un lapin ou un rongeur qui ne mange plus, reste prostré ou fait moins de crottes doit '
+        'voir un véto dans la journée.',
+    theme: TipTheme.health,
+    icon: Icons.visibility_outlined,
+    species: _other,
+  ),
+  Tip(
+    'Surveille ses dents',
+    'Celles des lapins et des rongeurs poussent toute la vie. S\'il bave, trie sa nourriture '
+        'ou maigrit, fais vérifier sa bouche.',
+    theme: TipTheme.health,
+    icon: Icons.monitor_heart_outlined,
+    species: _other,
+  ),
+
+  // Saison
+  Tip(
+    'Le test du trottoir',
+    'Pose le dos de ta main sur le bitume : si tu ne tiens pas cinq secondes, il est trop chaud '
+        'pour ses coussinets. Sors-le tôt le matin ou tard le soir.',
+    theme: TipTheme.season,
+    icon: Icons.back_hand_outlined,
+    species: _dog,
+    months: _warmMonths,
+  ),
+  Tip(
+    'Coup de chaleur : agis vite',
+    'S\'il halète très fort, bave ou titube, mets-le à l\'ombre, mouille-le aussitôt à l\'eau '
+        'fraîche en l\'éventant, et appelle un véto.',
+    theme: TipTheme.season,
+    icon: Icons.thermostat_outlined,
+    species: _dogOrCat,
+    months: _warmMonths,
+  ),
+  Tip(
+    'Gare aux épillets',
+    'Ces herbes sèches se glissent dans les oreilles, le nez et entre les doigts. Inspecte-le après '
+        'chaque balade dans les herbes hautes.',
+    theme: TipTheme.season,
+    icon: Icons.grass_outlined,
+    species: _dog,
+    months: _warmMonths,
+  ),
+  Tip(
+    'La chasse aux tiques',
+    'Après une sortie, passe les doigts dans son pelage, surtout autour des oreilles et du cou. Une '
+        'tique se retire avec un crochet, en tournant, sans éther ni huile.',
+    theme: TipTheme.season,
+    icon: Icons.bug_report_outlined,
+    species: _dogOrCat,
+    months: {3, 4, 5, 6, 7, 8, 9, 10, 11},
+  ),
+  Tip(
+    'Du sel sur les pattes',
+    'L\'hiver, rince ses pattes à l\'eau tiède en rentrant : le sel de déneigement irrite ses '
+        'coussinets, et il l\'avale en se léchant.',
+    theme: TipTheme.season,
+    icon: Icons.ac_unit_outlined,
+    species: _dog,
+    months: {12, 1, 2},
+  ),
+  Tip(
+    'Feux d\'artifice et pétards',
+    'Prépare-lui une pièce calme, volets fermés, avec une musique douce et sa couverture. S\'il '
+        'panique à chaque fois, parles-en à ton véto bien à l\'avance.',
+    theme: TipTheme.season,
+    icon: Icons.celebration_outlined,
+    species: _dogOrCat,
+    months: {12, 6, 7},
+  ),
+  Tip(
+    'La saison de la mue',
+    'Au printemps et à l\'automne, brosse-le presque chaque jour : il avale moins de poils, et '
+        'le canapé s\'en porte mieux.',
+    theme: TipTheme.season,
+    icon: Icons.brush_outlined,
+    species: _dogOrCat,
+    months: {3, 4, 5, 9, 10, 11},
+  ),
+  Tip(
+    'Les chenilles processionnaires',
+    'À la fin de l\'hiver et au printemps, elles descendent des pins en file. Leurs poils '
+        'brûlent la langue : s\'il y a touché, rince à l\'eau sans frotter et file chez le '
+        'véto.',
+    theme: TipTheme.season,
+    icon: Icons.forest_outlined,
+    species: _dog,
+    months: {1, 2, 3, 4, 5},
+  ),
+  Tip(
+    'Fenêtres ouvertes, chat en danger',
+    'Aux beaux jours, les chutes se multiplient, même du premier étage. Pose un filet au '
+        'balcon, et méfie-toi des fenêtres basculantes.',
+    theme: TipTheme.season,
+    icon: Icons.window_outlined,
+    species: _cat,
+    months: {4, 5, 6, 7, 8, 9},
+  ),
+  Tip(
+    'L\'antigel, un poison sucré',
+    'Son goût peut les attirer, et une petite quantité suffit à les tuer. Essuie la moindre '
+        'flaque au garage, et appelle un véto aussitôt s\'il en a léché.',
+    theme: TipTheme.season,
+    icon: Icons.dangerous_outlined,
+    species: _dogOrCat,
+    months: {11, 12, 1, 2},
+  ),
+  Tip(
+    'Tape sur le capot',
+    'Quand il fait froid, des chats se glissent près du moteur encore chaud. Un petit coup sur '
+        'le capot avant de démarrer leur laisse le temps de filer.',
+    theme: TipTheme.season,
+    icon: Icons.directions_car_outlined,
+    species: _cat,
+    months: {11, 12, 1, 2},
+  ),
+  Tip(
+    'La table des fêtes',
+    'Chocolat, os de volaille, raisins secs, sauce à l\'oignon : mets les restes et la '
+        'poubelle hors de sa portée, et préviens tes invités.',
+    theme: TipTheme.season,
+    icon: Icons.dinner_dining_outlined,
+    species: _dogOrCat,
+    months: {12, 1},
+  ),
+  Tip(
+    'Un sapin sans danger',
+    'Une guirlande ou une ficelle avalée peut bloquer l\'intestin. Accroche les décorations en '
+        'hauteur, et cale bien le pied du sapin.',
+    theme: TipTheme.season,
+    icon: Icons.park_outlined,
+    species: _dogOrCat,
+    months: {12, 1},
+  ),
+  Tip(
+    'Gare aux mouches',
+    'L\'été, des mouches peuvent pondre dans le pelage souillé d\'un lapin. Vérifie son '
+        'arrière-train chaque jour et garde sa litière propre.',
+    theme: TipTheme.season,
+    icon: Icons.bug_report_outlined,
+    species: _other,
+    months: {5, 6, 7, 8, 9},
+  ),
+  Tip(
+    'Un lapin en pleine mue',
+    'Au printemps et à l\'automne, brosse-le souvent : il ne peut pas vomir les poils qu\'il '
+        'avale. Du foin à volonté aide à les évacuer.',
+    theme: TipTheme.season,
+    icon: Icons.brush_outlined,
+    species: _other,
+    months: {3, 4, 5, 9, 10, 11},
+  ),
+  Tip(
+    'L\'hiver au clapier',
+    'Un lapin craint plus l\'humidité et le vent que le froid. Isole son clapier, double la '
+        'paille et vérifie que son eau n\'a pas gelé.',
+    theme: TipTheme.season,
+    icon: Icons.ac_unit_outlined,
+    species: _other,
+    months: {11, 12, 1, 2},
   ),
 ];

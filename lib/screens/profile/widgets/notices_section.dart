@@ -94,6 +94,8 @@ class _NoticeFormState extends State<_NoticeForm> {
         Text(
           [
             "Android peut les envoyer jusqu'à une heure plus tard.",
+            if (widget.kind == NoticeKind.care && (_dayBefore ?? _sameDay) != null)
+              'Ce qui est toujours à faire est rappelé une fois, ${NoticeTimes.daysLate} jours après.',
             if (onlyOnTheDay)
               'Un rendez-vous trop tôt pour être annoncé le jour même le sera la veille au soir.',
           ].join(' '),

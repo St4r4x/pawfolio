@@ -175,6 +175,21 @@ void main() {
     });
   }
 
+  testWidgets('"Reporter" accepts any later date', (tester) async {
+    await pump(tester, const RemindersScreen());
+    await tap(tester, 'Reporter');
+    await tap(tester, 'À une autre date');
+    // The calendar opens a week from now.
+    await tap(tester, 'OK');
+    expect(records.vaccinations.snoozes, [('v1', inDays(7))]);
+
+    // Changing one's mind changes nothing.
+    await tap(tester, 'Reporter');
+    await tap(tester, 'À une autre date');
+    await tap(tester, 'Annuler');
+    expect(records.vaccinations.snoozes, hasLength(1));
+  });
+
   testWidgets('a failure to postpone is explained', (tester) async {
     records.vaccinations.failure = Exception('PGRST301');
     await pump(tester, const RemindersScreen());

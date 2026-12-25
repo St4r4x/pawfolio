@@ -1,79 +1,170 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
+import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../date_only.dart';
-import 'pdf_fonts.dart';
+import '../doses.dart';
+import '../formatting.dart';
+import '../models/pet.dart';
+import '../models/treatment.dart';
+import '../weights.dart';
+import 'pdf_style.dart';
 import 'pet_export_data.dart';
 
-Future<Uint8List> buildPetExportPdf(PetExportData data) async {
-  final PdfFonts(:text, :bold, :clean) = await PdfFonts.load();
-  final pet = data.pet;
-  final doc = pw.Document(theme: pw.ThemeData.withFont(base: text, bold: bold));
-  pw.Widget section(String title, List<String> headers, List<List<String>> rows) =>
-      _section(title, headers, [
-        for (final row in rows) [for (final cell in row) clean(cell)],
-      ]);
+/// A pet's whole health record, for a vet to read or to print.
+Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now}) async {
+  final style = await PdfStyle.load();
+  final PdfStyle(:bold, :title, :clean, :heading) = style;
+  const muted = PdfStyle.muted;
+  final PetExportData(:pet, :vaccinations, :treatments, :weightEntries, :vetVisits) = data;
 
+  /// What was written, under a heading. Tables run over several pages, with the names
+  /// of their columns on each. Those that hold what people wrote share the width left
+  /// by dates, which stay in one piece.
+  List<pw.Widget> section(String label, Map<String, int> columns, List<List<String>> rows) => [
+    if (rows.isNotEmpty) ...[
+      // Not alone at the bottom of a page.
+      pw.NewPage(freeSpace: 70),
+      heading(label),
+      pw.TableHelper.fromTextArray(
+        headers: columns.keys.toList(),
+        data: [
+          for (final row in rows) [for (final cell in row) clean(cell)],
+        ],
+        columnWidths: {
+          for (final (index, flex) in columns.values.indexed)
+            index: flex == 0
+                ? const pw.IntrinsicColumnWidth()
+                : pw.FlexColumnWidth(flex.toDouble()),
+        },
+        border: const pw.TableBorder(
+          horizontalInside: pw.BorderSide(color: PdfColor.fromInt(0xFFE4DDD9), width: 0.5),
+        ),
+        cellPadding: const pw.EdgeInsets.fromLTRB(0, 5, 12, 5),
+        cellStyle: const pw.TextStyle(fontSize: 10),
+        headerAlignment: pw.Alignment.centerLeft,
+        headerStyle: pw.TextStyle(font: bold, fontSize: 9, color: pdfMuted),
+      ),
+    ],
+  ];
+
+  final doc = pw.Document(title: '${pet.name}, carnet de santé', producer: 'Pawfolio');
+  final photo = _photo(data.photo);
+  final nothing = [vaccinations, treatments, weightEntries, vetVisits].every((it) => it.isEmpty);
   doc.addPage(
     pw.MultiPage(
+      pageTheme: style.page(PdfPageFormat.a4, margin: 40),
+      footer: (context) => style.footer(context, 'Carnet préparé', now),
       build: (context) => [
-        pw.Header(text: clean(pet.name)),
-        for (final line in identityLines(pet)) pw.Text(clean(line)),
-        section(
-          'Vaccinations',
-          ['Nom', 'Fait le', 'Rappel', 'Notes'],
-          [for (final v in data.vaccinations) vaccinationFields(v)],
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Expanded(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(clean(pet.name), style: pw.TextStyle(font: title, fontSize: 30)),
+                  for (final line in identityLines(pet, now: now)) pw.Text(clean(line), style: muted),
+                ],
+              ),
+            ),
+            if (photo != null)
+              pw.ClipRRect(
+                horizontalRadius: 14,
+                verticalRadius: 14,
+                child: pw.Image(photo, width: 84, height: 84, fit: pw.BoxFit.cover),
+              ),
+          ],
         ),
-        section(
+        if (pet.allergies case final allergies?) style.allergies(allergies),
+        if (nothing)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 16),
+            child: pw.Text('Rien de noté pour le moment.'),
+          ),
+        ...section(
+          'Vaccins',
+          {'Nom': 2, 'Fait le': 0, 'Rappel': 0, 'Notes': 3},
+          [
+            for (final v in vaccinations)
+              [
+                v.name,
+                shortDate(v.dateAdministered),
+                v.nextDueDate == null ? '' : shortDate(v.nextDueDate!),
+                v.notes ?? '',
+              ],
+          ],
+        ),
+        ...section(
           'Traitements',
-          ['Nom', 'Donné le', 'Rappel', 'Notes'],
-          [for (final t in data.treatments) treatmentFields(t)],
+          {'Nom': 2, 'Donné le': 0, 'Rappel': 0, 'Dose et notes': 3},
+          [
+            for (final t in treatments)
+              [
+                t.name,
+                shortDate(t.dateGiven),
+                t.nextDueDate == null ? '' : shortDate(t.nextDueDate!),
+                [
+                  ?treatmentTypeLabels[t.type],
+                  ?t.amount,
+                  if (t.isCourse) ...[t.rhythmLabel, t.periodLabel],
+                  ?t.notes,
+                ].join(' · '),
+              ],
+          ],
         ),
-        section(
-          'Poids',
-          ['Poids', 'Le'],
-          [for (final w in data.weightEntries) ['${w.weightKg} kg', dateOnly(w.recordedAt)]],
+        ...section(
+          'Rendez-vous',
+          {'Motif': 2, 'Date': 0, 'Notes': 3},
+          [
+            for (final v in vetVisits)
+              [v.reason, withTime(shortDate(v.visitDate), v.time), v.notes ?? ''],
+          ],
         ),
-        section(
-          'Rendez-vous vétérinaires',
-          ['Motif', 'Le', 'Notes'],
-          [for (final v in data.vetVisits) [v.reason, visitDate(v), v.notes ?? '']],
+        ...section(
+          pet.targetWeight == null
+              ? 'Poids'
+              : 'Poids (cible : ${weightRangeLabel(pet.targetWeight!)})',
+          {'Date': 1, 'Poids': 1, 'Évolution': 3},
+          [
+            for (final (index, w) in weightEntries.indexed)
+              [
+                shortDate(w.recordedAt),
+                weightLabel(w.weightKg),
+                if (index + 1 < weightEntries.length)
+                  weightChangeLabel(w, weightEntries[index + 1])
+                else
+                  '',
+              ],
+          ],
         ),
       ],
     ),
   );
-
   return doc.save();
 }
 
-// Of what people write, which takes what the others leave. Otherwise long notes
-// would squeeze names and dates until they break in the middle of a word.
-const _columnWidths = {
-  'Nom': pw.FlexColumnWidth(2),
-  'Motif': pw.FlexColumnWidth(2),
-  'Notes': pw.FlexColumnWidth(3),
-};
+/// Who the pet is, below its name.
+List<String> identityLines(Pet pet, {required DateTime now}) => [
+  petDescription(pet, now: now),
+  [
+    if (pet.birthDate case final birthDate?)
+      '${switch (pet.sex) {
+        'male' => 'Né',
+        'female' => 'Née',
+        _ => 'Naissance',
+      }} le ${fullDate(birthDate)}',
+    ?sexLabel(pet),
+  ].join(' · '),
+  if (pet.microchip case final microchip?) 'Puce ${microchipLabel(microchip)}',
+].where((line) => line.isNotEmpty).toList();
 
-pw.Widget _section(String title, List<String> headers, List<List<String>> rows) {
-  return pw.Padding(
-    padding: const pw.EdgeInsets.only(top: 16),
-    child: pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(title, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
-        pw.SizedBox(height: 4),
-        rows.isEmpty
-            ? pw.Text('Aucune donnée.')
-            : pw.TableHelper.fromTextArray(
-                headers: headers,
-                data: rows,
-                columnWidths: {
-                  for (final (index, header) in headers.indexed) index: ?_columnWidths[header],
-                },
-                cellStyle: const pw.TextStyle(fontSize: 10),
-              ),
-      ],
-    ),
-  );
+/// Null when it isn't a picture a PDF can hold: better without it than no PDF.
+pw.ImageProvider? _photo(Uint8List? bytes) {
+  if (bytes == null) return null;
+  try {
+    return pw.MemoryImage(bytes);
+  } catch (error) {
+    debugPrint('Left the photo out of the PDF: $error');
+    return null;
+  }
 }

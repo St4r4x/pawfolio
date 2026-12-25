@@ -9,6 +9,9 @@ class FakeAccount implements AccountRepository {
   @override
   String? googleFirstName;
 
+  @override
+  bool hasPassword = true;
+
   final calls = <String>[];
 
   Future<void> _record(String call) async {
@@ -21,6 +24,12 @@ class FakeAccount implements AccountRepository {
 
   @override
   Future<void> finishOnboarding() => _record('accueil terminé');
+
+  @override
+  Future<void> setPassword(String password) => _record('mot de passe $password');
+
+  @override
+  Future<void> signOut() => _record('déconnexion');
 
   @override
   Future<void> delete() => _record('suppression');

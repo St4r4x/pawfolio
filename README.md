@@ -38,7 +38,8 @@ date. They follow GitHub's light or dark theme, as the app follows the phone's.
   who to call
 - **Offline**: the record stays readable without a connection
 - **Vets**: search around you or an address, call, get directions, keep favorites
-- **Yours**: export as PDF, CSV, or JSON, and delete the account from the app
+- **Yours**: export a pet as PDF, CSV, or JSON, or everything at once, and delete
+  the account from the app
 
 <p align="center">
   <img src="docs/images/widget.png" width="480" alt="The home screen widget, in light and dark: the next reminders">

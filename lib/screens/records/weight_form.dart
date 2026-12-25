@@ -8,7 +8,7 @@ import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
-import '../../widgets/labeled_field.dart';
+import '../../widgets/weight_field.dart';
 
 class WeightForm extends ConsumerStatefulWidget {
   const WeightForm({required this.petId, this.existing, super.key});
@@ -65,14 +65,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
               refreshes: [weightEntriesProvider(widget.petId)],
             ),
       fields: [
-        LabeledField(
-          label: 'Poids',
-          child: TextField(
-            controller: _weight,
-            decoration: const InputDecoration(suffixText: 'kg'),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          ),
-        ),
+        WeightField(label: 'Poids', controller: _weight),
         DateField(
           label: 'Pesée le',
           date: _date,

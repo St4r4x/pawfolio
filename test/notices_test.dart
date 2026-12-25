@@ -49,6 +49,16 @@ void main() {
     expect(const NoticeTimes().on(date, time: early), isEmpty);
   });
 
+  test('ask once more a few days after, unless they stay silent', () {
+    final date = DateTime(2024, 6, 29);
+    expect(care.againAfter(date), DateTime(2024, 7, 2, 9));
+    expect(
+      const NoticeTimes(dayBefore: TimeOfDay(hour: 20, minute: 15)).againAfter(date),
+      DateTime(2024, 7, 2, 20, 15),
+    );
+    expect(const NoticeTimes().againAfter(date), isNull);
+  });
+
   // Only meaningful where clocks change: 31 March 2024 started on winter time.
   test('stay at the same time of day when clocks change', () {
     expect(appointment.on(DateTime(2024, 3, 31)), [

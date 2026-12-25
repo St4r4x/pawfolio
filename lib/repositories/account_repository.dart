@@ -15,11 +15,19 @@ abstract class AccountRepository {
   /// those who signed up with an address.
   String? get googleFirstName;
 
+  /// Whether the user signs in with a password, as opposed to Google only.
+  bool get hasPassword;
+
+  Future<void> setPassword(String password);
+
   /// An empty name removes it.
   Future<void> setFirstName(String firstName);
 
   /// Remembers that the welcome pages were seen, on every device.
   Future<void> finishOnboarding();
+
+  /// Signs out of this device only.
+  Future<void> signOut();
 
   /// Deletes the account and everything in it, files included, then signs out.
   Future<void> delete();
@@ -39,6 +47,17 @@ class SupabaseAccountRepository implements AccountRepository {
     if (fullName is! String || fullName.trim().isEmpty) return null;
     return fullName.trim().split(RegExp(r'\s+')).first;
   }
+
+  @override
+  bool get hasPassword =>
+      (_client.auth.currentUser?.appMetadata['providers'] as List?)?.contains('email') ?? false;
+
+  @override
+  Future<void> setPassword(String password) =>
+      _client.auth.updateUser(UserAttributes(password: password));
+
+  @override
+  Future<void> signOut() => _client.auth.signOut();
 
   @override
   Future<void> setFirstName(String firstName) =>

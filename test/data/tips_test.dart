@@ -46,6 +46,13 @@ void main() {
     }
   });
 
+  test('no page repeats the same picture on every card', () {
+    for (final theme in TipTheme.values) {
+      final icons = [for (final tip in tips) if (tip.theme == theme) tip.icon];
+      expect(icons.toSet().length, greaterThan(icons.length ~/ 2), reason: theme.label);
+    }
+  });
+
   test('a phone set before 2026 still gets a tip', () {
     expect(tipOfTheDay(DateTime(2020, 2, 29), {'dog'}).suits({'dog'}), isTrue);
   });

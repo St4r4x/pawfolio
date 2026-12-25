@@ -10,8 +10,9 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - ⭐ 🟢 Dire combien de rappels ne sont pas montrés. La liste s'arrête à trois, sans l'indiquer.
   **Fait.**
 - 🟢 Raccourci « Peser » sur la carte d'un animal : c'est ce qu'on note le plus souvent.
+  **Fait.**
 - 🟡 Avec trois animaux ou plus, passer les cartes en grille. Le troisième est hors de l'écran.
-- 🟢 Souhaiter l'anniversaire de l'animal le jour même.
+- 🟢 Souhaiter l'anniversaire de l'animal le jour même. **Fait.**
 
 ## Rappels
 
@@ -20,7 +21,8 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - ⭐ 🟢 Ouvrir la page Rappels en touchant une notification. Aujourd'hui, elle ouvre l'accueil.
   **Fait.**
 - 🟢 Relancer une fois quand un rappel est en retard. Passé le jour prévu, plus rien n'est envoyé.
-- 🟢 « Reporter » à une date choisie, en plus d'un jour et d'une semaine.
+  **Fait** : trois jours après, pour les vaccins et les traitements.
+- 🟢 « Reporter » à une date choisie, en plus d'un jour et d'une semaine. **Fait.**
 - 🟡 Bouton « Ajouter » ici aussi : il faut passer par la fiche d'un animal.
 - 🟡 Vue calendrier du mois.
 
@@ -29,7 +31,9 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 - ⭐ 🟢 Filtrer l'historique (vaccins, traitements, rendez-vous, poids). Les pesées noient le reste.
   **Fait.**
 - 🟢 Export : proposer le PDF directement, et ranger CSV et JSON sous « Autres formats ».
+  **Fait.**
 - 🟡 Refaire le PDF : dates écrites « 2026-09-03 », aucune mise en page, pas de photo.
+  **Fait.**
 - 🟡 « En souvenir » : garder la fiche d'un animal décédé, sans rappels. On ne peut que la supprimer.
 
 ## Vaccins
@@ -49,12 +53,13 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 
 - ⭐ 🟡 Ajouter l'heure. **Fait.**
 - ⭐ 🟢 Séparer « À venir » et « Passés », comme sur la page Vaccins. **Fait.**
-- 🟢 « Ajouter à mon agenda » depuis un rendez-vous.
+- 🟢 « Ajouter à mon agenda » depuis un rendez-vous. **Fait.**
 - 🟡 Noter le prix, avec un total par an.
 
 ## Poids
 
 - 🟢 Afficher « kg » dans le champ avant qu'on commence à taper, comme pour le poids cible.
+  **Fait.**
 - 🟢 Rappel de pesée, chaque mois par exemple.
 - 🟡 Pour un chiot ou un chaton, comparer avec le mois précédent plutôt qu'avec une cible.
 
@@ -73,16 +78,17 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 
 ## Conseils
 
-- 🟢 Varier les icônes : la même se répète sur toutes les cartes d'un thème.
-- 🟢 Thèmes « Santé » et « Saison » (canicule, épillets, pétards, chocolat de Noël).
+- 🟢 Varier les icônes : la même se répète sur toutes les cartes d'un thème. **Fait.**
+- 🟢 Thèmes « Santé » et « Saison » (canicule, épillets, pétards, chocolat de Noël). **Fait.**
 - 🟡 Garder un conseil en favori.
 
 ## Profil
 
 - ⭐ 🟡 Réglages des notifications : l'heure, la veille ou le jour même. **Fait.**
-- 🟢 Changer de mot de passe et d'adresse email.
-- 🟢 Demander confirmation avant de se déconnecter.
-- 🟢 « Exporter toutes mes données », au même endroit que la suppression du compte.
+- 🟢 Changer de mot de passe et d'adresse email. **Fait** pour le mot de passe. L'email
+  attend le service d'envoi.
+- 🟢 Demander confirmation avant de se déconnecter. **Fait.**
+- 🟢 « Exporter toutes mes données », au même endroit que la suppression du compte. **Fait.**
 
 ## Connexion et inscription
 
