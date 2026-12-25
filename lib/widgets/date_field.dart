@@ -93,6 +93,12 @@ class TimeField extends StatelessWidget {
           final picked = await showTimePicker(
             context: context,
             initialTime: time ?? suggestion,
+            // The app speaks French whatever the phone's language. On a phone set to
+            // 12 hours, the clock would refuse "20" without asking for AM or PM.
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+              child: child!,
+            ),
           );
           if (picked != null) onChanged(picked);
         },

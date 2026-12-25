@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Touching a notification opens the Rappels tab instead of the home screen.
 - Visits to come are listed apart from past ones, the next one first.
 
+### Fixed
+- On a phone set to 12 hours, typing the time of a visit refused "20", and could
+  take "9" for 21:00.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
