@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/export/pet_exporter.dart';
+import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
+import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/theme_mode_provider.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:pawfolio/screens/profile/widgets/notices_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../fake_account.dart';
 import '../fake_household.dart';
@@ -29,17 +33,21 @@ class _FakeScheduler extends Fake implements ReminderScheduler {
 void main() {
   late FakeAccount account;
   late _FakeScheduler scheduler;
+  var pets = <Pet>[];
+  final exported = <List<Pet>>[];
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     account = FakeAccount();
     scheduler = _FakeScheduler();
+    pets = [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')];
+    exported.clear();
   });
 
   Future<ProviderContainer> open(WidgetTester tester, {String? firstName = 'Camille'}) async {
     tester.view
       // Tall enough for the whole page.
-      ..physicalSize = const Size(780, 2800)
+      ..physicalSize = const Size(780, 3200)
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
@@ -50,6 +58,8 @@ void main() {
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         householdRepositoryProvider.overrideWithValue(FakeHousehold()),
         appVersionProvider.overrideWith((ref) async => '1.2.3'),
+        petsProvider.overrideWith((ref) async => pets),
+        allPetsExporterProvider.overrideWithValue((pets) async => exported.add(pets)),
       ],
     );
     addTearDown(container.dispose);
@@ -71,6 +81,70 @@ void main() {
     expect(find.text('Pawfolio 1.2.3'), findsOneWidget);
     // Hidden until there is a page to open.
     expect(find.text('Politique de confidentialité'), findsNothing);
+  });
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('signing out asks first', (tester) async {
+    await open(tester);
+    await tap(tester, 'Se déconnecter');
+    await tap(tester, 'Annuler');
+    expect(account.calls, isEmpty);
+
+    await tap(tester, 'Se déconnecter');
+    await tap(tester, 'Me déconnecter');
+    expect(account.calls, ['déconnexion']);
+  });
+
+  testWidgets('the password can change, once typed twice', (tester) async {
+    await open(tester);
+    await tap(tester, 'Changer de mot de passe');
+    Future<void> submit(String password, String confirmation) async {
+      await tester.enterText(find.byType(TextField).first, password);
+      await tester.enterText(find.byType(TextField).last, confirmation);
+      await tap(tester, 'Enregistrer');
+    }
+
+    await submit('court', 'court');
+    expect(find.textContaining('doit contenir au moins 6'), findsOneWidget);
+    await submit('assez long', 'autre chose');
+    expect(find.text('Les mots de passe ne correspondent pas.'), findsOneWidget);
+    expect(account.calls, isEmpty);
+
+    account.error = const AuthException(
+      'New password should be different from the old password.',
+    );
+    await submit('assez long', 'assez long');
+    expect(find.text("C'est déjà ton mot de passe actuel."), findsOneWidget);
+
+    account.error = null;
+    await submit('encore mieux', 'encore mieux');
+    expect(account.calls.last, 'mot de passe encore mieux');
+    expect(find.text('Ton mot de passe a changé.'), findsOneWidget);
+  });
+
+  testWidgets('there is no password to change with Google', (tester) async {
+    account.hasPassword = false;
+    await open(tester);
+    expect(find.text('Changer de mot de passe'), findsNothing);
+  });
+
+  testWidgets('everything can be exported at once', (tester) async {
+    await open(tester);
+    await tap(tester, 'Exporter toutes mes données');
+    expect(exported, [pets]);
+    expect(find.text('Exporter toutes mes données'), findsOneWidget);
+  });
+
+  testWidgets('without a pet, there is nothing to export', (tester) async {
+    pets = [];
+    await open(tester);
+    await tap(tester, 'Exporter toutes mes données');
+    expect(exported, isEmpty);
+    expect(find.textContaining('aucun animal à exporter'), findsOneWidget);
   });
 
   testWidgets('selecting Sombre updates themeModeProvider', (tester) async {

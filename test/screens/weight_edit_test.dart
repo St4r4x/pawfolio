@@ -4,9 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/providers/weight_entries_provider.dart';
 import 'package:pawfolio/repositories/weight_entries_repository.dart';
+import 'package:pawfolio/screens/records/weight_form.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
 
 void main() {
+  testWidgets('a weight is in kilograms, even before it is typed', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: Scaffold(body: WeightForm(petId: 'p1')))),
+    );
+    await tester.pumpAndSettle();
+    final unit = find.ancestor(of: find.text('kg'), matching: find.byType(AnimatedOpacity));
+    expect(tester.widget<AnimatedOpacity>(unit).opacity, 1);
+  });
+
   testWidgets('editing a weight entry pre-fills the sheet and calls update', (tester) async {
     final entry = WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024, 3, 1));
     WeightEntry? updated;

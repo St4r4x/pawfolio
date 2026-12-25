@@ -20,6 +20,7 @@ import '../../records/treatment_form.dart';
 import '../../records/vaccination_form.dart';
 import '../../records/vet_visit_form.dart';
 import '../../../widgets/app_form_sheet.dart';
+import '../../../widgets/date_field.dart';
 
 /// The main action on a reminder. For a vaccination or a treatment, "Fait"
 /// opens the new record already filled in: saving it is the second and last
@@ -156,8 +157,8 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
   }
 }
 
-/// "Reporter": the reminder comes back in a day or a week. The date it was
-/// really due stays in the record.
+/// "Reporter": the reminder comes back in a day, a week, or on a date of choice. The
+/// date it was really due stays in the record.
 class ReminderPostponeButton extends StatelessWidget {
   const ReminderPostponeButton(this.item, {super.key});
 
@@ -224,26 +225,43 @@ class _PostponeSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            'Reporter « ${item.label} »',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-        ),
-        for (final (days, label) in [(1, "D'un jour"), (7, "D'une semaine")])
-          if (postponedDate(item.dueDate, days) case final until)
-            ListTile(
-              title: Text(label),
-              subtitle: Text(capitalized(weekdayDate(until))),
-              onTap: () => Navigator.of(context).pop(until),
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'Reporter « ${item.label} »',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-        const SizedBox(height: 8),
-      ],
+          ),
+          for (final (days, label) in [(1, "D'un jour"), (7, "D'une semaine")])
+            if (postponedDate(item.dueDate, days) case final until)
+              ListTile(
+                title: Text(label),
+                subtitle: Text(capitalized(weekdayDate(until))),
+                onTap: () => Navigator.of(context).pop(until),
+              ),
+          ListTile(
+            title: const Text('À une autre date'),
+            subtitle: const Text('Choisir dans le calendrier'),
+            onTap: () async {
+              // Any earlier, it would not be postponed.
+              final first = postponedDate(item.dueDate, 1);
+              final until = await pickDate(
+                context,
+                postponedDate(item.dueDate, 7),
+                firstDate: first,
+                lastDate: addMonths(first, 12),
+              );
+              if (until != null && context.mounted) Navigator.of(context).pop(until);
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
     ),
   );
 }

@@ -48,6 +48,9 @@ faut d'abord désinstaller celle-ci. Les données restent dans le compte.
 
 ## Construire la version du store
 
+Enlever l'autorisation `REQUEST_INSTALL_PACKAGES` de `android/app/src/main/AndroidManifest.xml` :
+elle sert aux mises à jour hors du store, et Google la réserve à quelques types d'applications.
+
 Augmenter `version` dans `pubspec.yaml` (le nombre après le `+` doit changer à chaque envoi), puis :
 
 ```bash

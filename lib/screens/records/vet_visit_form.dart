@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../calendar.dart';
+import '../../formatting.dart';
 import '../../models/favorite_vet.dart';
 import '../../models/vet_visit.dart';
 import '../../notices.dart';
 import '../../providers/favorite_vets_provider.dart';
 import '../../providers/notices_provider.dart';
+import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/vet_visits_provider.dart';
 import '../../reminders.dart';
@@ -15,6 +18,7 @@ import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
+import '../../widgets/inline_error.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
 import '../vets/widgets/vet_actions.dart';
@@ -41,6 +45,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late DateTime _date = widget.existing?.visitDate ?? DateTime.now();
   late TimeOfDay? _time = widget.existing?.time;
+  bool _noCalendar = false;
 
   /// The favorite vet tapped, once one has been. Null inside means none of them.
   ({String? id})? _chosenVet;
@@ -82,6 +87,26 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     await (existing == null ? repository.create(visit) : repository.update(visit));
     container.invalidate(vetVisitsProvider(widget.petId));
     container.invalidate(upcomingRemindersProvider);
+  }
+
+  /// Only a saved appointment, as it is in the app: the calendar takes over the
+  /// screen, and what was just typed here would be easy to forget.
+  Future<void> _addToCalendar(VetVisit visit, FavoriteVet? vet) async {
+    final pets = ref.read(petsProvider).value ?? const [];
+    final pet = pets.where((pet) => pet.id == widget.petId).firstOrNull;
+    var added = false;
+    try {
+      added = await ref
+          .read(phoneCalendarProvider)
+          .add(
+            visit,
+            petName: pet?.name ?? 'Pawfolio',
+            place: vet == null ? null : [vet.clinic.name, ?vet.clinic.address].join(', '),
+          );
+    } catch (error) {
+      debugPrint('Could not open the calendar: $error');
+    }
+    if (mounted) setState(() => _noCalendar = !added);
   }
 
   @override
@@ -129,6 +154,19 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
               onChanged: (time) => setState(() => _time = time),
             ),
             if (notices.comingLabel(_date, time: _time) case final label?) NoticeLine(label),
+            if (existing != null && daysUntil(existing.visitDate) >= 0)
+              TextButton.icon(
+                // In line with the notice above.
+                style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 12)),
+                onPressed: () => _addToCalendar(
+                  existing,
+                  vets.where((vet) => vet.id == existing.vetId).firstOrNull,
+                ),
+                icon: const Icon(Icons.event_outlined, size: 20),
+                label: const Text('Ajouter à mon agenda'),
+              ),
+            // Not a SnackBar: it would be behind this form.
+            if (_noCalendar) const InlineError("Aucun agenda ne s'est ouvert sur ce téléphone."),
           ],
         ),
         LabeledField(

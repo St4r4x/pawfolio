@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'auth_error_message.dart';
 import 'documents.dart';
 import 'repositories/household_repository.dart';
 
@@ -21,6 +22,7 @@ bool isUnreachable(Object error) => switch (error) {
 String errorMessage(Object error) {
   if (error is RejectedDocument) return error.message;
   if (error is RejectedInvitation) return error.message;
+  if (error is AuthException && !isUnreachable(error)) return authErrorMessage(error);
   debugPrint('$error');
   return isUnreachable(error)
       ? 'Impossible de contacter le serveur. Vérifie ta connexion.'

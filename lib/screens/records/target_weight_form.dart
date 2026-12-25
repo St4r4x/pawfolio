@@ -5,7 +5,7 @@ import '../../providers/pets_provider.dart';
 import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/delete_record_button.dart';
-import '../../widgets/labeled_field.dart';
+import '../../widgets/weight_field.dart';
 
 class TargetWeightForm extends StatefulWidget {
   const TargetWeightForm({required this.petId, this.existing, super.key});
@@ -37,17 +37,6 @@ class _TargetWeightFormState extends State<TargetWeightForm> {
     _ => 'Indique les deux poids, par exemple 4 et 4,5.',
   };
 
-  Widget _field(String label, TextEditingController controller) => Expanded(
-    child: LabeledField(
-      label: label,
-      child: TextField(
-        controller: controller,
-        decoration: const InputDecoration(suffixText: 'kg'),
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
@@ -76,7 +65,10 @@ class _TargetWeightFormState extends State<TargetWeightForm> {
       fields: [
         Row(
           spacing: 12,
-          children: [_field('Minimum', _min), _field('Maximum', _max)],
+          children: [
+            for (final (label, controller) in [('Minimum', _min), ('Maximum', _max)])
+              Expanded(child: WeightField(label: label, controller: controller)),
+          ],
         ),
         Text(
           "Demande la bonne fourchette à ton véto : elle dépend de l'âge, de la race et de la "

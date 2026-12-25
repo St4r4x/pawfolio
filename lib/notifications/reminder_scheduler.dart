@@ -84,13 +84,18 @@ class ReminderScheduler {
 
     for (final item in items.where((item) => item.dose == null)) {
       final kind = item.isAppointment ? NoticeKind.appointment : NoticeKind.care;
-      for (final at in (notices[kind] ?? kind.usual).on(item.dueDate, time: item.time)) {
+      final times = notices[kind] ?? kind.usual;
+      for (final at in [
+        ...times.on(item.dueDate, time: item.time),
+        // An appointment is over by then.
+        if (!item.isAppointment) ?times.againAfter(item.dueDate),
+      ]) {
         await announce(
           at,
           title: item.petName,
           // An appointment is only useful with its day and time. The rest is to be
           // done today, unless it says otherwise.
-          body: item.isAppointment || daysUntil(item.dueDate, now: at) > 0
+          body: item.isAppointment || daysUntil(item.dueDate, now: at) != 0
               ? '${dueLabel(item, now: at)} : ${item.title}'
               : item.title,
         );

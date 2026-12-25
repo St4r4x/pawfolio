@@ -6,12 +6,6 @@ import '../../providers/clock_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../widgets/choice_chips.dart';
 
-IconData tipIcon(TipTheme theme) => switch (theme) {
-  TipTheme.travel => Icons.luggage_outlined,
-  TipTheme.food => Icons.restaurant_outlined,
-  TipTheme.wellbeing => Icons.spa_outlined,
-};
-
 /// The tip of the day, then every tip about the user's pets, theme by theme.
 class TipsScreen extends ConsumerStatefulWidget {
   const TipsScreen({super.key});
@@ -50,9 +44,14 @@ class _TipsScreenState extends ConsumerState<TipsScreen> {
             value: _theme,
             onChanged: (theme) => setState(() => _theme = theme),
           ),
-          for (final tip in tips)
-            if (tip != today && tip.theme == _theme && tip.suits(_species))
-              Padding(padding: const EdgeInsets.only(top: 12), child: _TipCard(tip)),
+          // What the season calls for comes first.
+          for (final inSeason in [true, false])
+            for (final tip in tips)
+              if (tip != today &&
+                  tip.theme == _theme &&
+                  tip.suits(_species) &&
+                  tip.inSeason(ref.read(clockProvider)()) == inSeason)
+                Padding(padding: const EdgeInsets.only(top: 12), child: _TipCard(tip)),
           const SizedBox(height: 20),
           Text(
             "Ces conseils sont généraux et ne remplacent pas l'avis de ton véto.",
@@ -80,7 +79,7 @@ class _TipCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 14,
           children: [
-            Icon(tipIcon(tip.theme), size: 24, semanticLabel: tip.theme.label),
+            Icon(tip.icon, size: 24, semanticLabel: tip.theme.label),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

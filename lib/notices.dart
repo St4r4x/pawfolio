@@ -65,6 +65,17 @@ class NoticeTimes {
     ];
   }
 
+  /// When to ask once more about something that was due on [date], unless it was done
+  /// since. Null when the user wants no notification.
+  DateTime? againAfter(DateTime date) {
+    final time = sameDay ?? dayBefore;
+    if (time == null) return null;
+    return DateTime(date.year, date.month, date.day + daysLate, time.hour, time.minute);
+  }
+
+  /// How late something is when it is announced again.
+  static const daysLate = 3;
+
   /// What the form of an appointment says about the notifications still to come:
   /// "Rappel la veille vers 18 h". Null without any.
   String? comingLabel(DateTime date, {TimeOfDay? time, DateTime? now}) {

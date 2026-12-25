@@ -4,9 +4,17 @@ import '../date_only.dart';
 import '../doses.dart';
 import 'pet_export_data.dart';
 
-String buildPetExportJson(PetExportData data) {
+String buildPetExportJson(PetExportData data) => _encode(_petJson(data));
+
+/// Every pet of the household in one file.
+String buildAllPetsExportJson(List<PetExportData> pets) =>
+    _encode({'pets': [for (final data in pets) _petJson(data)]});
+
+final _encode = const JsonEncoder.withIndent('  ').convert;
+
+Map<String, dynamic> _petJson(PetExportData data) {
   final pet = data.pet;
-  final json = {
+  return {
     'pet': {
       'name': pet.name,
       'species': pet.species,
@@ -16,6 +24,8 @@ String buildPetExportJson(PetExportData data) {
       'neutered': ?pet.neutered,
       'microchip': ?pet.microchip,
       'allergies': ?pet.allergies,
+      if (pet.targetWeight case final target?)
+        'targetWeightKg': {'min': target.min, 'max': target.max},
       'meals': ?pet.care.meals,
       'habits': ?pet.care.habits,
       'careContact': ?pet.care.contact,
@@ -55,5 +65,4 @@ String buildPetExportJson(PetExportData data) {
         },
     ],
   };
-  return const JsonEncoder.withIndent('  ').convert(json);
 }

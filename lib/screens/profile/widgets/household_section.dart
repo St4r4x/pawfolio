@@ -251,7 +251,7 @@ class _LeaveTile extends ConsumerWidget {
   Future<void> _leave(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final confirmed = await confirmDeletion(
+    final confirmed = await confirm(
       context,
       title: 'Quitter le foyer ?',
       message:

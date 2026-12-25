@@ -5,6 +5,10 @@ String mapAuthError(String message) {
     'Email not confirmed': "Confirme ton email avant de te connecter.",
     'Password should be at least 6 characters':
         'Le mot de passe doit contenir au moins 6 caractères.',
+    'Password update requires reauthentication':
+        "Tu es connecté depuis longtemps : déconnecte-toi, reconnecte-toi, puis réessaie.",
+    'New password should be different from the old password.':
+        "C'est déjà ton mot de passe actuel.",
   };
   return knownErrors[message] ?? 'Une erreur est survenue, réessaie.';
 }

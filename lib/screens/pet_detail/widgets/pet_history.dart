@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../doses.dart';
 import '../../../formatting.dart';
 import '../../../models/pet_document.dart';
+import '../../../models/treatment.dart';
 import '../../../providers/pet_records_provider.dart';
 import '../../../reminders.dart';
 import '../../../widgets/app_form_sheet.dart';

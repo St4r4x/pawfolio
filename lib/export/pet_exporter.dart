@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../models/pet.dart';
+import '../providers/clock_provider.dart';
 import '../providers/treatments_provider.dart';
 import '../providers/vaccinations_provider.dart';
 import '../providers/vet_visits_provider.dart';
@@ -17,28 +20,69 @@ import 'share_file.dart';
 /// json), and hands it to the platform's share sheet.
 typedef PetExporter = Future<void> Function(Pet pet, String format);
 
-final petExporterProvider = Provider<PetExporter>((ref) => (pet, format) => _exportPet(ref, pet, format));
+final petExporterProvider = Provider<PetExporter>(
+  (ref) => (pet, format) async {
+    final data = await _fetchExportData(ref, pet, withPhoto: format == 'pdf');
+    final (content, mimeType) = switch (format) {
+      'pdf' => (await _pdf(ref, data), 'application/pdf'),
+      'csv' => (utf8.encode(buildPetExportCsv(data)), 'text/csv'),
+      _ => (utf8.encode(buildPetExportJson(data)), 'application/json'),
+    };
+    await shareFile(content, mimeType, '${pet.name}.$format');
+  },
+);
 
-Future<void> _exportPet(Ref ref, Pet pet, String format) async {
-  final data = await _fetchExportData(ref, pet);
-  final (content, mimeType) = switch (format) {
-    'pdf' => (await buildPetExportPdf(data), 'application/pdf'),
-    'csv' => (utf8.encode(buildPetExportCsv(data)), 'text/csv'),
-    _ => (utf8.encode(buildPetExportJson(data)), 'application/json'),
-  };
-  await shareFile(content, mimeType, '${pet.name}.$format');
-}
+/// The same for every pet at once: a PDF each, to read, and one file with everything
+/// for another app.
+typedef AllPetsExporter = Future<void> Function(List<Pet> pets);
 
-Future<PetExportData> _fetchExportData(Ref ref, Pet pet) async {
+final allPetsExporterProvider = Provider<AllPetsExporter>(
+  (ref) => (pets) async {
+    final all = [for (final pet in pets) await _fetchExportData(ref, pet, withPhoto: true)];
+    await shareFiles([
+      for (final (index, data) in all.indexed)
+        (
+          content: await _pdf(ref, data),
+          mimeType: 'application/pdf',
+          // Numbered: two pets may have the same name.
+          name: '${index + 1}. ${data.pet.name}.pdf',
+        ),
+      (
+        content: utf8.encode(buildAllPetsExportJson(all)),
+        mimeType: 'application/json',
+        name: 'Pawfolio.json',
+      ),
+    ]);
+  },
+);
+
+Future<Uint8List> _pdf(Ref ref, PetExportData data) =>
+    buildPetExportPdf(data, now: ref.read(clockProvider)());
+
+Future<PetExportData> _fetchExportData(Ref ref, Pet pet, {required bool withPhoto}) async {
   final vaccinations = ref.read(vaccinationsProvider(pet.id).future);
   final treatments = ref.read(treatmentsProvider(pet.id).future);
   final weightEntries = ref.read(weightEntriesProvider(pet.id).future);
   final vetVisits = ref.read(vetVisitsProvider(pet.id).future);
+  final photo = withPhoto ? _loadPhoto(pet.photoUrl) : null;
   return PetExportData(
     pet: pet,
     vaccinations: await vaccinations,
     treatments: await treatments,
     weightEntries: await weightEntries,
     vetVisits: await vetVisits,
+    photo: await photo,
   );
+}
+
+/// Null when it can't be loaded: without a connection, the rest can still be exported.
+Future<Uint8List?> _loadPhoto(String? url) async {
+  if (url == null) return null;
+  try {
+    final answer = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+    return answer.statusCode == 200 ? answer.bodyBytes : null;
+  } catch (error) {
+    debugPrint('Could not load the photo: $error');
+    return null;
+  }
 }

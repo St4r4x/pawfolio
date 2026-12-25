@@ -19,14 +19,19 @@ import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
+import '../records/weight_form.dart';
 import '../reminders/widgets/reminder_tile.dart';
-import '../tips/tips_screen.dart';
 import 'widgets/pet_form.dart';
 
 const _sidePadding = EdgeInsets.symmetric(horizontal: 20);
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  /// How old [pet] turns today, on its birthday only.
+  static int? _age(WidgetRef ref, Pet pet) => pet.birthDate == null
+      ? null
+      : birthdayToday(pet.birthDate!, now: ref.watch(clockProvider)());
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,6 +65,12 @@ class HomeScreen extends ConsumerWidget {
                 data: (pets) => pets.isEmpty
                     ? const [_NoPets()]
                     : [
+                        for (final pet in pets)
+                          if (_age(ref, pet) case final age?)
+                            Padding(
+                              padding: _sidePadding + const EdgeInsets.only(bottom: 14),
+                              child: _Birthday(pet, age),
+                            ),
                         const Padding(padding: _sidePadding, child: _ToDo()),
                         const SizedBox(height: 14),
                         _Pets(pets),
@@ -102,37 +113,102 @@ class _Greeting extends ConsumerWidget {
   }
 }
 
-/// A newer version of the app can be downloaded. The phone's browser does it,
-/// then offers to install it over this one.
+/// A newer version of the app, installed in one tap. Android asks for confirmation.
 class _NewVersion extends ConsumerWidget {
   const _NewVersion(this.download);
 
   final Uri download;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Card(
-    child: ListTile(
-      leading: const Icon(Icons.system_update_outlined),
-      title: const Text('Nouvelle version disponible'),
-      subtitle: const Text("Télécharge-la, puis ouvre le fichier pour l'installer."),
-      trailing: Icon(
-        Icons.download,
-        size: 20,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:percent, :failed) = ref.watch(updateDownloadProvider);
+    void install() => ref.read(updateDownloadProvider.notifier).start(download);
+    const leading = Icon(Icons.system_update_outlined);
+
+    if (percent != null) {
+      return Card(
+        child: ListTile(
+          leading: leading,
+          title: Text('Téléchargement : $percent %'),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              const Text('Android te demandera ensuite de confirmer.'),
+              ExcludeSemantics(child: LinearProgressIndicator(value: percent / 100)),
+            ],
+          ),
+        ),
+      );
+    }
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            leading: leading,
+            title: const Text('Nouvelle version disponible'),
+            subtitle: Text(
+              failed
+                  ? "L'installation n'a pas abouti. Vérifie ta connexion, puis réessaie."
+                  : "Touche ici pour l'installer. Tes données ne bougent pas.",
+            ),
+            trailing: Icon(
+              failed ? Icons.refresh : Icons.download,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            onTap: install,
+          ),
+          if (failed)
+            Padding(
+              // Lined up with the text above.
+              padding: const EdgeInsets.fromLTRB(44, 0, 16, 8),
+              child: TextButton(
+                onPressed: () => _openInBrowser(context, ref),
+                child: const Text('Télécharger avec le navigateur'),
+              ),
+            ),
+        ],
       ),
-      onTap: () async {
-        final messenger = ScaffoldMessenger.of(context);
-        try {
-          await ref.read(linkOpenerProvider)(download);
-        } catch (error) {
-          debugPrint('$error');
-          messenger.showSnackBar(
-            const SnackBar(content: Text("Impossible d'ouvrir le téléchargement.")),
-          );
-        }
-      },
-    ),
-  );
+    );
+  }
+
+  Future<void> _openInBrowser(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(linkOpenerProvider)(download);
+    } catch (error) {
+      debugPrint('$error');
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Impossible d'ouvrir le téléchargement.")),
+      );
+    }
+  }
+}
+
+/// A pet's birthday, the day it comes.
+class _Birthday extends StatelessWidget {
+  const _Birthday(this.pet, this.age);
+
+  final Pet pet;
+  final int age;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      color: colors.primaryContainer,
+      elevation: 0,
+      child: ListTile(
+        leading: PetAvatar(species: pet.species, radius: 22, photoUrl: pet.photoUrl),
+        title: Text('Joyeux anniversaire, ${pet.name} !'),
+        subtitle: Text(age == 1 ? "1 an aujourd'hui" : "$age ans aujourd'hui"),
+        trailing: Icon(Icons.cake_outlined, color: colors.onPrimaryContainer),
+        onTap: () => context.push('/pets/${pet.id}'),
+      ),
+    );
+  }
 }
 
 /// A section's title, with its action at the end of the line.
@@ -258,7 +334,7 @@ class _TipOfTheDay extends ConsumerWidget {
       color: theme.colorScheme.primaryContainer,
       elevation: 0,
       child: ListTile(
-        leading: Icon(tipIcon(tip.theme), color: theme.colorScheme.onPrimaryContainer),
+        leading: Icon(tip.icon, color: theme.colorScheme.onPrimaryContainer),
         title: Text(tip.title),
         subtitle: Text('Conseil du jour · ${tip.theme.label}'),
         trailing: Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.onSurfaceVariant),
@@ -348,7 +424,7 @@ class _PetCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -359,6 +435,16 @@ class _PetCard extends StatelessWidget {
                     StatusPill(urgency: urgency, label: label),
                   ],
                 ],
+              ),
+            ),
+            // At the bottom of every card, however much the others have to say.
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+              child: TextButton.icon(
+                onPressed: () => showFormSheet(context, WeightForm(petId: pet.id)),
+                icon: const Icon(Icons.monitor_weight_outlined, size: 20),
+                label: Text('Peser', semanticsLabel: 'Peser ${pet.name}'),
               ),
             ),
           ],
