@@ -92,6 +92,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - Exported files are named after the pet on Android too.
+- Without a connection, a page that can't be loaded says so after 15 seconds and
+  offers to try again, instead of loading for minutes.
 - The app no longer closes when opening a pet's empty vaccination page.
 - Signing up says to open the link sent by email when the address must be
   confirmed, instead of going back to the login page without a word, and that
