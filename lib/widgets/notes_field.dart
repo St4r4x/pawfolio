@@ -9,14 +9,20 @@ String? notesOrNull(TextEditingController controller) {
 }
 
 class NotesField extends StatelessWidget {
-  const NotesField({required this.controller, required this.hint, super.key});
+  const NotesField({
+    required this.controller,
+    required this.hint,
+    this.isOptional = true,
+    super.key,
+  });
 
   final TextEditingController controller;
   final String hint;
+  final bool isOptional;
 
   @override
   Widget build(BuildContext context) => LabeledField(
-    label: 'Notes (facultatif)',
+    label: isOptional ? 'Notes (facultatif)' : 'Notes',
     child: TextField(
       controller: controller,
       minLines: 2,

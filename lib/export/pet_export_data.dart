@@ -1,8 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart' show TimeOfDay;
+
 import '../date_only.dart';
 import '../doses.dart';
 import '../formatting.dart';
+import '../models/journal_entry.dart';
 import '../models/pet.dart';
 import '../models/treatment.dart';
 import '../models/vaccination.dart';
@@ -17,6 +20,8 @@ class PetExportData {
     required this.treatments,
     required this.weightEntries,
     required this.vetVisits,
+    this.journal = const [],
+    this.journalPhotos = const {},
     this.vetNames = const {},
     this.photo,
   });
@@ -26,6 +31,10 @@ class PetExportData {
   final List<Treatment> treatments;
   final List<WeightEntry> weightEntries;
   final List<VetVisit> vetVisits;
+  final List<JournalEntry> journal;
+
+  /// The photos of the latest entries, by the id of the entry, for the PDF.
+  final Map<String, List<Uint8List>> journalPhotos;
 
   /// The name of each favorite vet, by id.
   final Map<String, String> vetNames;
@@ -59,5 +68,5 @@ List<String> treatmentFields(Treatment t) => [
     ];
 
 /// "2024-07-01", or "2024-07-01 08:30" when the time is known.
-String visitDate(VetVisit v) =>
-    [dateOnly(v.visitDate), if (v.time case final time?) timeOnly(time)].join(' ');
+String dateAndTime(DateTime date, TimeOfDay? time) =>
+    [dateOnly(date), if (time != null) timeOnly(time)].join(' ');

@@ -6,7 +6,6 @@ import '../../formatting.dart';
 import '../../models/pet_document.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/pet_records_provider.dart';
-import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/confirm_dialog.dart';
@@ -96,7 +95,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                   for (final document in documents)
                     DocumentTile(
                       isImage: document.isImage,
-                      photoPath: document.isImage ? document.path : null,
+                      preview: DocumentPreview(document),
                       name: document.name,
                       details: switch (_recordLabel(records, document.record)) {
                         final label? => '$label · ${shortDate(document.createdAt)}',
@@ -165,13 +164,13 @@ class _RenameFormState extends State<_RenameForm> {
 String? _recordLabel(PetRecords? records, DocumentRecord? record) {
   if (records == null || record == null) return null;
   return switch (record.source) {
-    ReminderSource.vaccination =>
+    DocumentSource.vaccination =>
       records.vaccinations.where((row) => row.id == record.id).firstOrNull?.name,
-    ReminderSource.treatment =>
+    DocumentSource.treatment =>
       records.treatments.where((row) => row.id == record.id).firstOrNull?.name,
-    ReminderSource.vetVisit =>
+    DocumentSource.vetVisit =>
       records.vetVisits.where((row) => row.id == record.id).firstOrNull?.reason,
-    // No document comes with a weight.
-    ReminderSource.weighing => null,
+    DocumentSource.journal =>
+      records.journal.where((row) => row.id == record.id).firstOrNull?.symptom.label,
   };
 }

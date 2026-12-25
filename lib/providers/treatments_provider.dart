@@ -25,16 +25,23 @@ final treatmentsProvider = FutureProvider.family<List<Treatment>, String>((
   return ref.watch(treatmentsRepositoryProvider).fetchForPet(petId);
 });
 
-/// Ticks a dose of [course], or takes that back, wherever it is shown.
-Future<void> setGiven(
+/// Ticks a dose of [course], or takes that back, wherever it is shown. Returns who had
+/// already ticked it, if anyone: this phone hadn't heard of it yet.
+Future<DoseTick?> setGiven(
   ProviderContainer container,
   Treatment course,
   Dose dose, {
   required bool given,
 }) async {
   final repository = container.read(treatmentsRepositoryProvider);
-  await (given ? repository.give(course.id, dose) : repository.takeBack(course.id, dose));
+  DoseTick? before;
+  if (given) {
+    before = await repository.give(course.id, dose);
+  } else {
+    await repository.takeBack(course.id, dose);
+  }
   container
     ..invalidate(treatmentsProvider(course.petId))
     ..invalidate(upcomingRemindersProvider);
+  return before;
 }

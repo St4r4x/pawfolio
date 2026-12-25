@@ -17,14 +17,17 @@ bool isUnreachable(Object error) => switch (error) {
   _ => false,
 };
 
-/// What to tell the user when loading or saving fails. The technical cause
-/// only goes to the debug log. Auth forms use authErrorMessage instead.
+/// Hears of the errors the app has no words for. Set as the app starts.
+void Function(Object error)? onUnexpectedError;
+
+/// What to tell the user when loading or saving fails. The technical cause goes to the
+/// debug log and to [onUnexpectedError]. Auth forms use authErrorMessage instead.
 String errorMessage(Object error) {
   if (error is RejectedDocument) return error.message;
   if (error is RejectedInvitation) return error.message;
   if (error is AuthException && !isUnreachable(error)) return authErrorMessage(error);
   debugPrint('$error');
-  return isUnreachable(error)
-      ? 'Impossible de contacter le serveur. Vérifie ta connexion.'
-      : 'Une erreur est survenue, réessaie.';
+  if (isUnreachable(error)) return 'Impossible de contacter le serveur. Vérifie ta connexion.';
+  onUnexpectedError?.call(error);
+  return 'Une erreur est survenue, réessaie.';
 }

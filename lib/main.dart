@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,13 +13,22 @@ import 'notifications/notice_tap.dart';
 import 'notifications/reminder_scheduler.dart';
 import 'providers/calendar_feed_provider.dart';
 import 'providers/offline_provider.dart';
+import 'providers/problems_provider.dart';
 import 'providers/reminder_sync_provider.dart';
 import 'providers/resume_refresh_provider.dart';
 import 'providers/theme_mode_provider.dart';
 import 'supabase_config.dart';
 import 'theme.dart';
 
-Future<void> main() async {
+/// In a zone of its own: a browser doesn't tell Flutter about the errors nobody caught.
+void main() => runZonedGuarded(
+  _start,
+  (error, stack) => FlutterError.reportError(
+    FlutterErrorDetails(exception: error, stack: stack, library: 'Pawfolio'),
+  ),
+);
+
+Future<void> _start() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(
@@ -29,6 +40,7 @@ Future<void> main() async {
   assert(SupabaseConfig.anonKey.isNotEmpty, 'SUPABASE_ANON_KEY must be passed via --dart-define');
   await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
   final container = pawfolioContainer();
+  if (kReleaseMode) recordProblems(container.read(problemRecorderProvider));
   if (container.read(browserProvider) == null) {
     await container
         .read(reminderSchedulerProvider)

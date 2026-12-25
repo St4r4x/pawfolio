@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pet_csv_export.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
+import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
@@ -48,12 +49,22 @@ void main() {
           price: 45.5,
         ),
       ],
+      journal: [
+        JournalEntry(
+          id: 'j1',
+          petId: 'p1',
+          date: DateTime(2024, 7, 3),
+          time: const TimeOfDay(hour: 7, minute: 40),
+          symptom: Symptom.vomiting,
+          notes: 'Deux fois',
+        ),
+      ],
       vetNames: const {'lilas': 'Clinique des Lilas'},
     );
 
     final rows = Csv().decode(buildPetExportCsv(data));
 
-    expect(rows, hasLength(6));
+    expect(rows, hasLength(7));
     expect(rows[0], equals(['catégorie', 'libellé', 'date', 'rappel', 'notes']));
     expect(rows[1], equals(['Vaccin', 'Rage', '2024-04-10', '', 'Clinique des Lilas']));
     expect(rows[2], equals(['Traitement', 'Vermifuge', '2024-05-01', '', '1 pipette']));
@@ -73,5 +84,6 @@ void main() {
       '',
       'Clinique des Lilas · 45,50\u00a0€ · Tout va bien',
     ]);
+    expect(rows[6], ['Journal', 'Vomissement', '2024-07-03 07:40', '', 'Deux fois']);
   });
 }

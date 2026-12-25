@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/error_message.dart';
 import 'package:pawfolio/models/pet_document.dart';
-import 'package:pawfolio/reminders.dart';
 
 void main() {
   test('the type of a file comes from its content, not its name', () {
@@ -48,13 +47,13 @@ void main() {
       createdAt: DateTime(2026),
       record: record,
     );
-    const vaccination = (source: ReminderSource.vaccination, id: '1');
-    const visit = (source: ReminderSource.vetVisit, id: '1');
+    const vaccination = (source: DocumentSource.vaccination, id: '1');
+    const visit = (source: DocumentSource.vetVisit, id: '1');
     final documents = [document(vaccination), document(visit), document(visit), document(null)];
 
     expect(documentCountLabel(documents, vaccination), '1 document');
     expect(documentCountLabel(documents, visit), '2 documents');
-    expect(documentCountLabel(documents, (source: ReminderSource.treatment, id: '1')), isNull);
+    expect(documentCountLabel(documents, (source: DocumentSource.treatment, id: '1')), isNull);
   });
 
   test('a row of the database becomes a document', () {
@@ -70,7 +69,7 @@ void main() {
     };
     final document = PetDocument.fromJson(row);
     expect(document.isImage, isTrue);
-    expect(document.record, (source: ReminderSource.vetVisit, id: 'r1'));
+    expect(document.record, (source: DocumentSource.vetVisit, id: 'r1'));
     expect(
       PetDocument.fromJson({...row, 'source': null, 'record_id': null}).record,
       isNull,

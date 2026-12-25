@@ -16,7 +16,7 @@ String buildPetExportCsv(PetExportData data) {
       [
         'RDV vétérinaire',
         v.reason,
-        visitDate(v),
+        dateAndTime(v.visitDate, v.time),
         '',
         [
           ?data.vetNames[v.vetId],
@@ -24,6 +24,8 @@ String buildPetExportCsv(PetExportData data) {
           ?v.notes,
         ].join(' · '),
       ],
+    for (final e in data.journal)
+      ['Journal', e.symptom.label, dateAndTime(e.date, e.time), '', e.notes ?? ''],
   ];
   return Csv().encode(rows);
 }

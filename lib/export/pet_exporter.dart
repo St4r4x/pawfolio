@@ -4,9 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/journal_entry.dart';
 import '../models/pet.dart';
+import '../models/pet_document.dart';
 import '../providers/clock_provider.dart';
+import '../providers/documents_provider.dart';
 import '../providers/favorite_vets_provider.dart';
+import '../providers/journal_provider.dart';
 import '../providers/treatments_provider.dart';
 import '../providers/vaccinations_provider.dart';
 import '../providers/vet_visits_provider.dart';
@@ -23,7 +27,13 @@ typedef PetExporter = Future<void> Function(Pet pet, String format);
 
 final petExporterProvider = Provider<PetExporter>(
   (ref) => (pet, format) async {
-    final data = await _fetchExportData(ref, pet, withPhoto: format == 'pdf');
+    final forReading = format == 'pdf';
+    final data = await _fetchExportData(
+      ref,
+      pet,
+      withPhoto: forReading,
+      withJournalPhotos: forReading,
+    );
     final (content, mimeType) = switch (format) {
       'pdf' => (await _pdf(ref, data), 'application/pdf'),
       'csv' => (utf8.encode(buildPetExportCsv(data)), 'text/csv'),
@@ -60,12 +70,18 @@ final allPetsExporterProvider = Provider<AllPetsExporter>(
 Future<Uint8List> _pdf(Ref ref, PetExportData data) =>
     buildPetExportPdf(data, now: ref.read(clockProvider)());
 
-Future<PetExportData> _fetchExportData(Ref ref, Pet pet, {required bool withPhoto}) async {
+Future<PetExportData> _fetchExportData(
+  Ref ref,
+  Pet pet, {
+  bool withPhoto = false,
+  bool withJournalPhotos = false,
+}) async {
   final vaccinations = ref.read(vaccinationsProvider(pet.id).future);
   final treatments = ref.read(treatmentsProvider(pet.id).future);
   final weightEntries = ref.read(weightEntriesProvider(pet.id).future);
   final vetVisits = ref.read(vetVisitsProvider(pet.id).future);
   final vets = _loadVetNames(ref);
+  final journal = ref.read(journalProvider(pet.id).future);
   final photo = withPhoto ? _loadPhoto(pet.photoUrl) : null;
   return PetExportData(
     pet: pet,
@@ -73,6 +89,8 @@ Future<PetExportData> _fetchExportData(Ref ref, Pet pet, {required bool withPhot
     treatments: await treatments,
     weightEntries: await weightEntries,
     vetVisits: await vetVisits,
+    journal: await journal,
+    journalPhotos: withJournalPhotos ? await _loadJournalPhotos(ref, pet.id, await journal) : const {},
     vetNames: await vets,
     photo: await photo,
   );
@@ -86,6 +104,49 @@ Future<Map<String, String>> _loadVetNames(Ref ref) async {
     };
   } catch (error) {
     debugPrint('Could not load the vets: $error');
+    return const {};
+  }
+}
+
+/// Enough to show what it looks like, in a file that can still be sent by email.
+const _journalPhotos = 6;
+
+/// The photos of the latest entries of the [journal]. Those that can't be loaded are left
+/// out: what was written matters more.
+Future<Map<String, List<Uint8List>>> _loadJournalPhotos(
+  Ref ref,
+  String petId,
+  List<JournalEntry> journal,
+) async {
+  try {
+    final documents = await ref.read(documentsProvider(petId).future);
+    final repository = ref.read(documentsRepositoryProvider);
+    final latest = [
+      for (final entry in journal)
+        for (final document in documents)
+          if (document.isImage && document.record == (source: DocumentSource.journal, id: entry.id))
+            (entry.id, document.path),
+    ].take(_journalPhotos);
+    final loaded = await Future.wait([
+      for (final (entryId, path) in latest)
+        repository
+            .download(path)
+            .timeout(const Duration(seconds: 15))
+            .then<(String, Uint8List?)>(
+              (photo) => (entryId, photo),
+              onError: (Object error) {
+                debugPrint('Could not load a photo of the journal: $error');
+                return (entryId, null);
+              },
+            ),
+    ]);
+    final photos = <String, List<Uint8List>>{};
+    for (final (entryId, photo) in loaded) {
+      if (photo != null) photos.putIfAbsent(entryId, () => []).add(photo);
+    }
+    return photos;
+  } catch (error) {
+    debugPrint('Could not load the photos of the journal: $error');
     return const {};
   }
 }

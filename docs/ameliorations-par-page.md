@@ -44,6 +44,7 @@ base. Rien ici ne coûte d'argent.
 
 - ⭐ 🔴 🗄️ **Journal** : noter un symptôme ou une observation, avec une photo (vomissement, boiterie,
   appétit), et le montrer au véto. Rien ne permet de garder ce qui se passe entre deux rendez-vous.
+  **Fait** : il part au véto en PDF avec ses photos, et Urgence montre les sept derniers jours.
 - 🟡 « Il est perdu » : une affiche prête à partager, avec sa photo, ses signes, sa puce et un
   numéro.
 - 🟡 « Prêt à voyager ? » : puce, rage faite depuis 21 jours, passeport en document.
@@ -53,6 +54,7 @@ base. Rien ici ne coûte d'argent.
 ## Traitements
 
 - ⭐ 🟡 🗄️ Dire qui a donné la prise. À deux dans un foyer, rien n'indique qui a coché ni quand.
+  **Fait**, avec un avertissement si quelqu'un vient déjà de donner la même prise.
 - ⭐ 🟢 « Aussi pour Mia » : le même vermifuge pour plusieurs animaux, saisi une fois.
   **Fait**, entre animaux de la même espèce : un antiparasitaire pour chien peut tuer un chat.
 - 🟡 🗄️ Un jour sur deux, ou certains jours de la semaine. Une cure est forcément quotidienne.
@@ -77,6 +79,7 @@ base. Rien ici ne coûte d'argent.
 - ⭐ 🟡 **Urgence** : une page avec le véto principal, les cliniques qui prennent les urgences et les
   centres antipoison vétérinaires. **Fait**, avec le 3115 pour trouver le véto de garde.
 - 🟢 🗄️ Un « numéro de garde » pour un véto favori, à noter une fois et à retrouver dans Urgence.
+  **Fait.**
 - 🟢 « Ouvert maintenant », à partir des horaires déjà récupérés.
 - 🟡 🗄️ Garder les horaires des favoris.
 
@@ -90,6 +93,7 @@ base. Rien ici ne coûte d'argent.
 
 - ⭐ 🟡 🗄️ « Signaler un problème », et noter les plantages. Sans ça, un plantage chez quelqu'un
   d'autre passe inaperçu. La politique de confidentialité devra le dire.
+  **Fait** : les plantages se signalent tout seuls, sauf si on coupe le réglage dans Profil.
 - 🟢 Changer d'adresse email. Attend toujours le service d'envoi.
 
 ## Bienvenue
@@ -99,9 +103,9 @@ base. Rien ici ne coûte d'argent.
 ## Sur iPhone
 
 - ⭐ 🟡 🗄️ **Version web gratuite**, à ajouter à l'écran d'accueil depuis Safari. Hébergée par
-  GitHub Pages, et mise à jour avec chaque version Android. **Codée.** À vérifier sur un vrai
+  GitHub Pages, et mise à jour avec chaque version Android. **En ligne.** À vérifier sur un vrai
   iPhone : connexion avec Google, photos, documents, position, partage. Sans code-barres ni widget.
-- 🟡 🗄️ **Rappels dans le calendrier de l'iPhone**, auquel on s'abonne une fois. **Codé.** À
+- 🟡 🗄️ **Rappels dans le calendrier de l'iPhone**, auquel on s'abonne une fois. **En ligne.** À
   vérifier sur un vrai iPhone : l'abonnement depuis l'icône, et les alertes.
 - 🟡 **Ouvrir la version web sans réseau.** Le carnet y est gardé, mais pas l'application elle-même.
 - 🔴 🗄️ **Vraies notifications sur la version web.** Il faut iOS 16.4, l'application ajoutée à

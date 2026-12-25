@@ -23,11 +23,12 @@ UN CARNET COMPLET
 • Courbe de poids, avec l'objectif fixé avec ton vétérinaire
 • Identité : race, sexe, puce, allergies
 • Ordonnances, analyses et passeport, en photo ou en PDF
+• Journal des symptômes, avec photos, à envoyer à ton vétérinaire
 
 TON VÉTÉRINAIRE EN UN GESTE
 • Cherche les vétérinaires près de toi
 • Garde le tien en favori pour l'appeler et t'y rendre
-• Urgence : ton véto, le véto de garde et les centres antipoison, avec ce qu'il faut leur dire
+• Urgence : ton véto et son numéro de garde, le 3115 et les centres antipoison, avec ce qu'il faut leur dire
 
 PEUT-IL EN MANGER ?
 • Cherche un aliment ou une plante, avec une réponse par espèce et sa source
@@ -63,6 +64,8 @@ Pawfolio aide à s'organiser. Il ne remplace pas l'avis d'un vétérinaire.
 
 - **Collectées** : adresse email, prénom (facultatif), photos et fichiers (facultatifs), contenu saisi
   par l'utilisateur. Usage : fonctionnement de l'application et gestion du compte.
+- **Journaux de plantage** (facultatifs) : description technique de l'erreur, version et type de
+  téléphone, liés au compte. Usage : corriger l'application. Réglage dans Profil.
 - **Position précise** (facultative) : envoyée à OpenStreetMap pendant la recherche d'un vétérinaire,
   jamais enregistrée par Pawfolio. À déclarer par prudence.
 - **Ni publicité, ni statistiques, ni identifiant publicitaire.**

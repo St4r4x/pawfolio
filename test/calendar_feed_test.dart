@@ -80,7 +80,7 @@ void main() {
   });
 
   group('a treatment over several days', () {
-    Treatment course({DateTime? lastDay, Set<GivenDose> given = const {}}) => Treatment(
+    Treatment course({DateTime? lastDay, Iterable<GivenDose> given = const {}}) => Treatment(
       id: 't1',
       petId: 'p1',
       type: 'other',
@@ -89,7 +89,7 @@ void main() {
       amount: '½ comprimé',
       doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
       lastDay: lastDay,
-      given: given,
+      given: {for (final dose in given) dose: (by: null, at: null)},
     );
 
     test('comes back every day, from the next dose to the last day', () {

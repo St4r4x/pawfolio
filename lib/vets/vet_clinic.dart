@@ -19,6 +19,7 @@ class VetClinic {
     this.longitude,
     this.address,
     this.phone,
+    this.onCallPhone,
     this.hours,
     this.takesEmergencies = false,
   });
@@ -31,6 +32,9 @@ class VetClinic {
   final double? longitude;
   final String? address;
   final String? phone;
+
+  /// Whom to call when it is closed. Never comes from a search: noted on a favorite.
+  final String? onCallPhone;
 
   /// In OpenStreetMap's own format, see opening_hours.dart. Like [takesEmergencies],
   /// only known right after a search: favorites don't keep what would grow old.

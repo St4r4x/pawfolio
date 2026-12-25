@@ -55,7 +55,7 @@ class VaccinationsScreen extends ConsumerWidget {
                     'rappel le ${shortDate(due)}',
                   ?vetNames[vaccination.vetId],
                   ?vaccination.notes,
-                  ?documentCountLabel(documents, (source: ReminderSource.vaccination, id: vaccination.id)),
+                  ?documentCountLabel(documents, (source: DocumentSource.vaccination, id: vaccination.id)),
                 ],
                 onEdit: () =>
                     showFormSheet(context, VaccinationForm(petId: petId, existing: vaccination)),

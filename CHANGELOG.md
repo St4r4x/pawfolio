@@ -11,6 +11,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   along with every Android version.
 - There, reminders go to the phone's calendar, which follows them by itself after subscribing
   once, with alerts at the times chosen in "Profil".
+- "Journal", on a pet's page: symptoms and observations with a date, a time, notes, and
+  photos. It goes to the vet in the PDF, and "Urgence" shows the last seven days.
+- In a household, who gave each dose and when, and a warning when someone has just given it.
+- A number to call when a favorite vet is closed, found again in "Urgence" and on the sheet
+  for the pet-sitter.
+- "Signaler un problème", in "Profil". Crashes are reported on their own, without anything
+  written about the pets, and this can be turned off.
 
 ## [1.5.0] - 2026-12-25
 

@@ -14,7 +14,7 @@ class DocumentTile extends StatelessWidget {
     required this.isImage,
     required this.name,
     required this.onRemove,
-    this.photoPath,
+    this.preview,
     this.details,
     this.onTap,
     this.onRename,
@@ -24,8 +24,8 @@ class DocumentTile extends StatelessWidget {
 
   final bool isImage;
 
-  /// Where a photo already sent is, to show it in small.
-  final String? photoPath;
+  /// What to show in place of the usual icon, such as a photo in small.
+  final Widget? preview;
   final String name;
   final String? details;
   final VoidCallback? onTap;
@@ -40,7 +40,7 @@ class DocumentTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return ListTile(
       contentPadding: details == null ? EdgeInsets.zero : const EdgeInsets.only(left: 16, right: 4),
-      leading: photoPath == null ? _DocumentIcon(isImage: isImage) : _Preview(photoPath!),
+      leading: preview ?? _DocumentIcon(isImage: isImage),
       title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: details == null ? null : Text(details!),
       trailing: switch (onRename) {
@@ -67,14 +67,16 @@ class DocumentTile extends StatelessWidget {
 }
 
 class _DocumentIcon extends StatelessWidget {
-  const _DocumentIcon({required this.isImage});
+  const _DocumentIcon({required this.isImage, this.size = 40});
 
   final bool isImage;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return CircleAvatar(
+      radius: size / 2,
       backgroundColor: colors.surfaceContainerHighest,
       foregroundColor: colors.onSurface,
       child: Icon(isImage ? Icons.image_outlined : Icons.picture_as_pdf_outlined, size: 20),
@@ -82,29 +84,29 @@ class _DocumentIcon extends StatelessWidget {
   }
 }
 
-/// A photo in small, or the usual icon until it is there.
-class _Preview extends ConsumerWidget {
-  const _Preview(this.path);
+/// A photo in small, or the usual icon until it is there. Always the icon for a PDF.
+class DocumentPreview extends ConsumerWidget {
+  const DocumentPreview(this.document, {this.size = 40, super.key});
 
-  final String path;
-
-  static const _size = 40.0;
+  final PetDocument document;
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const icon = _DocumentIcon(isImage: true);
-    final link = ref.watch(documentPreviewProvider(path)).value;
+    final icon = _DocumentIcon(isImage: document.isImage, size: size);
+    if (!document.isImage) return icon;
+    final link = ref.watch(documentPreviewProvider(document.path)).value;
     if (link == null) return icon;
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: Image.network(
         '$link',
-        width: _size,
-        height: _size,
+        width: size,
+        height: size,
         fit: BoxFit.cover,
         // Photos are large enough to read small print: kept whole, a few of them would
         // fill the memory.
-        cacheWidth: (_size * 2 * MediaQuery.devicePixelRatioOf(context)).round(),
+        cacheWidth: (size * 2 * MediaQuery.devicePixelRatioOf(context)).round(),
         frameBuilder: (_, photo, frame, _) => frame == null ? icon : photo,
         errorBuilder: (_, _, _) => icon,
       ),

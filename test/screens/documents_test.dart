@@ -114,8 +114,8 @@ void main() {
           Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2026)),
         ],
         documents: [
-          _document('a.pdf', record: (source: ReminderSource.vaccination, id: 'v1')),
-          _document('b.pdf', record: (source: ReminderSource.vaccination, id: 'gone')),
+          _document('a.pdf', record: (source: DocumentSource.vaccination, id: 'v1')),
+          _document('b.pdf', record: (source: DocumentSource.vaccination, id: 'gone')),
         ],
       );
       await pumpScreen(tester, screen);
@@ -232,7 +232,7 @@ void main() {
       final vaccination = records.vaccinations.rows.single;
       expect(
         records.documents.rows.single.record,
-        (source: ReminderSource.vaccination, id: vaccination.id),
+        (source: DocumentSource.vaccination, id: vaccination.id),
       );
       expect(find.textContaining('1 document'), findsOneWidget);
     });
@@ -265,7 +265,7 @@ void main() {
         vaccinations: [
           Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2026)),
         ],
-        documents: [_document('a.pdf', record: (source: ReminderSource.vaccination, id: 'v1'))],
+        documents: [_document('a.pdf', record: (source: DocumentSource.vaccination, id: 'v1'))],
       );
       await pumpScreen(tester, screen);
       await tapAndSettle(tester, find.text('Rage'));

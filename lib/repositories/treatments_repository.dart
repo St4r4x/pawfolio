@@ -19,7 +19,7 @@ class TreatmentsRepository {
       'treatments/$petId',
       () => _client
           .from('treatments')
-          .select('*, treatment_doses(day, number)')
+          .select('*, treatment_doses(day, number, given_by, given_at)')
           .eq('pet_id', petId)
           .gte('treatment_doses.day', dateOnly(DateTime(now.year, now.month, now.day - 1)))
           .order('date_given', ascending: false),
@@ -30,7 +30,16 @@ class TreatmentsRepository {
   Future<void> create(Treatment treatment) async {
     await _client.from('treatments').upsert(treatment.toInsertJson());
     // One that was deleted comes back as it was.
-    if (treatment.given.isNotEmpty) await _tick(treatment.id, treatment.given);
+    if (treatment.given.isNotEmpty) {
+      await _client.from('treatment_doses').upsert([
+        for (final MapEntry(key: dose, value: tick) in treatment.given.entries)
+          {
+            ..._doseKey(treatment.id, dose.day, dose.number),
+            'given_by': tick.by,
+            'given_at': tick.at?.toUtc().toIso8601String(),
+          },
+      ], ignoreDuplicates: true);
+    }
   }
 
   Future<void> update(Treatment treatment) async {
@@ -50,25 +59,33 @@ class TreatmentsRepository {
     );
   }
 
-  /// Notes that a dose was given. Someone else in the household may just have.
-  Future<void> give(String id, Dose dose) =>
-      _tick(id, [(day: dose.day, number: dose.number)]);
-
-  Future<void> _tick(String id, Iterable<GivenDose> doses) async {
-    await _client.from('treatment_doses').upsert([
-      for (final (:day, :number) in doses)
-        {'treatment_id': id, 'day': dateOnly(day), 'number': number},
-    ], ignoreDuplicates: true);
+  /// Notes that a dose was given. Someone else in the household may have in the meantime:
+  /// what they noted stays, and is returned.
+  Future<DoseTick?> give(String id, Dose dose) async {
+    // The database adds who and when.
+    final key = _doseKey(id, dose.day, dose.number);
+    final added = await _client
+        .from('treatment_doses')
+        .upsert(key, ignoreDuplicates: true)
+        .select('number');
+    if (added.isNotEmpty) return null;
+    return doseTickFromJson(
+      await _client.from('treatment_doses').select('given_by, given_at').match(key).single(),
+    );
   }
+
+  static Map<String, Object> _doseKey(String id, DateTime day, int number) => {
+    'treatment_id': id,
+    'day': dateOnly(day),
+    'number': number,
+  };
 
   /// Takes back [give].
   Future<void> takeBack(String id, Dose dose) async {
     await _client
         .from('treatment_doses')
         .delete()
-        .eq('treatment_id', id)
-        .eq('day', dateOnly(dose.day))
-        .eq('number', dose.number);
+        .match(_doseKey(id, dose.day, dose.number));
   }
 
   /// Postpones a record's reminder. Its due date stays as it was.

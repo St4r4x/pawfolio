@@ -31,7 +31,10 @@ extension Course on Treatment {
   bool isUnderWay({DateTime? now}) =>
       isCourse && (lastDay == null || daysUntil(lastDay!, now: now) >= 0);
 
-  bool isGiven(Dose dose) => given.contains((day: _date(dose.day), number: dose.number));
+  bool isGiven(Dose dose) => tickOf(dose) != null;
+
+  /// Who ticked [dose] and when, or null when nobody did.
+  DoseTick? tickOf(Dose dose) => given[(day: _date(dose.day), number: dose.number)];
 
   /// Every dose planned on [day], given or not.
   List<Dose> dosesOn(DateTime day) => [
@@ -86,6 +89,24 @@ extension Course on Treatment {
 
   /// "Chaque jour à 8 h et 20 h", for whoever doesn't have the app.
   String get dailyLabel => 'Chaque jour à ${timesLabel(doseTimes)}';
+}
+
+/// "noté par Alix à 8 h 12", with what to call each person by id. Someone who left the
+/// household has no name any more. Null when nothing is known.
+String? tickLabel(DoseTick tick, Map<String, String> names, {DateTime? now}) {
+  final DoseTick(:by, :at) = tick;
+  final name = names[by];
+  if (name == null && at == null) return null;
+  return [
+    'noté',
+    if (name != null) 'par $name',
+    if (at != null)
+      withTime(switch (daysUntil(at, now: now)) {
+        0 => '',
+        -1 => 'hier',
+        _ => 'le ${dayMonth(at)}',
+      }, TimeOfDay.fromDateTime(at)).trimLeft(),
+  ].join(' ');
 }
 
 /// "8 h, 14 h et 20 h"

@@ -6,11 +6,11 @@ import '../../../models/pet.dart';
 import '../../../models/pet_document.dart';
 import '../../../models/treatment.dart';
 import '../../../providers/pet_records_provider.dart';
-import '../../../reminders.dart';
 import '../../../weights.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/record_tile.dart';
+import '../../records/journal_form.dart';
 import '../../records/treatment_form.dart';
 import '../../records/vaccination_form.dart';
 import '../../records/vet_visit_form.dart';
@@ -20,7 +20,8 @@ enum _Kind {
   vaccination('Vaccins', Icons.vaccines_outlined),
   treatment('Traitements', Icons.medication_outlined),
   visit('Rendez-vous', Icons.medical_services_outlined),
-  weight('Poids', Icons.monitor_weight_outlined);
+  weight('Poids', Icons.monitor_weight_outlined),
+  journal('Journal', Icons.edit_note);
 
   const _Kind(this.label, this.icon);
 
@@ -49,7 +50,7 @@ class _PetHistoryState extends State<PetHistory> {
   String get petId => widget.pet.id;
   PetRecords get records => widget.records;
 
-  String? _documentCount(ReminderSource source, String id) =>
+  String? _documentCount(DocumentSource source, String id) =>
       documentCountLabel(records.documents, (source: source, id: id));
 
   List<_Entry> _entries() => [
@@ -58,7 +59,7 @@ class _PetHistoryState extends State<PetHistory> {
         kind: _Kind.vaccination,
         date: vaccination.dateAdministered,
         title: vaccination.name,
-        details: ['Vaccin', ?vaccination.notes, ?_documentCount(ReminderSource.vaccination, vaccination.id)],
+        details: ['Vaccin', ?vaccination.notes, ?_documentCount(DocumentSource.vaccination, vaccination.id)],
         form: VaccinationForm(petId: petId, existing: vaccination),
       ),
     for (final treatment in records.treatments)
@@ -71,7 +72,7 @@ class _PetHistoryState extends State<PetHistory> {
           ?treatment.amount,
           if (treatment.isCourse) treatment.periodLabel,
           ?treatment.notes,
-          ?_documentCount(ReminderSource.treatment, treatment.id),
+          ?_documentCount(DocumentSource.treatment, treatment.id),
         ],
         form: TreatmentForm(petId: petId, existing: treatment),
       ),
@@ -84,7 +85,7 @@ class _PetHistoryState extends State<PetHistory> {
           'Rendez-vous',
           if (visit.price case final price?) priceLabel(price),
           ?visit.notes,
-          ?_documentCount(ReminderSource.vetVisit, visit.id),
+          ?_documentCount(DocumentSource.vetVisit, visit.id),
         ],
         form: VetVisitForm(petId: petId, existing: visit),
       ),
@@ -95,6 +96,14 @@ class _PetHistoryState extends State<PetHistory> {
         title: WeightUnit.of(widget.pet.species).label(weight.weightKg),
         details: ['Poids'],
         form: WeightForm(petId: petId, existing: weight),
+      ),
+    for (final entry in records.journal)
+      (
+        kind: _Kind.journal,
+        date: entry.date,
+        title: entry.symptom.label,
+        details: ['Journal', ?entry.notes, ?_documentCount(DocumentSource.journal, entry.id)],
+        form: JournalForm(petId: petId, existing: entry),
       ),
   ];
 

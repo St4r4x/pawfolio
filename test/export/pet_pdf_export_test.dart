@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pdf_style.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
 import 'package:pawfolio/export/pet_pdf_export.dart';
+import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/weight_entry.dart';
@@ -69,6 +70,38 @@ void main() {
     expect(await export(null), isNot(contains(picture)));
     // Cut short on the way.
     expect(await export(Uint8List.sublistView(photo, 0, 300)), isNot(contains(picture)));
+  });
+
+  test('the photos of the journal are on it, those that can be read', () async {
+    final photo = File('test/golden/goldens/accueil_clair.png').readAsBytesSync();
+    final bytes = await buildPetExportPdf(
+      PetExportData(
+        pet: const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+        vaccinations: const [],
+        treatments: const [],
+        weightEntries: const [],
+        vetVisits: const [],
+        journal: [
+          for (var i = 0; i < 4; i++)
+            JournalEntry(
+              id: 'j$i',
+              petId: 'p1',
+              date: DateTime(2026, 12, 20 - i),
+              symptom: Symptom.limping,
+              notes: 'Patte avant gauche',
+            ),
+        ],
+        journalPhotos: {
+          'j0': [photo, Uint8List.fromList([1, 2, 3])],
+          'j1': [photo, photo, photo],
+          'gone': [photo],
+        },
+      ),
+      now: DateTime(2026, 12, 25),
+    );
+    if (Platform.environment['PDF_OUT'] case final path?) File(path).writeAsBytesSync(bytes);
+    final picture = RegExp(r'/Subtype\s*/Image\b');
+    expect(picture.allMatches(String.fromCharCodes(bytes)), hasLength(greaterThanOrEqualTo(4)));
   });
 
   test('a long record runs over several pages, and a broken photo is left out', () async {

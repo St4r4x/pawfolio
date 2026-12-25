@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/weight_entry.dart';
@@ -31,10 +32,23 @@ const _rex = Pet(
 );
 const _kiwi = Pet(id: 'kiwi', ownerId: 'u1', name: 'Kiwi', species: 'bird');
 
-FavoriteVet _vet(String id, String name, {String? phone, bool isMain = false}) => FavoriteVet(
+FavoriteVet _vet(
+  String id,
+  String name, {
+  String? phone,
+  String? onCallPhone,
+  bool isMain = false,
+}) => FavoriteVet(
   id: id,
   isMain: isMain,
-  clinic: VetClinic(id: 'node/$id', name: name, latitude: 48.5, longitude: 2.25, phone: phone),
+  clinic: VetClinic(
+    id: 'node/$id',
+    name: name,
+    latitude: 48.5,
+    longitude: 2.25,
+    phone: phone,
+    onCallPhone: onCallPhone,
+  ),
 );
 
 /// Three clinics, from the closest to the farthest: only the last one takes emergencies.
@@ -119,6 +133,25 @@ void main() {
     );
     await tap(tester, '04 72 00 00 00');
     expect('${opened.single}', 'tel:0472000000');
+  });
+
+  testWidgets('the number for when it is closed is there too, once noted', (tester) async {
+    await open(
+      tester,
+      records: FakeRecords(favoriteVets: [_vet('1', 'Cabinet du Parc', phone: '01 42 00 00 01')]),
+    );
+    expect(find.text("Quand c'est fermé"), findsNothing);
+    expect(find.textContaining('se note dans la fiche de ton véto'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(
+      tester,
+      records: FakeRecords(favoriteVets: [_vet('1', 'Cabinet du Parc', onCallPhone: '0600000000')]),
+    );
+    expect(find.text("Quand c'est fermé"), findsOneWidget);
+    expect(find.textContaining('se note dans la fiche de ton véto'), findsNothing);
+    await tap(tester, '06 00 00 00 00');
+    expect('${opened.single}', 'tel:0600000000');
   });
 
   testWidgets('a phone that opens nothing still shows the number to dial', (tester) async {
@@ -234,6 +267,29 @@ void main() {
             dateGiven: DateTime(2026, 8, 20),
           ),
         ],
+        journal: [
+          JournalEntry(
+            id: 'j1',
+            petId: 'rex',
+            date: DateTime(2026, 12, 25),
+            time: const TimeOfDay(hour: 7, minute: 40),
+            symptom: Symptom.vomiting,
+            notes: 'Deux fois',
+          ),
+          JournalEntry(
+            id: 'j2',
+            petId: 'rex',
+            date: DateTime(2026, 12, 19),
+            symptom: Symptom.other,
+            notes: 'Il tremble',
+          ),
+          JournalEntry(
+            id: 'j3',
+            petId: 'rex',
+            date: DateTime(2026, 12, 18),
+            symptom: Symptom.cough,
+          ),
+        ],
       ),
     );
 
@@ -244,6 +300,10 @@ void main() {
       find.text('Cardalis, 1 comprimé, en cours\nMilbemax, le 20 déc. 2026'),
       findsOneWidget,
     );
+    expect(
+      find.text("Vomissement, aujourd'hui à 7 h 40\nObservation, le 19 déc., Il tremble"),
+      findsOneWidget,
+    );
     expect(find.text('Oscar'), findsNothing);
 
     await tap(tester, 'Kiwi');
@@ -251,5 +311,6 @@ void main() {
     expect(find.text('35 g, le 3 déc. 2026'), findsOneWidget);
     expect(find.text('Aucune notée'), findsOneWidget);
     expect(find.text('Aucun noté'), findsOneWidget);
+    expect(find.text('Dans son journal'), findsNothing);
   });
 }

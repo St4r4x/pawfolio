@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:pawfolio/export/pet_exporter.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
@@ -10,6 +11,7 @@ import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/providers/problems_provider.dart';
 import 'package:pawfolio/providers/theme_mode_provider.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:pawfolio/screens/profile/widgets/notices_section.dart';
@@ -18,6 +20,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../fake_account.dart';
 import '../fake_household.dart';
+import '../fake_problem_reports.dart';
 
 class _FakeScheduler extends Fake implements ReminderScheduler {
   bool isAllowed = true;
@@ -33,6 +36,7 @@ class _FakeScheduler extends Fake implements ReminderScheduler {
 void main() {
   late FakeAccount account;
   late _FakeScheduler scheduler;
+  late FakeProblemReports reports;
   var pets = <Pet>[];
   final exported = <List<Pet>>[];
 
@@ -40,6 +44,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     account = FakeAccount();
     scheduler = _FakeScheduler();
+    reports = FakeProblemReports();
     pets = [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')];
     exported.clear();
   });
@@ -47,13 +52,14 @@ void main() {
   Future<ProviderContainer> open(WidgetTester tester, {String? firstName = 'Camille'}) async {
     tester.view
       // Tall enough for the whole page.
-      ..physicalSize = const Size(780, 3200)
+      ..physicalSize = const Size(780, 4400)
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
       overrides: [
         accountRepositoryProvider.overrideWithValue(account),
         reminderSchedulerProvider.overrideWithValue(scheduler),
+        problemReportsRepositoryProvider.overrideWithValue(reports),
         firstNameProvider.overrideWith((ref) => Stream.value(firstName)),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         householdRepositoryProvider.overrideWithValue(FakeHousehold()),
@@ -87,6 +93,35 @@ void main() {
     await tester.tap(find.text(text).last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a problem is told in a few words, kept until they are sent', (tester) async {
+    await open(tester);
+    await tap(tester, 'Signaler un problème');
+    await tap(tester, 'Envoyer');
+    expect(find.text("Raconte ce qui s'est passé."), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'x' * 4001);
+    await tap(tester, 'Envoyer');
+    expect(find.text('Ton message est trop long.'), findsOneWidget);
+
+    reports.failure = ClientException('down');
+    await tester.enterText(find.byType(TextField), ' Le poids de Rex ne se dessine pas ');
+    await tap(tester, 'Envoyer');
+    expect(find.textContaining('Impossible de contacter le serveur'), findsOneWidget);
+
+    reports.failure = null;
+    await tap(tester, 'Envoyer');
+    expect(reports.sent.single.message, 'Le poids de Rex ne se dessine pas');
+    expect(reports.sent.single.version, '1.2.3');
+    expect(find.text('Merci ! Ton message est bien parti.'), findsOneWidget);
+  });
+
+  testWidgets('crashes are no longer told once refused', (tester) async {
+    final container = await open(tester);
+    expect(await container.read(sendsProblemsProvider.future), isTrue);
+    await tap(tester, 'Signaler les plantages');
+    expect(container.read(sendsProblemsProvider).value, isFalse);
+    expect((await SharedPreferences.getInstance()).getBool('sends_problems'), isFalse);
+  });
 
   testWidgets('signing out asks first', (tester) async {
     await open(tester);

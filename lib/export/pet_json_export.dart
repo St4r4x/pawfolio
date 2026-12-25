@@ -70,5 +70,14 @@ Map<String, dynamic> _petJson(PetExportData data) {
           if (v.notes != null) 'notes': v.notes,
         },
     ],
+    'journal': [
+      for (final e in data.journal)
+        {
+          'kind': e.symptom.name,
+          'date': dateOnly(e.date),
+          if (e.time != null) 'time': timeOnly(e.time!),
+          'notes': ?e.notes,
+        },
+    ],
   };
 }

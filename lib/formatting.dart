@@ -28,6 +28,17 @@ String timeLabel(TimeOfDay time) => time.minute == 0
 /// "Demain", followed by " à 8 h 30" when the [time] is known.
 String withTime(String day, TimeOfDay? time) => time == null ? day : '$day à ${timeLabel(time)}';
 
+/// "aujourd'hui à 8 h 30", "hier", or "le 22 déc.", for a day that has passed.
+String pastDayLabel(DateTime day, {TimeOfDay? time, DateTime? now}) => withTime(
+  switch (daysUntil(day, now: now)) {
+    0 => "aujourd'hui",
+    -1 => 'hier',
+    > -300 => 'le ${dayMonth(day)}',
+    _ => 'le ${shortDate(day)}',
+  },
+  time,
+);
+
 /// "Amoxicilline, 1 comprimé", or the name alone when nothing says how much to give.
 String withAmount(String name, String? amount) => amount == null ? name : '$name, $amount';
 

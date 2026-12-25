@@ -21,6 +21,7 @@ class FavoriteVet {
       longitude: (json['longitude'] as num?)?.toDouble(),
       address: json['address'] as String?,
       phone: json['phone'] as String?,
+      onCallPhone: json['on_call_phone'] as String?,
     ),
   );
 }

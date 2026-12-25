@@ -16,10 +16,12 @@ void main() {
       'name': 'Clinique',
       'address': null,
       'phone': null,
+      'on_call_phone': '06 00 00 00 00',
       'latitude': null,
       'longitude': null,
     });
     expect(vet.clinic.position, isNull);
+    expect(vet.clinic.onCallPhone, '06 00 00 00 00');
   });
 
   test('a clinic added by two people of a household shows once', () {

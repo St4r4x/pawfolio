@@ -92,7 +92,7 @@ void main() {
     expect(
       requests.singleWhere((url) => url.path.endsWith('/treatments')).queryParameters,
       {
-        'select': '*,treatment_doses(day,number)',
+        'select': '*,treatment_doses(day,number,given_by,given_at)',
         'dose_times': 'not.is.null',
         'or': '(last_day.is.null,last_day.gte.2024-06-11)',
         'treatment_doses.day': 'gte.2024-06-11',
@@ -148,23 +148,38 @@ void main() {
         requests.add('${request.method} ${request.url.path}?${request.url.query}');
         bodies.add(request.body);
         preferences.add(request.headers['Prefer'] ?? request.headers['prefer']);
-        return Response('', 204, request: request);
+        return switch (request.method) {
+          // Only what was added comes back: nothing, the second time.
+          'POST' => Response(requests.length == 1 ? '[{"number":1}]' : '[]', 200, request: request),
+          'GET' => Response(
+            '{"given_by":"u2","given_at":"2026-12-24T19:12:00+00:00"}',
+            200,
+            request: request,
+          ),
+          _ => Response('', 204, request: request),
+        };
       }),
     );
     addTearDown(client.dispose);
     final repository = TreatmentsRepository(client);
     final dose = Dose(DateTime(2026, 12, 24), 1, const TimeOfDay(hour: 20, minute: 0));
 
-    await repository.give('t1', dose);
+    expect(await repository.give('t1', dose), isNull);
+    expect(await repository.give('t1', dose), (
+      by: 'u2',
+      at: DateTime.utc(2026, 12, 24, 19, 12).toLocal(),
+    ));
     await repository.takeBack('t1', dose);
 
+    const key = 'treatment_id=eq.t1&day=eq.2026-12-24&number=eq.1';
     expect(requests, [
       startsWith('POST /rest/v1/treatment_doses?'),
-      'DELETE /rest/v1/treatment_doses?treatment_id=eq.t1&day=eq.2026-12-24&number=eq.1',
+      startsWith('POST /rest/v1/treatment_doses?'),
+      'GET /rest/v1/treatment_doses?select=given_by%2Cgiven_at&$key',
+      'DELETE /rest/v1/treatment_doses?$key',
     ]);
-    expect(jsonDecode(bodies.first), [
-      {'treatment_id': 't1', 'day': '2026-12-24', 'number': 1},
-    ]);
+    // The database adds who and when.
+    expect(jsonDecode(bodies.first), {'treatment_id': 't1', 'day': '2026-12-24', 'number': 1});
     expect(preferences.first, contains('resolution=ignore-duplicates'));
   });
 
@@ -188,13 +203,24 @@ void main() {
         name: 'Amoxicilline',
         dateGiven: DateTime(2026, 12, 24),
         doseTimes: const [TimeOfDay(hour: 8, minute: 0)],
-        given: {(day: DateTime(2026, 12, 24), number: 0)},
+        given: {
+          (day: DateTime(2026, 12, 24), number: 0): (
+            by: 'u2',
+            at: DateTime.utc(2026, 12, 24, 7, 12).toLocal(),
+          ),
+        },
       ),
     );
 
     expect(bodies.keys, ['treatments', 'treatment_doses']);
     expect(bodies['treatment_doses'], [
-      {'treatment_id': 't1', 'day': '2026-12-24', 'number': 0},
+      {
+        'treatment_id': 't1',
+        'day': '2026-12-24',
+        'number': 0,
+        'given_by': 'u2',
+        'given_at': '2026-12-24T07:12:00.000Z',
+      },
     ]);
   });
 
@@ -342,7 +368,7 @@ void main() {
       await documents.add(
         file,
         petId: 'p1',
-        record: (source: ReminderSource.vetVisit, id: 'r1'),
+        record: (source: DocumentSource.vetVisit, id: 'r1'),
       );
 
       expect(

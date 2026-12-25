@@ -6,6 +6,7 @@ import '../../browser.dart';
 import '../../calendar.dart';
 import '../../formatting.dart';
 import '../../models/favorite_vet.dart';
+import '../../models/pet_document.dart';
 import '../../models/vet_visit.dart';
 import '../../notices.dart';
 import '../../providers/calendar_feed_provider.dart';
@@ -14,7 +15,6 @@ import '../../providers/notices_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/vet_visits_provider.dart';
-import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
@@ -40,7 +40,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
   late final _id = widget.existing?.id ?? const Uuid().v4();
   late final _documents = DocumentsDraft(
     petId: widget.petId,
-    record: (source: ReminderSource.vetVisit, id: _id),
+    record: (source: DocumentSource.vetVisit, id: _id),
   );
   late final _reason = TextEditingController(text: widget.existing?.reason);
   late final _notes = TextEditingController(text: widget.existing?.notes);

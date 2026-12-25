@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
+import 'journal_form.dart';
 import 'treatment_form.dart';
 import 'vaccination_form.dart';
 import 'vet_visit_form.dart';
@@ -60,6 +61,7 @@ class _AddSheetState extends State<_AddSheet> {
             (Icons.medication_outlined, 'Un traitement', TreatmentForm(petId: _petId)),
             (Icons.medical_services_outlined, 'Un rendez-vous', VetVisitForm(petId: _petId)),
             (Icons.monitor_weight_outlined, 'Une pesée', WeightForm(petId: _petId)),
+            (Icons.edit_note, 'Un symptôme, une observation', JournalForm(petId: _petId)),
           ])
             ListTile(
               leading: Icon(icon),

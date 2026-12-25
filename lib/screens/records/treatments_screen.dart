@@ -43,7 +43,7 @@ class TreatmentsScreen extends ConsumerWidget {
           void edit(Treatment treatment) =>
               showFormSheet(context, TreatmentForm(petId: petId, existing: treatment));
           String? documentCount(Treatment treatment) =>
-              documentCountLabel(documents, (source: ReminderSource.treatment, id: treatment.id));
+              documentCountLabel(documents, (source: DocumentSource.treatment, id: treatment.id));
           bool isUnderWay(Treatment treatment) => !inMemory && treatment.isUnderWay();
           final underWay = treatments.where(isUnderWay);
           final past = treatments.where((treatment) => !isUnderWay(treatment));

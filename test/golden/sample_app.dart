@@ -8,6 +8,7 @@ import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/google_accounts.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -34,8 +35,10 @@ import 'package:pawfolio/screens/foods/foods_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
+import 'package:pawfolio/screens/pet_detail/widgets/journal_card.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:pawfolio/screens/records/documents_screen.dart';
+import 'package:pawfolio/screens/records/journal_screen.dart';
 import 'package:pawfolio/screens/records/treatments_screen.dart';
 import 'package:pawfolio/screens/records/vaccinations_screen.dart';
 import 'package:pawfolio/screens/records/vet_visits_screen.dart';
@@ -163,7 +166,12 @@ final _heart = Treatment(
   amount: '½ comprimé',
   notes: 'Avec le repas',
   doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
-  given: {(day: inDays(0), number: 0)},
+  given: {
+    (day: inDays(0), number: 0): (
+      by: 'u2',
+      at: inDays(0).add(const Duration(hours: 8, minutes: 12)),
+    ),
+  },
 );
 
 final _treatments = [
@@ -225,6 +233,7 @@ const _vets = [
       name: 'Clinique des Lilas',
       address: '12 rue des Lilas, Lyon',
       phone: '04 72 00 00 00',
+      onCallPhone: '06 00 00 00 00',
       latitude: 45.75,
       longitude: 4.85,
     ),
@@ -243,10 +252,11 @@ const _vets = [
 
 final _documents = [
   for (final (name, mimeType, source, record) in [
-    ('Radio patte avant', 'image/jpeg', ReminderSource.vetVisit, 'r1'),
-    ('Ordonnance.pdf', 'application/pdf', ReminderSource.vetVisit, 'r1'),
-    ('Certificat antirabique.pdf', 'application/pdf', ReminderSource.vaccination, 'v1'),
+    ('Radio patte avant', 'image/jpeg', DocumentSource.vetVisit, 'r1'),
+    ('Ordonnance.pdf', 'application/pdf', DocumentSource.vetVisit, 'r1'),
+    ('Certificat antirabique.pdf', 'application/pdf', DocumentSource.vaccination, 'v1'),
     ('Passeport', 'image/jpeg', null, null),
+    ('Patte avant gauche', 'image/jpeg', DocumentSource.journal, 'j1'),
   ])
     PetDocument(
       id: name,
@@ -256,6 +266,28 @@ final _documents = [
       mimeType: mimeType,
       createdAt: DateTime(2026, 9, 3),
       record: source == null ? null : (source: source, id: record!),
+    ),
+];
+
+final _journal = [
+  for (final (index, (symptom, date, time, notes)) in [
+    (
+      Symptom.vomiting,
+      DateTime(2026, 12, 23),
+      const TimeOfDay(hour: 7, minute: 40),
+      'Deux fois après le repas. Il a mangé trop vite.',
+    ),
+    (Symptom.limping, DateTime(2026, 12, 18), null, 'Patte avant gauche, après la forêt.'),
+    (Symptom.vomiting, DateTime(2026, 12, 9), const TimeOfDay(hour: 21, minute: 15), null),
+    (Symptom.other, DateTime(2026, 11, 14), null, "Il gratte à la porte la nuit."),
+  ].indexed)
+    JournalEntry(
+      id: 'j$index',
+      petId: 'rex',
+      date: date,
+      time: time,
+      symptom: symptom,
+      notes: notes,
     ),
 ];
 
@@ -307,6 +339,10 @@ GoRouter _router(String location) => GoRouter(
     GoRoute(
       path: '/pets/:id/documents',
       builder: (_, state) => DocumentsScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/journal',
+      builder: (_, state) => JournalScreen(petId: state.pathParameters['id']!),
     ),
     GoRoute(path: '/conseils', builder: (_, _) => const TipsScreen()),
     GoRoute(path: '/aliments', builder: (_, _) => const FoodsScreen()),
@@ -395,6 +431,7 @@ Future<void> openSampleApp(
           treatments: _treatments,
           vetVisits: _visits,
           weights: _weights,
+          journal: _journal,
           documents: _documents,
           favoriteVets: _vets,
         ).overrides,
@@ -459,6 +496,10 @@ final datedScreens = <String, (String, List<Finder>)>{
   'peser': ('/', [_weighRex]),
   'reporter': ('/reminders', [find.text('Reporter').first]),
   'calendrier': ('/reminders', [find.byTooltip('Voir le calendrier')]),
+  'nouveau_journal': (
+    '/',
+    [_rex, find.byType(JournalCard), find.text('Ajouter')],
+  ),
   'nouveau_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Ajouter')]),
   'nouveau_traitement': (
     '/',
@@ -502,7 +543,13 @@ final sampleScreens = <String, (String, List<Finder>)>{
   ),
   'rappel_pesee': ('/', [_rex, find.text('Poids').first, find.text('Rappel de pesée')]),
   'cible': ('/', [_rex, find.text('Poids').first, find.text('Poids cible')]),
-  'identite': ('/', [_rex, find.text('Allergies')]),
+  // From below, to stop between two cards rather than in the middle of one.
+  'identite': ('/', [_rex, find.text('Historique'), find.text('Poulet')]),
+  'journal': ('/', [_rex, find.byType(JournalCard)]),
+  'formulaire_journal': (
+    '/',
+    [_rex, find.byType(JournalCard), find.text('Boiterie')],
+  ),
   'documents': ('/', [_rex, find.text('Documents')]),
   'options_document': (
     '/',
@@ -520,6 +567,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'urgence_animal': ('/', [find.text('Urgence'), find.widgetWithText(ChoiceChip, 'Mia')]),
   'profil': ('/profile', []),
   'notifications': ('/profile', [find.text('Rendez-vous')]),
+  'signaler': ('/profile', [find.text('Signaler un problème')]),
   'mot_de_passe': ('/profile', [find.text('Changer de mot de passe')]),
   'deconnexion': ('/profile', [find.text('Se déconnecter')]),
   'invitation': ('/profile', [find.text("Inviter quelqu'un")]),

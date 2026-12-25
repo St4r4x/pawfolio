@@ -20,7 +20,7 @@ weight, with a reminder when something is due. The app speaks French.
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/vetos_sombre.png"><img src="test/golden/goldens/vetos_clair.png" width="220" alt="Search for vets, and favorite ones"></picture><br><sub>Vets nearby, and favorites</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/conseils_sombre.png"><img src="test/golden/goldens/conseils_clair.png" width="220" alt="Tips about travel, food and well-being"></picture><br><sub>Tips</sub></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/hors_ligne_sombre.png"><img src="test/golden/goldens/hors_ligne_clair.png" width="220" alt="Home screen without a connection"></picture><br><sub>Without a connection</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/journal_sombre.png"><img src="test/golden/goldens/journal_clair.png" width="220" alt="Journal: symptoms noted between two visits, with a photo"></picture><br><sub>Symptoms, for the vet</sub></td>
   </tr>
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/urgence_sombre.png"><img src="test/golden/goldens/urgence_clair.png" width="220" alt="Emergency page: the vet, the vet on duty, the poison centers"></picture><br><sub>Emergency: whom to call</sub></td>
@@ -91,8 +91,10 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - **Reminders**: a notification on the day, and the evening before a visit, at the
   times you choose; one tap to say it is done and plan the next one; a calendar of
   the month; when to weigh a pet again; and a widget for the phone's home screen
+- **Journal**: symptoms and observations between two visits, with photos, to send to
+  the vet
 - **Household**: people who live with the same pets share their records, with a
-  one-time code
+  one-time code, and see who gave each dose
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
   who to call
 - **Offline**: the record stays readable without a connection
@@ -100,6 +102,8 @@ Safari, puis s'ajoute à l'écran d'accueil.
   and see what each year cost
 - **Emergency**: whom to call, from the usual vet to the poison centers, and what to
   tell them about the pet
+- **Help**: a word to whoever looks after the app, and crashes that report themselves
+  unless turned off
 - **May they eat it?**: common foods and plants, with an answer for each species and
   where it comes from
 - **In memory**: the page of a pet that died stays, without its reminders
@@ -169,6 +173,13 @@ is missing there opens the project's site URL instead, which is
 `http://localhost:3000` by default. The web version needs its own address there too:
 `https://st4r4x.github.io/pawfolio/**`.
 
+## Problem reports
+
+"Signaler un problème" and crashes fill the `problem_reports` table, which the app can write
+to but not read. Read it in the Supabase dashboard, Table Editor → `problem_reports`, the most
+recent `created_at` first: `message` is what the user wrote, `details` the errors the app
+noted. In a debug build, errors only go to the log.
+
 ## Publishing
 
 `docs/publication/` holds the steps to publish on Google Play, and drafts of the
@@ -188,13 +199,14 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 
 - `lib/screens/` — one folder per part of the app
 - `lib/repositories/` + `lib/providers/` — Supabase-backed data access via Riverpod
-- `lib/models/` — pet, vaccination, weight entry, treatment, vet visit, document,
-  favorite vet
+- `lib/models/` — pet, vaccination, weight entry, treatment, vet visit, journal
+  entry, document, favorite vet
 - `lib/data/` — breeds, predispositions, and tips that ship with the app
 - `lib/reminders.dart` — upcoming-reminder sorting and urgency classification
 - `lib/doses.dart` — treatments over several days: which dose to give now, and next
 - `lib/notices.dart` + `lib/notifications/` — when reminders are announced, and
   handing them over to the phone
+- `lib/problems.dart` — how an error is described, without what the user wrote
 - `lib/browser.dart` + `lib/calendar_feed.dart` — what differs in the web version, and the
   calendar it writes for the phone
 - `lib/repositories/offline_copies.dart` — copy of the record kept on the phone
