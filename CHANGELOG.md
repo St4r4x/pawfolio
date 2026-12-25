@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-25
+
 ### Added
 - "Fait" and "Reporter" on the notifications themselves, "Donné" for a dose, and "Peser" for
   a weighing. They open the app at the right place.
