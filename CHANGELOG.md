@@ -42,8 +42,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A widget for the phone's home screen shows the next reminders. It can be added
   from Profil.
 - A visit can have a time, shown wherever the visit is: reminders, the widget, the
-  pet-sitter's sheet, and exports. The phone announces it the evening before, at
-  18:00, then that morning at 9:00 unless it has already started.
+  pet-sitter's sheet, and exports. The phone announces it the evening before, around
+  18:00, then that morning around 9:00, unless it is at 10:00 or earlier.
 - "Continuer avec Google", to sign in or sign up with one of the phone's Google
   accounts, with no address to confirm. Shown once Google and Supabase know the
   app: see `docs/publication/connexion-google.md`.

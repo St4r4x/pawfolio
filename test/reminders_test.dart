@@ -102,11 +102,11 @@ void main() {
       final both = [DateTime(2024, 6, 30, 18), DateTime(2024, 7, 1, 9)];
       expect(times(DateTime(2024, 7, 1)), both);
       expect(times(DateTime(2024, 7, 1), time: const TimeOfDay(hour: 14, minute: 0)), both);
-      expect(times(DateTime(2024, 7, 1), time: const TimeOfDay(hour: 9, minute: 1)), both);
+      expect(times(DateTime(2024, 7, 1), time: const TimeOfDay(hour: 10, minute: 1)), both);
     });
 
-    test('nothing is said on the day once the appointment has started', () {
-      for (final time in const [TimeOfDay(hour: 8, minute: 30), TimeOfDay(hour: 9, minute: 0)]) {
+    test('nothing is said on the day when it could come after the appointment', () {
+      for (final time in const [TimeOfDay(hour: 8, minute: 30), TimeOfDay(hour: 10, minute: 0)]) {
         expect(times(DateTime(2024, 6, 20), time: time), [DateTime(2024, 6, 19, 18)]);
       }
     });
@@ -123,9 +123,9 @@ void main() {
         now: now,
       );
       final noon = DateTime(2024, 6, 15, 12);
-      expect(label(17, now: noon), 'Rappel la veille à 18 h et le jour même à 9 h');
-      expect(label(17, hour: 8, now: noon), 'Rappel la veille à 18 h');
-      expect(label(16, now: DateTime(2024, 6, 15, 20)), 'Rappel le jour même à 9 h');
+      expect(label(17, now: noon), 'Rappel la veille vers 18 h et le jour même vers 9 h');
+      expect(label(17, hour: 8, now: noon), 'Rappel la veille vers 18 h');
+      expect(label(16, now: DateTime(2024, 6, 15, 20)), 'Rappel le jour même vers 9 h');
       expect(label(15, now: noon), isNull);
       expect(label(1, now: noon), isNull);
     });

@@ -62,7 +62,7 @@ void main() {
     }
 
     await tap(find.byIcon(Icons.edit_outlined));
-    expect(find.text('Rappel la veille à 18 h et le jour même à 9 h'), findsOneWidget);
+    expect(find.text('Rappel la veille vers 18 h et le jour même vers 9 h'), findsOneWidget);
     await tap(find.text('Choisir une heure'));
     // The clock starts at 10:00, a likely time.
     await tap(find.text('OK'));
