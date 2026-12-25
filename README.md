@@ -3,6 +3,9 @@
 A health record for pets, on Android: vaccinations, treatments, vet visits, and
 weight, with a reminder when something is due. The app speaks French.
 
+**[Installer l'application](#installer-lapplication)** · [Features](#features) ·
+[Getting started](#getting-started) for developers
+
 <table>
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/accueil_sombre.png"><img src="test/golden/goldens/accueil_clair.png" width="220" alt="Home screen: what is due today, then the pets"></picture><br><sub>What is due, and the pets</sub></td>
@@ -28,6 +31,40 @@ weight, with a reminder when something is due. The app speaks French.
 
 The pictures are those the tests compare the app with, so they are always up to
 date. They follow GitHub's light or dark theme, as the app follows the phone's.
+
+## Installer l'application
+
+*In French, as the app is.*
+
+### Sur Android
+
+Il faut Android 7 ou plus récent. L'application n'est pas sur le Play Store : elle
+s'installe avec un fichier, une seule fois.
+
+1. Sur le téléphone, télécharge
+   **[pawfolio.apk](https://github.com/St4r4x/pawfolio/releases/latest/download/pawfolio.apk)**
+   (environ 42 Mo). Ce lien donne toujours la dernière version.
+2. Ouvre le fichier, depuis la notification ou le dossier Téléchargements.
+3. Android demande l'accord d'installer depuis ton navigateur : touche **Paramètres**,
+   puis **Autoriser cette source**, et reviens en arrière.
+4. Touche **Installer**, puis ouvre Pawfolio et crée ton compte.
+
+Accepte les notifications quand l'application les demande : ce sont les rappels.
+
+**Mises à jour.** L'accueil affiche « Nouvelle version disponible ». Touche la carte pour
+l'installer. Tes données restent en place.
+
+**L'installation est bloquée ?**
+
+- *Sur un Samsung*, le bloqueur automatique refuse les applications hors du Play Store.
+  Coupe-le le temps de l'installation, dans Paramètres › Sécurité et confidentialité ›
+  Bloqueur automatique, puis remets-le. Même chose pour une mise à jour.
+- *Play Protect* peut avertir, ou proposer d'analyser l'application : il ne la connaît pas.
+  Tu peux accepter l'analyse, puis installer.
+
+### Sur iPhone
+
+Pas encore possible. Une version à ouvrir dans Safari est à l'étude.
 
 ## Features
 
@@ -55,12 +92,6 @@ date. They follow GitHub's light or dark theme, as the app follows the phone's.
 <p align="center">
   <img src="docs/images/widget.png" width="480" alt="The home screen widget, in light and dark: the next reminders">
 </p>
-
-## Installing
-
-Published versions are on the
-[releases page](https://github.com/St4r4x/pawfolio/releases): download the APK on
-an Android phone and open it. The app then offers each new version itself.
 
 ## Stack
 
