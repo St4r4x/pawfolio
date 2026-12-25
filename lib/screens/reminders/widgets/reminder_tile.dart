@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../formatting.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../reminders.dart';
 import '../../../theme.dart';
@@ -48,9 +49,6 @@ class ReminderTile extends ConsumerWidget {
         .value
         ?.where((pet) => pet.id == item.petId)
         .firstOrNull;
-    // No line may start with the "h" of "20 h".
-    final due = dueLabel(item).replaceAll(RegExp(' (?=h\\b)'), '\u00a0');
-
     // Nor end between a number and what it counts: "½", then "comprimé".
     final title = item.title.replaceAll(RegExp(r'(?<=[\d½¼¾⅐-⅞]) '), '\u00a0');
 
@@ -59,6 +57,13 @@ class ReminderTile extends ConsumerWidget {
         ? null
         : ReminderDoneButton(item);
     final inline = actions == ReminderTileActions.done && !usesLargeText(context);
+    final time = item.time;
+    // Next to a button, there is little room left: "à 20 h" can only be today.
+    final due = (inline && time != null && item.urgency == ReminderUrgency.today
+            ? 'à ${timeLabel(time)}'
+            : dueLabel(item))
+        // No line may start with the "h" of "20 h".
+        .replaceAll(RegExp(' (?=h\\b)'), '\u00a0');
     final below = [
       if (!inline) ?done,
       if (actions == ReminderTileActions.all && !item.isAppointment && item.dose == null)

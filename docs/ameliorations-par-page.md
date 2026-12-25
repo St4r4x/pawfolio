@@ -24,7 +24,7 @@ base. Rien ici ne coûte d'argent.
 ## Accueil
 
 - 🟢 Éviter les coupures : « Cardalis, ½ comprimé » et « aujourd'hui à 20 h » passent sur deux
-  lignes à côté du bouton, et « Berger Allemand · » finit sur un point tout seul.
+  lignes à côté du bouton, et « Berger Allemand · » finit sur un point tout seul. **Fait.**
 - 🟢 « Quoi de neuf » après une mise à jour : la carte propose d'installer une version sans dire ce
   qu'elle apporte.
 
@@ -33,10 +33,11 @@ base. Rien ici ne coûte d'argent.
 - ⭐ 🟡 Boutons « Fait » et « Reporter » sur la notification elle-même. **Fait** : ils ouvrent
   l'application au bon endroit. Une prise est cochée tout de suite.
 - ⭐ 🟢 Expliquer pourquoi avant qu'Android demande l'autorisation, et prévenir dans Rappels si les
-  notifications sont bloquées. Aujourd'hui, seul Profil le dit.
-- 🟢 Une seule notification par animal et par moment, au lieu d'une par rappel.
+  notifications sont bloquées. Aujourd'hui, seul Profil le dit. **Fait.**
+- 🟢 Une seule notification par animal et par moment, au lieu d'une par rappel. **Fait.**
 - 🟡 L'heure exacte pour les prises d'un traitement. Android peut avoir une heure de retard.
-- 🟢 Filtrer par animal, à partir de deux.
+  **Fait** pour les prises. Le reste peut encore arriver avec un peu de retard.
+- 🟢 Filtrer par animal, à partir de deux. **Fait.**
 - 🔴 Tenir compte de ce qu'un proche a coché sans ouvrir l'application. Le téléphone annonce encore
   ce qui est déjà fait.
 
@@ -46,9 +47,10 @@ base. Rien ici ne coûte d'argent.
   appétit), et le montrer au véto. Rien ne permet de garder ce qui se passe entre deux rendez-vous.
   **Fait** : il part au véto en PDF avec ses photos, et Urgence montre les sept derniers jours.
 - 🟡 « Il est perdu » : une affiche prête à partager, avec sa photo, ses signes, sa puce et un
-  numéro.
+  numéro. **Fait**, sans le numéro de puce : des escrocs s'en servent. L'affiche dit seulement
+  qu'il en a une.
 - 🟡 « Prêt à voyager ? » : puce, rage faite depuis 21 jours, passeport en document.
-- 🟢 Chercher dans l'historique : « quand a-t-il eu Milbemax ? ».
+- 🟢 Chercher dans l'historique : « quand a-t-il eu Milbemax ? ». **Fait.**
 - 🟡 🗄️ Chaleurs, pour une femelle non stérilisée : dates et prochaine période.
 
 ## Traitements
@@ -59,7 +61,7 @@ base. Rien ici ne coûte d'argent.
   **Fait**, entre animaux de la même espèce : un antiparasitaire pour chien peut tuer un chat.
 - 🟡 🗄️ Un jour sur deux, ou certains jours de la semaine. Une cure est forcément quotidienne.
 - 🟡 🗄️ Stock : « il reste 6 comprimés », avec un rappel pour en racheter.
-- 🟢 « Refaire » une ancienne cure, avec la même dose et la même durée.
+- 🟢 « Refaire » une ancienne cure, avec la même dose et la même durée. **Fait.**
 
 ## Rendez-vous
 
@@ -80,7 +82,8 @@ base. Rien ici ne coûte d'argent.
   centres antipoison vétérinaires. **Fait**, avec le 3115 pour trouver le véto de garde.
 - 🟢 🗄️ Un « numéro de garde » pour un véto favori, à noter une fois et à retrouver dans Urgence.
   **Fait.**
-- 🟢 « Ouvert maintenant », à partir des horaires déjà récupérés.
+- 🟢 « Ouvert maintenant », à partir des horaires déjà récupérés. **Fait**, avec un filtre. Rien
+  n'est dit un jour férié dont les horaires ne parlent pas.
 - 🟡 🗄️ Garder les horaires des favoris.
 
 ## Conseils
@@ -98,7 +101,7 @@ base. Rien ici ne coûte d'argent.
 
 ## Bienvenue
 
-- 🟢 « Ajouter un autre animal » à la fin, pour ceux qui en ont plusieurs.
+- 🟢 « Ajouter un autre animal » à la fin, pour ceux qui en ont plusieurs. **Fait.**
 
 ## Sur iPhone
 

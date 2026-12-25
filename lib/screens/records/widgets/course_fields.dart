@@ -152,7 +152,7 @@ class DoseTimesField extends ConsumerWidget {
           ],
         ),
         if (announced && ref.watch(remindersAnnouncedProvider))
-          NoticeLine('Rappel vers ${timesLabel(times)}'),
+          NoticeLine('Rappel à ${timesLabel(times)}'),
       ],
     ),
   );

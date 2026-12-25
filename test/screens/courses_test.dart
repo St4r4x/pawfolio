@@ -94,6 +94,52 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  group('one that is over', () {
+    Finder repeat(String name) => find.byWidgetPredicate(
+      (widget) => widget is Text && widget.semanticsLabel == 'Refaire $name',
+    );
+
+    testWidgets('can be given again, with the same dose and for as long', (tester) async {
+      records.treatments.rows.add(course(from: -40, last: -34, amount: '1 comprimé'));
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      await tester.tap(repeat('Amoxicilline'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nouveau traitement'), findsOneWidget);
+      await tap(tester, 'Enregistrer');
+
+      final again = records.treatments.rows.last;
+      expect((again.name, again.amount), ('Amoxicilline', '1 comprimé'));
+      expect(DateUtils.dateOnly(again.dateGiven), inDays(0));
+      expect(DateUtils.dateOnly(again.lastDay!), inDays(6));
+      expect(again.doseTimes, const [_morning, _evening]);
+      // Under way again: nothing is left to start over.
+      expect(find.text('En cours'), findsOneWidget);
+      expect(repeat('Amoxicilline'), findsNothing);
+    });
+
+    testWidgets('is only offered for the last time it was given, unless it is due', (
+      tester,
+    ) async {
+      Treatment dewormer(String id, String name, int from, {int? due}) => Treatment(
+        id: id,
+        petId: 'p1',
+        type: 'dewormer',
+        name: name,
+        dateGiven: inDays(from),
+        nextDueDate: due == null ? null : inDays(due),
+      );
+      records.treatments.rows.addAll([
+        dewormer('t1', 'Milbemax', -60, due: 30),
+        dewormer('t2', 'milbemax', -150),
+        dewormer('t3', 'Collier', -90, due: 2),
+      ]);
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      expect(repeat('Milbemax'), findsOneWidget);
+      expect(repeat('milbemax'), findsNothing);
+      expect(repeat('Collier'), findsNothing);
+    });
+  });
+
   group('the form', () {
     Future<void> open(WidgetTester tester, {Treatment? existing, Treatment? renews}) => pump(
       tester,
@@ -107,7 +153,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Amoxicilline');
       await tap(tester, '7 jours');
       expect(find.text("Jusqu'au ${shortDate(inDays(6))} inclus"), findsOneWidget);
-      expect(find.text('Rappel vers 8 h et 20 h'), findsOneWidget);
+      expect(find.text('Rappel à 8 h et 20 h'), findsOneWidget);
       expect(find.text('Premier jour'), findsOneWidget);
       await tap(tester, 'Enregistrer');
 
@@ -186,7 +232,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Collyre');
       await tap(tester, '5 jours');
       await tap(tester, '3 fois');
-      expect(find.text('Rappel vers 8 h, 14 h et 20 h'), findsOneWidget);
+      expect(find.text('Rappel à 8 h, 14 h et 20 h'), findsOneWidget);
 
       // Later than the last one: they stay in order.
       await tap(tester, '14 h');
@@ -194,7 +240,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(find.byType(TextField).evaluate().length - 2), '22');
       await tap(tester, 'OK');
-      expect(find.text('Rappel vers 8 h, 20 h et 22 h'), findsOneWidget);
+      expect(find.text('Rappel à 8 h, 20 h et 22 h'), findsOneWidget);
 
       await tap(tester, 'Enregistrer');
       expect(records.treatments.rows.single.doseTimes, const [
@@ -399,12 +445,13 @@ void main() {
         ProviderScope.containerOf(tester.element(find.byType(RemindersScreen)))
             .read(noticeTapProvider.notifier)
             .set(
-              NoticeTap(
-                NoticeAction.done,
-                source: ReminderSource.treatment,
-                recordId: 't1',
-                dose: (day: inDays(0), number: 0),
-              ),
+              NoticeTap(NoticeAction.done, [
+                (
+                  source: ReminderSource.treatment,
+                  recordId: 't1',
+                  dose: (day: inDays(0), number: 0),
+                ),
+              ]),
             );
         await tester.pumpAndSettle();
       }
@@ -416,6 +463,27 @@ void main() {
       // By then the reminder is about this evening's.
       await tapNotice();
       expect(records.treatments.rows.single.given, hasLength(1));
+    });
+
+    testWidgets('is ticked with those due at the same time, and so is it taken back', (
+      tester,
+    ) async {
+      records.treatments.rows.addAll([course(), course(id: 't2', name: 'Cardalis')]);
+      await pump(tester, const RemindersScreen());
+      ProviderScope.containerOf(tester.element(find.byType(RemindersScreen)))
+          .read(noticeTapProvider.notifier)
+          .set(
+            NoticeTap(NoticeAction.done, [
+              for (final id in ['t1', 't2'])
+                (source: ReminderSource.treatment, recordId: id, dose: (day: inDays(0), number: 0)),
+            ]),
+          );
+      await tester.pumpAndSettle();
+      expect([for (final row in records.treatments.rows) row.given.length], [1, 1]);
+      expect(find.text("Amoxicilline et Cardalis : c'est noté pour Rex."), findsOneWidget);
+
+      await tap(tester, 'Annuler');
+      expect([for (final row in records.treatments.rows) row.given.length], [0, 0]);
     });
 
     testWidgets('stays when it could not be noted', (tester) async {

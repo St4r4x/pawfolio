@@ -33,6 +33,8 @@ import 'package:pawfolio/screens/auth/signup_screen.dart';
 import 'package:pawfolio/screens/emergency/emergency_screen.dart';
 import 'package:pawfolio/screens/foods/foods_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
+import 'package:pawfolio/screens/lost/lost_pet_screen.dart';
+import 'package:pawfolio/screens/lost/lost_poster.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/screens/pet_detail/widgets/journal_card.dart';
@@ -344,6 +346,10 @@ GoRouter _router(String location) => GoRouter(
       path: '/pets/:id/journal',
       builder: (_, state) => JournalScreen(petId: state.pathParameters['id']!),
     ),
+    GoRoute(
+      path: '/pets/:id/perdu',
+      builder: (_, state) => LostPetScreen(petId: state.pathParameters['id']!),
+    ),
     GoRoute(path: '/conseils', builder: (_, _) => const TipsScreen()),
     GoRoute(path: '/aliments', builder: (_, _) => const FoodsScreen()),
     GoRoute(path: '/urgence', builder: (_, _) => const EmergencyScreen()),
@@ -545,6 +551,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'cible': ('/', [_rex, find.text('Poids').first, find.text('Poids cible')]),
   // From below, to stop between two cards rather than in the middle of one.
   'identite': ('/', [_rex, find.text('Historique'), find.text('Poulet')]),
+  'recherche': ('/', [_rex, find.byTooltip("Chercher dans l'historique")]),
   'journal': ('/', [_rex, find.byType(JournalCard)]),
   'formulaire_journal': (
     '/',
@@ -565,6 +572,11 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'aliments_lapin': ('/', [find.text('Peut-il en manger ?'), find.text('Lapin')]),
   'urgence': ('/', [find.text('Urgence')]),
   'urgence_animal': ('/', [find.text('Urgence'), find.widgetWithText(ChoiceChip, 'Mia')]),
+  'perdu': ('/', [find.text('Urgence'), find.text('Rex est perdu')]),
+  'affiche': (
+    '/',
+    [find.text('Urgence'), find.text('Rex est perdu'), find.byType(LostPoster)],
+  ),
   'profil': ('/profile', []),
   'notifications': ('/profile', [find.text('Rendez-vous')]),
   'signaler': ('/profile', [find.text('Signaler un problème')]),

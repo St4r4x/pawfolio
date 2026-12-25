@@ -13,9 +13,13 @@ import '../due_item.dart';
 
 void main() {
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+  const question = 'requestNotificationsPermission';
   final calls = <MethodCall>[];
+  var canBeExact = true;
+  bool? accepts;
 
   setUp(() {
+    canBeExact = true;
     TestWidgetsFlutterBinding.ensureInitialized();
     tzdata.initializeTimeZones();
     AndroidFlutterLocalNotificationsPlugin.registerWith();
@@ -23,7 +27,12 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
-          return call.method == 'initialize' ? true : null;
+          return switch (call.method) {
+            'initialize' => true,
+            'canScheduleExactNotifications' => canBeExact,
+            'requestNotificationsPermission' => accepts,
+            _ => null,
+          };
         });
   });
 
@@ -124,8 +133,8 @@ void main() {
     final due = DateTime(DateTime.now().year + 1, 1, 15);
     await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll([
       dueItem('Rage', due, recordId: 'v1'),
-      dueItem('Pesée', due, source: ReminderSource.weighing, recordId: 'p1'),
-      dueItem('Contrôle', due, source: ReminderSource.vetVisit, recordId: 'r1'),
+      dueItem('Pesée', due, petId: 'p2', source: ReminderSource.weighing, recordId: 'p2'),
+      dueItem('Contrôle', due, petId: 'p3', source: ReminderSource.vetVisit, recordId: 'r1'),
     ], const {});
 
     final buttons = <String, (List<Object?>, Object?)>{
@@ -141,7 +150,7 @@ void main() {
             ),
     };
     expect(buttons['Rage']!.$1, ['done: Fait, true', 'postpone: Reporter, true']);
-    expect(buttons['Rage']!.$2, '{"source":"vaccination","record":"v1"}');
+    expect(buttons['Rage']!.$2, '[{"source":"vaccination","record":"v1"}]');
     expect(buttons['Pesée']!.$1, ['done: Peser, true', 'postpone: Reporter, true']);
     expect(buttons["Aujourd'hui : Contrôle"]!.$1, isEmpty);
   });
@@ -151,7 +160,10 @@ void main() {
     final due = DateTime(DateTime.now().year + 1, 1, 15);
 
     await Future.wait([
-      scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)], const {}),
+      scheduler.scheduleAll([
+        dueItem('A', due),
+        dueItem('B', due, petId: 'p2'),
+      ], const {}),
       scheduler.scheduleAll([dueItem('C', due)], const {}),
     ]);
 
@@ -182,13 +194,17 @@ void main() {
       'notificationId': 0,
       'notificationResponseType': 1,
       'actionId': 'done',
-      'payload': '{"source":"treatment","record":"t1","day":"2026-12-25","number":1}',
+      'payload': '[{"source":"treatment","record":"t1","day":"2026-12-25","number":1}]',
     };
     final isDose = isA<NoticeTap>()
         .having((tap) => tap.action, 'action', NoticeAction.done)
-        .having((tap) => tap.source, 'source', ReminderSource.treatment)
-        .having((tap) => tap.recordId, 'recordId', 't1')
-        .having((tap) => tap.dose, 'dose', (day: DateTime(2026, 12, 25), number: 1));
+        .having((tap) => tap.subjects, 'subjects', [
+          (
+            source: ReminderSource.treatment,
+            recordId: 't1',
+            dose: (day: DateTime(2026, 12, 25), number: 1),
+          ),
+        ]);
 
     Future<void> start({
       required bool byNotification,
@@ -219,8 +235,19 @@ void main() {
       expect(opened, [isDose]);
     });
 
+    test('is still understood when an older version of the app scheduled it', () async {
+      await start(
+        byNotification: true,
+        response: {
+          ...button,
+          'payload': '{"source":"treatment","record":"t1","day":"2026-12-25","number":1}',
+        },
+      );
+      expect(opened, [isDose]);
+    });
+
     test('only opens the app when it can not be understood', () async {
-      for (final payload in [null, '', '{"source":"new"}']) {
+      for (final payload in [null, '', '[{"source":"new"}]']) {
         await start(byNotification: true, response: {...button, 'payload': payload});
         expect(opened, [null], reason: payload);
       }
@@ -241,20 +268,104 @@ void main() {
     });
   });
 
-  test('asks to send notifications once, when there is one to send', () async {
-    const question = 'requestNotificationsPermission';
-    int questions() => calls.where((call) => call.method == question).length;
+  test('tells whether there is anything to announce, without asking for anything', () async {
     final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
     final due = DateTime(DateTime.now().year + 1, 1, 15);
 
     await scheduler.init(onOpened: (_) {});
-    await scheduler.scheduleAll([], const {});
-    await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))], const {});
-    expect(questions(), 0);
+    expect(await scheduler.scheduleAll([], const {}), isFalse);
+    expect(await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))], const {}), isFalse);
+    expect(await scheduler.scheduleAll([dueItem('A', due)], const {}), isTrue);
+    expect([for (final call in calls) call.method], isNot(contains(question)));
+  });
 
-    await scheduler.scheduleAll([dueItem('A', due)], const {});
-    await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)], const {});
-    expect(questions(), 1);
+  test('has Android ask, and says what the answer was', () async {
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
+    for (accepts in [true, false]) {
+      expect(await scheduler.askForPermission(), accepts);
+    }
+    expect(calls.where((call) => call.method == question), hasLength(2));
+  });
+
+  test('announces what is due at once for a pet in one notification', () async {
+    final year = DateTime.now().year + 1;
+    final due = DateTime(year, 1, 15);
+    await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll([
+      dueItem('Rage', DateTime(year, 1, 12), recordId: 'v1'),
+      dueItem('Typhus', due, recordId: 'v2', petId: 'p2', petName: 'Mia'),
+      dueItem('Milbemax', due, source: ReminderSource.treatment, recordId: 't1'),
+      dueItem('Contrôle', due, source: ReminderSource.vetVisit, recordId: 'r1'),
+    ], const {});
+
+    final notifications = [
+      for (final call in calls)
+        if (call.method == 'zonedSchedule')
+          if (call.arguments case final Map arguments)
+            if (DateTime.parse('${arguments['scheduledDateTime']}Z').toLocal() ==
+                DateTime(year, 1, 15, 9))
+              arguments,
+    ];
+    expect([for (final notification in notifications) notification['title']], ['Rex', 'Mia']);
+    final rex = notifications.first;
+    expect(rex['body'], "Milbemax · 3 jours de retard : Rage · Aujourd'hui : Contrôle");
+    final specifics = rex['platformSpecifics'] as Map;
+    expect(
+      (specifics['styleInformation'] as Map)['bigText'],
+      "Milbemax\n3 jours de retard : Rage\nAujourd'hui : Contrôle",
+    );
+    // Each has its own form.
+    expect(specifics['actions'], isEmpty);
+  });
+
+  test('ticks at once the doses due together, and is on time for them', () async {
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    DueItem course(String id, String name, List<int> hours) => DueItem.nextDose(
+      Treatment(
+        id: id,
+        petId: 'p1',
+        type: 'other',
+        name: name,
+        amount: '1 comprimé',
+        dateGiven: DateTime(tomorrow.year, tomorrow.month, tomorrow.day),
+        lastDay: DateTime(tomorrow.year, tomorrow.month, tomorrow.day),
+        doseTimes: [for (final hour in hours) TimeOfDay(hour: hour, minute: 0)],
+      ),
+      petName: 'Rex',
+    )!;
+    final heart = course('t1', 'Cardalis', [8, 20]);
+    final water = course('t2', 'Furosémide', [8]);
+    final rabies = dueItem('Rage', DateTime(tomorrow.year, tomorrow.month, tomorrow.day));
+
+    Future<List<Map<Object?, Object?>>> scheduled() async {
+      calls.clear();
+      await ReminderScheduler(
+        FlutterLocalNotificationsPlugin(),
+      ).scheduleAll([heart, water, rabies], const {});
+      return [
+        for (final call in calls)
+          if (call.method == 'zonedSchedule') call.arguments as Map,
+      ];
+    }
+
+    Object? modeOf(Map<Object?, Object?> notification) =>
+        (notification['platformSpecifics']! as Map)['scheduleMode'];
+
+    final byBody = {for (final one in await scheduled()) one['body']: one};
+    final morning = byBody['À donner à 8 h : Cardalis, 1 comprimé · Furosémide, 1 comprimé']!;
+    final specifics = morning['platformSpecifics']! as Map;
+    expect((specifics['actions'] as List).single['title'], 'Tout est donné');
+    // Until the evening's, though the other treatment is only given in the morning.
+    expect(specifics['timeoutAfter'], const Duration(hours: 12).inMilliseconds);
+    expect(modeOf(morning), 'exactAllowWhileIdle');
+    expect(modeOf(byBody['Rage']!), 'inexactAllowWhileIdle');
+
+    final tap = NoticeTap.parse(action: 'done', payload: morning['payload'] as String?)!;
+    expect([heart, water].where(tap.isAbout), hasLength(2));
+    expect(tap.isAbout(rabies), isFalse);
+
+    // Not allowed to be on time: late is still better than never.
+    canBeExact = false;
+    expect({for (final one in await scheduled()) modeOf(one)}, {'inexactAllowWhileIdle'});
   });
 
   test('announces each dose at its time, then asks to open the app again', () async {
@@ -301,7 +412,7 @@ void main() {
     // Each says which dose it is, for the button not to tick another.
     NoticeTap tapOn(int index) =>
         NoticeTap.parse(action: 'done', payload: notifications[index]['payload'] as String?)!;
-    expect(tapOn(1).dose, (day: at(1, 0), number: 1));
+    expect(tapOn(1).subjects.single.dose, (day: at(1, 0), number: 1));
     expect(tapOn(0).isAbout(course), isTrue);
     expect(tapOn(1).isAbout(course), isFalse);
     expect(scheduled, hasLength(29 * 2 + 1));

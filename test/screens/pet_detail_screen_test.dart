@@ -16,6 +16,7 @@ import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/widgets/pet_avatar.dart';
+import 'package:pawfolio/widgets/record_tile.dart';
 
 import '../due_item.dart';
 import '../fake_records.dart';
@@ -363,6 +364,53 @@ void main() {
 
       expect(find.byType(ChoiceChip), findsNothing);
       expect(find.text('2024'), findsOneWidget);
+    });
+
+    testWidgets('the history says when something was last given', (tester) async {
+      await pumpPage(
+        tester,
+        records: FakeRecords(
+          treatments: [
+            for (final (index, (name, date)) in [
+              ('Milbemax', DateTime(2025, 3, 12)),
+              ('Milbemax', DateTime(2024, 9, 1)),
+              ('Collier', DateTime(2025, 3, 20)),
+            ].indexed)
+              Treatment(id: 't$index', petId: 'p1', type: 'dewormer', name: name, dateGiven: date),
+          ],
+          vetVisits: [
+            VetVisit(
+              id: 'r1',
+              petId: 'p1',
+              visitDate: DateTime(2024, 9, 3),
+              reason: 'Boiterie',
+              notes: 'Repos, puis Milbemax à refaire',
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.byTooltip("Chercher dans l'historique"));
+      await tester.pumpAndSettle();
+      final lines = find.byType(RecordTile);
+      expect(lines, findsNWidgets(4));
+
+      Future<void> search(String text) async {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.pumpAndSettle();
+      }
+
+      await search('milbemax');
+      expect(lines, findsNWidgets(3));
+      await search('MILBEMAX mars');
+      expect(find.text('12 mars'), findsOneWidget);
+      expect(lines, findsOneWidget);
+      await search('réfaire');
+      expect(find.text('Boiterie'), findsOneWidget);
+      await search('rage');
+      expect(find.text("Rien trouvé dans l'historique de Rex."), findsOneWidget);
+      await tester.tap(find.byTooltip('Effacer la recherche'));
+      await tester.pumpAndSettle();
+      expect(lines, findsNWidgets(4));
     });
 
     testWidgets('a line of the history opens it for editing', (tester) async {

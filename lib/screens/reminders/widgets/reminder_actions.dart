@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 
-import '../../../doses.dart';
 import '../../../error_message.dart';
 import '../../../formatting.dart';
 import '../../../models/treatment.dart';
@@ -77,10 +76,9 @@ Future<void> settleReminder(
   BuildContext context,
   DueItem item, {
   ValueChanged<bool>? onLoading,
-}) => switch (item) {
-  DueItem(:final course?, :final dose?) => _give(context, item, course, dose, onLoading),
-  _ => _openForm(context, item, onLoading),
-};
+}) => item.dose == null
+    ? _openForm(context, item, onLoading)
+    : giveDoses(context, [item], onLoading: onLoading);
 
 /// The record behind [item]. It may be missing from the list already loaded when it was
 /// added on another device.
@@ -113,21 +111,20 @@ Future<Widget> _formFor(ProviderContainer container, DueItem item) async => swit
   ReminderSource.weighing => WeightForm(petId: item.petId),
 };
 
-/// Ticks a dose. Once it goes wrong or is taken back, the reminder is there again.
-Future<void> _give(
+/// Ticks the doses that [items] are about, all for the same pet. Once it goes wrong or is
+/// taken back, the reminder is there again.
+Future<void> giveDoses(
   BuildContext context,
-  DueItem item,
-  Treatment course,
-  Dose dose,
+  List<DueItem> items, {
   ValueChanged<bool>? onLoading,
-) async {
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
-  Future<bool> attempt({required bool given}) async {
+  Future<bool> attempt(DueItem item, {required bool given}) async {
     try {
-      final before = await setGiven(container, course, dose, given: given);
+      final before = await setGiven(container, item.course!, item.dose!, given: given);
       if (before == null) return true;
-      await showAlreadyGiven(messenger, container, course, before);
+      await showAlreadyGiven(messenger, container, item.course!, before);
       return false;
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
@@ -136,20 +133,33 @@ Future<void> _give(
   }
 
   onLoading?.call(true);
-  final noted = await attempt(given: true);
+  final noted = [
+    for (final item in items)
+      if (await attempt(item, given: true)) item,
+  ];
   onLoading?.call(false);
-  if (!noted) return;
+  if (noted.isEmpty) return;
   unawaited(HapticFeedback.mediumImpact());
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text("${item.label} : c'est noté pour ${item.petName}."),
-        duration: const Duration(seconds: 6),
-        persist: false,
-        action: SnackBarAction(label: 'Annuler', onPressed: () => attempt(given: false)),
+  // What was wrong with the others is said first.
+  if (noted.length == items.length) messenger.clearSnackBars();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        "${listLabel([for (final item in noted) item.label])} : c'est noté pour "
+        '${noted.first.petName}.',
       ),
-    );
+      duration: const Duration(seconds: 6),
+      persist: false,
+      action: SnackBarAction(
+        label: 'Annuler',
+        onPressed: () async {
+          for (final item in noted) {
+            await attempt(item, given: false);
+          }
+        },
+      ),
+    ),
+  );
 }
 
 Future<void> _openForm(

@@ -18,6 +18,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   for the pet-sitter.
 - "Signaler un problème", in "Profil". Crashes are reported on their own, without anything
   written about the pets, and this can be turned off.
+- "Rex est perdu", from "Urgence" and from the pet's share button: a poster with its photo to
+  share as a picture, and whom to tell. The microchip number is left out on purpose.
+- "Rappels" can show one pet at a time.
+- A search in the history of a pet.
+- "Refaire" on a treatment that is over, with the same dose and for as long.
+- Whether a clinic is open now and until when, with a filter in the search for vets.
+- The welcome pages can add several pets in a row.
+
+### Changed
+- The app explains what notifications are for before the phone asks, and "Rappels" says when
+  they are blocked.
+- One notification for everything a pet needs at the same time, instead of one each, with
+  "Tout est donné" for several doses.
+- The doses of a treatment are announced at the exact time.
 
 ## [1.5.0] - 2026-12-25
 

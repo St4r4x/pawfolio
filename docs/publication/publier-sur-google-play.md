@@ -51,6 +51,10 @@ faut d'abord désinstaller celle-ci. Les données restent dans le compte.
 Enlever l'autorisation `REQUEST_INSTALL_PACKAGES` de `android/app/src/main/AndroidManifest.xml` :
 elle sert aux mises à jour hors du store, et Google la réserve à quelques types d'applications.
 
+Enlever aussi `USE_EXACT_ALARM`, que Google réserve aux réveils et aux agendas. Sans elle, les
+prises d'un traitement peuvent être annoncées jusqu'à une heure plus tard. Une autre solution :
+laisser `SCHEDULE_EXACT_ALARM` sans `maxSdkVersion`, et demander l'accord dans l'application.
+
 Augmenter `version` dans `pubspec.yaml` (le nombre après le `+` doit changer à chaque envoi), puis :
 
 ```bash

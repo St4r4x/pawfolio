@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../error_message.dart';
 import '../../../export/pet_exporter.dart';
+import '../../../lost_pet.dart';
 import '../../../models/pet.dart';
 
 void showExportSheet(BuildContext context, Pet pet) {
@@ -35,6 +37,16 @@ void showExportSheet(BuildContext context, Pet pet) {
                 'À imprimer, ou à envoyer à un véto',
                 'pdf',
               ),
+              if (!pet.isInMemory)
+                ListTile(
+                  leading: const Icon(Icons.campaign_outlined),
+                  title: Text(lostLabel(pet)),
+                  subtitle: const Text('Une affiche à partager, et qui prévenir'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    context.push('/pets/${pet.id}/perdu');
+                  },
+                ),
               ExpansionTile(
                 leading: const Icon(Icons.more_horiz),
                 title: const Text('Autres formats'),

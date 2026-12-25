@@ -48,6 +48,22 @@ class TreatmentsScreen extends ConsumerWidget {
           final underWay = treatments.where(isUnderWay);
           final past = treatments.where((treatment) => !isUnderWay(treatment));
           final history = past.isEmpty ? null : 'Historique';
+          // The last time of each. What is due soon can already be done again from its
+          // reminder, right above.
+          final last = <String, Treatment>{};
+          for (final treatment in treatments) {
+            final before = last[plainText(treatment.name)];
+            if (before == null || treatment.dateGiven.isAfter(before.dateGiven)) {
+              last[plainText(treatment.name)] = treatment;
+            }
+          }
+          bool canRepeat(Treatment treatment) =>
+              !inMemory &&
+              last[plainText(treatment.name)] == treatment &&
+              switch (treatment.snoozedUntil ?? treatment.nextDueDate) {
+                final due? => reminderUrgency(due) == ReminderUrgency.later,
+                null => true,
+              };
           return RecordList(
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,6 +105,16 @@ class TreatmentsScreen extends ConsumerWidget {
                     ?documentCount(treatment),
                   ],
                   onEdit: () => edit(treatment),
+                  action: canRepeat(treatment)
+                      ? TextButton.icon(
+                          onPressed: () => showFormSheet(
+                            context,
+                            TreatmentForm(petId: petId, renews: treatment),
+                          ),
+                          icon: const Icon(Icons.replay, size: 18),
+                          label: Text('Refaire', semanticsLabel: 'Refaire ${treatment.name}'),
+                        )
+                      : null,
                 ),
             ],
           );

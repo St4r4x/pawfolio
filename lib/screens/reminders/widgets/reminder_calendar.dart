@@ -13,10 +13,11 @@ const _weekdays = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 /// The reminders month by month, then those of the day picked.
 class ReminderCalendar extends ConsumerStatefulWidget {
-  const ReminderCalendar(this.items, {super.key});
+  const ReminderCalendar(this.items, {required this.header, super.key});
 
   /// Sorted, at least one.
   final List<DueItem> items;
+  final Widget header;
 
   @override
   ConsumerState<ReminderCalendar> createState() => _ReminderCalendarState();
@@ -69,6 +70,7 @@ class _ReminderCalendarState extends ConsumerState<ReminderCalendar> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
       children: [
+        widget.header,
         Card(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),

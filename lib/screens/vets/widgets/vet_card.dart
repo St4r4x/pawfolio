@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../error_message.dart';
 import '../../../models/favorite_vet.dart';
+import '../../../providers/clock_provider.dart';
 import '../../../providers/favorite_vets_provider.dart';
 import '../../../providers/vaccinations_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
@@ -92,6 +93,7 @@ class _VetCardState extends ConsumerState<VetCard> {
       ?clinic.address,
       ?distance,
     ].join(' · ');
+    final opening = openingAt(found?.hours, ref.watch(clockProvider)());
     final hours = [
       ...?openingHoursLines(found?.hours),
       if (found?.takesEmergencies ?? false) 'Prend les urgences',
@@ -132,7 +134,19 @@ class _VetCardState extends ConsumerState<VetCard> {
                     semanticLabel: 'Horaires',
                   ),
                   Expanded(
-                    child: Text(hours.join('\n'), style: Theme.of(context).textTheme.bodySmall),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          if (opening != null)
+                            TextSpan(
+                              text: '${opening.label}\n',
+                              style: TextStyle(color: colors.onSurface, fontWeight: FontWeight.w700),
+                            ),
+                          TextSpan(text: hours.join('\n')),
+                        ],
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                 ],
               ),

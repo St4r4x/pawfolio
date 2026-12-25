@@ -39,6 +39,11 @@ String pastDayLabel(DateTime day, {TimeOfDay? time, DateTime? now}) => withTime(
   time,
 );
 
+/// "Rex, Mia et Noisette"
+String listLabel(List<String> labels) => labels.length < 2
+    ? labels.join()
+    : '${labels.sublist(0, labels.length - 1).join(', ')} et ${labels.last}';
+
 /// "Amoxicilline, 1 comprimé", or the name alone when nothing says how much to give.
 String withAmount(String name, String? amount) => amount == null ? name : '$name, $amount';
 
@@ -130,3 +135,24 @@ DateTime addMonths(DateTime date, int months) {
   final lastDay = DateTime(date.year, date.month + months + 1, 0).day;
   return DateTime(date.year, date.month + months, date.day < lastDay ? date.day : lastDay);
 }
+
+const _accents = {
+  'à': 'a',
+  'â': 'a',
+  'ç': 'c',
+  'é': 'e',
+  'è': 'e',
+  'ê': 'e',
+  'ë': 'e',
+  'î': 'i',
+  'ï': 'i',
+  'ô': 'o',
+  'œ': 'oe',
+  'ù': 'u',
+  'û': 'u',
+  'ü': 'u',
+};
+
+/// [text] in small letters, without accents: what names are searched and sorted by.
+String plainText(String text) =>
+    text.toLowerCase().replaceAllMapped(RegExp('[${_accents.keys.join()}]'), (letter) => _accents[letter[0]]!);

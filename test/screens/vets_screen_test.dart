@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/vet_search_providers.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/screens/vets/widgets/vet_card.dart';
@@ -56,6 +57,54 @@ void main() {
     expect(find.text('Clinique du Parc'), findsOneWidget);
     expect(find.textContaining('8\u00a0h\u00a030 – 19\u00a0h'), findsOneWidget);
     expect(find.textContaining('Prend les urgences'), findsOneWidget);
+  });
+
+  testWidgets('can show only those open now', (tester) async {
+    final geocodingClient = MockClient(
+      (request) async => http.Response('[{"lat":"48.8566","lon":"2.3522","display_name":"Paris"}]', 200),
+    );
+    String clinic(int id, String name, String hours) =>
+        '{"type":"node","id":$id,"lat":48.857,"lon":2.35$id,'
+        '"tags":{"name":"$name","opening_hours":"$hours"}}';
+    final vetClient = MockClient(
+      (request) async => http.Response(
+        '{"elements":[${clinic(1, 'Ouvert', '08:00-20:00')},${clinic(2, 'Ferme', '08:00-12:00')},'
+        '${clinic(3, 'Mystere', 'on demand')}]}',
+        200,
+      ),
+    );
+    tester.view
+      ..physicalSize = const Size(400, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...FakeRecords().overrides,
+          // A Tuesday.
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 15, 15)),
+          geocodingServiceProvider.overrideWithValue(GeocodingService(client: geocodingClient)),
+          vetSearchServiceProvider.overrideWithValue(VetSearchService(client: vetClient)),
+        ],
+        child: const MaterialApp(home: VetsScreen()),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Paris');
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    expect(find.byType(VetCard), findsNWidgets(3));
+    expect(find.textContaining("Ouvert maintenant, jusqu'à 20\u00a0h"), findsOneWidget);
+    expect(find.textContaining('Fermé, ouvre demain à 8\u00a0h'), findsOneWidget);
+
+    await tester.tap(find.text('Ouverts maintenant (1)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VetCard), findsOneWidget);
+    expect(find.text('Ouvert'), findsOneWidget);
+    expect(find.text('1 vétérinaire à proximité'), findsOneWidget);
+
+    await tester.tap(find.text('Ouverts maintenant (1)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VetCard), findsNWidgets(3));
   });
 
   testWidgets('shows an explicit error when the address has no match', (tester) async {
