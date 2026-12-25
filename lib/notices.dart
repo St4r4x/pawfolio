@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart' show TimeOfDay;
 
 import 'date_only.dart';
+import 'doses.dart';
 import 'formatting.dart';
+import 'reminders.dart';
 
 /// What the phone announces, each with its own times.
 enum NoticeKind {
@@ -74,6 +76,33 @@ class NoticeTimes {
     ];
     return coming.isEmpty ? null : 'Rappel ${coming.join(' et ')}';
   }
+}
+
+/// How many days of doses are planned ahead, and how many doses at most: each is
+/// an alarm of its own, and Android only grants 500 to an app.
+const _daysAhead = 30;
+const _mostDoses = 100;
+
+/// The doses to announce among [items], the earliest first. [next] is the first one
+/// that had to be left out: by then, the app must have been opened again.
+({List<(DueItem, Dose)> announced, Dose? next}) dosesToAnnounce(
+  Iterable<DueItem> items, {
+  required DateTime now,
+}) {
+  final limit = DateTime(now.year, now.month, now.day + _daysAhead);
+  // A day more than needed, to know what comes next.
+  final end = DateTime(now.year, now.month, now.day + _daysAhead + 1);
+  final doses = [
+    for (final item in items)
+      if (item.course case final course? when item.dose != null)
+        ...course
+            .dosesToCome(now: now)
+            .takeWhile((dose) => dose.day.isBefore(end))
+            .where((dose) => dose.at.isAfter(now))
+            .map((dose) => (item, dose)),
+  ]..sort((a, b) => a.$2.at.compareTo(b.$2.at));
+  final announced = doses.where((dose) => dose.$2.at.isBefore(limit)).take(_mostDoses).toList();
+  return (announced: announced, next: doses.elementAtOrNull(announced.length)?.$2);
 }
 
 int _minutes(TimeOfDay time) => time.hour * 60 + time.minute;

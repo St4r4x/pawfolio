@@ -18,6 +18,16 @@ void main() {
       ],
       treatments: [
         Treatment(id: 't1', petId: 'p1', type: 'dewormer', name: 'Vermifuge', dateGiven: DateTime(2024, 5, 1)),
+        Treatment(
+          id: 't2',
+          petId: 'p1',
+          type: 'other',
+          name: 'Amoxicilline',
+          dateGiven: DateTime(2024, 5, 2),
+          notes: 'Avec le repas',
+          doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+          lastDay: DateTime(2024, 5, 8),
+        ),
       ],
       weightEntries: [WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024, 6, 1))],
       vetVisits: [
@@ -34,12 +44,19 @@ void main() {
 
     final rows = Csv().decode(buildPetExportCsv(data));
 
-    expect(rows, hasLength(5));
+    expect(rows, hasLength(6));
     expect(rows[0], equals(['catégorie', 'libellé', 'date', 'rappel', 'notes']));
     expect(rows[1], equals(['Vaccin', 'Rage', '2024-04-10', '', '']));
     expect(rows[2], equals(['Traitement', 'Vermifuge', '2024-05-01', '', '']));
-    expect(rows[3], equals(['Poids', '12.5 kg', '2024-06-01', '', '']));
+    expect(rows[3], [
+      'Traitement',
+      'Amoxicilline',
+      '2024-05-02',
+      '',
+      "Chaque jour à 8 h et 20 h, jusqu'au 8 mai 2024 · Avec le repas",
+    ]);
+    expect(rows[4], equals(['Poids', '12.5 kg', '2024-06-01', '', '']));
     // A value containing a comma round-trips correctly through CSV escaping.
-    expect(rows[4], equals(['RDV vétérinaire', 'Contrôle, annuel', '2024-07-01 08:30', '', 'Tout va bien']));
+    expect(rows[5], equals(['RDV vétérinaire', 'Contrôle, annuel', '2024-07-01 08:30', '', 'Tout va bien']));
   });
 }

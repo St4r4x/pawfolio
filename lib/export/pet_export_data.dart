@@ -1,4 +1,6 @@
 import '../date_only.dart';
+import '../doses.dart';
+import '../formatting.dart';
 import '../models/pet.dart';
 import '../models/treatment.dart';
 import '../models/vaccination.dart';
@@ -45,7 +47,14 @@ List<String> treatmentFields(Treatment t) => [
       t.name,
       dateOnly(t.dateGiven),
       t.nextDueDate == null ? '' : dateOnly(t.nextDueDate!),
-      t.notes ?? '',
+      [
+        if (t.isCourse)
+          [
+            t.dailyLabel,
+            if (t.lastDay case final lastDay?) "jusqu'au ${shortDate(lastDay)}",
+          ].join(', '),
+        ?t.notes,
+      ].join(' · '),
     ];
 
 /// "2024-07-01", or "2024-07-01 08:30" when the time is known.

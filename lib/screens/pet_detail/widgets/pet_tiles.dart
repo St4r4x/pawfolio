@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../doses.dart';
 import '../../../formatting.dart';
 import '../../../models/pet.dart';
 import '../../../models/weight_entry.dart';
@@ -40,6 +41,7 @@ class PetTiles extends StatelessWidget {
       null => null,
     });
     final (treatment, treatmentStatus) = _summary(ReminderSource.treatment, switch (treatments.firstOrNull) {
+      final last? when last.isCourse => (last.name, capitalized(last.periodLabel)),
       final last? => (last.name, 'Donné le ${shortDate(last.dateGiven)}'),
       null => null,
     });

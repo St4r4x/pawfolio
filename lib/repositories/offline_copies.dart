@@ -46,11 +46,11 @@ class OfflineCopies {
   /// Supabase client itself insists for up to 45 seconds without a connection.
   final Duration longest;
 
-  /// The same, when there is a copy to show instead.
+  /// The same, when there is a copy to show instead, or once the server is known to
+  /// be out of reach.
   final Duration patience;
 
-  /// The same, once the server is known to be out of reach. A page needs up to
-  /// six lists.
+  /// The same, when both are true. A page needs up to six lists.
   final Duration impatience;
 
   bool _offline = false;
@@ -75,11 +75,11 @@ class OfflineCopies {
     });
     try {
       return await answer.timeout(
-        copy == null
-            ? longest
-            : _offline
-            ? impatience
-            : patience,
+        switch ((_offline, copy)) {
+          (false, null) => longest,
+          (true, null) || (false, _) => patience,
+          (true, _) => impatience,
+        },
       );
     } catch (error) {
       gaveUp = true;

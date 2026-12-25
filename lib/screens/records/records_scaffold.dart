@@ -53,16 +53,28 @@ class RecordsScaffold extends ConsumerWidget {
 
 /// What is due soon among a pet's records of one kind, ready to be dealt with.
 class PendingReminders extends ConsumerWidget {
-  const PendingReminders({required this.petId, required this.source, super.key});
+  const PendingReminders({
+    required this.petId,
+    required this.source,
+    this.next = 'Historique',
+    super.key,
+  });
 
   final String petId;
   final ReminderSource source;
+
+  /// See [RecordSection.next].
+  final String? next;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = [
       for (final item in ref.watch(upcomingRemindersProvider).value ?? const <DueItem>[])
-        if (item.petId == petId && item.source == source && item.urgency != ReminderUrgency.later)
+        if (item.petId == petId &&
+            item.source == source &&
+            item.urgency != ReminderUrgency.later &&
+            // Ticked on the treatment itself, right below.
+            item.dose == null)
           item,
     ];
     if (pending.isEmpty) return const SizedBox.shrink();
@@ -72,7 +84,7 @@ class PendingReminders extends ConsumerWidget {
         for (final item in pending)
           ReminderTile(item, actions: ReminderTileActions.all, opensPet: false),
       ],
-      next: 'Historique',
+      next: next,
     );
   }
 }
@@ -85,7 +97,8 @@ class RecordSection extends StatelessWidget {
   final String title;
   final List<Widget> tiles;
 
-  /// The main list's title. Null when it is empty.
+  /// The main list's title. Null when it is empty, or when another section comes
+  /// first.
   final String? next;
 
   @override
@@ -102,7 +115,8 @@ class RecordSection extends StatelessWidget {
       children: [
         heading(title),
         TileCard(tiles: tiles),
-        if (next case final next?) ...[const SizedBox(height: 28), heading(next)],
+        const SizedBox(height: 28),
+        if (next case final next?) heading(next),
       ],
     );
   }

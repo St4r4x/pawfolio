@@ -101,12 +101,23 @@ private class Reminder(
     val label: String,
     val pet: String,
     val date: LocalDate,
-    /** "8 h 30", when an appointment has one. */
+    /** "8 h 30", when an appointment or a dose has one. */
     val time: String?,
     val isAppointment: Boolean,
-)
+    /** "8 h et 20 h", for a treatment given every day until [lastDay], if it has one. */
+    val daily: String?,
+    val lastDay: LocalDate?,
+) {
+    /** Yesterday's dose is over, and today has its own. Null once there are none left. */
+    fun on(today: LocalDate) = when {
+        !date.isBefore(today) -> this
+        isAppointment || (daily != null && lastDay?.isBefore(today) == true) -> null
+        daily != null -> Reminder(label, pet, today, daily, isAppointment, daily, lastDay)
+        else -> this
+    }
+}
 
-/** What the app left, without the visits that are over. Null when signed out. */
+/** What the app left, without the visits and treatments that are over. Null when signed out. */
 private fun storedReminders(context: Context, today: LocalDate): List<Reminder>? {
     val stored = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
         .getString(REMINDERS, null) ?: return null
@@ -119,8 +130,10 @@ private fun storedReminders(context: Context, today: LocalDate): List<Reminder>?
             date = LocalDate.parse(row.getString("date")),
             time = if (row.isNull("time")) null else row.getString("time"),
             isAppointment = row.getBoolean("appointment"),
+            daily = if (row.isNull("daily")) null else row.getString("daily"),
+            lastDay = if (row.isNull("last_day")) null else LocalDate.parse(row.getString("last_day")),
         )
-    }.filter { !it.isAppointment || !it.date.isBefore(today) }
+    }.mapNotNull { it.on(today) }
 }
 
 private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
@@ -165,9 +178,9 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
 private fun row(context: Context, reminder: Reminder, today: LocalDate): RemoteViews {
     val days = ChronoUnit.DAYS.between(today, reminder.date).toInt()
     // One text for each color, so that the phone picks the light or dark one itself. A booked
-    // visit has nothing urgent about it.
+    // visit has nothing urgent about it, nor does tomorrow's dose.
     val due = when {
-        reminder.isAppointment || days > 7 -> R.id.due_later
+        reminder.isAppointment || days > 7 || (reminder.daily != null && days > 0) -> R.id.due_later
         days < 0 -> R.id.due_late
         else -> R.id.due_soon
     }

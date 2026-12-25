@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../date_only.dart';
+import '../doses.dart';
 import 'pet_export_data.dart';
 
 String buildPetExportJson(PetExportData data) {
@@ -34,6 +35,8 @@ String buildPetExportJson(PetExportData data) {
           'type': t.type,
           'name': t.name,
           'dateGiven': dateOnly(t.dateGiven),
+          if (t.isCourse) 'doseTimes': [for (final time in t.doseTimes) timeOnly(time)],
+          if (t.lastDay != null) 'lastDay': dateOnly(t.lastDay!),
           if (t.nextDueDate != null) 'nextDueDate': dateOnly(t.nextDueDate!),
           if (t.notes != null) 'notes': t.notes,
         },

@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../doses.dart';
 import '../models/treatment.dart';
 import '../repositories/treatments_repository.dart';
 import 'current_user_id_provider.dart';
 import 'offline_provider.dart';
+import 'reminders_provider.dart';
 
 final treatmentsRepositoryProvider = Provider(
   (ref) => TreatmentsRepository(
@@ -22,3 +24,17 @@ final treatmentsProvider = FutureProvider.family<List<Treatment>, String>((
   ref.watch(currentUserIdProvider);
   return ref.watch(treatmentsRepositoryProvider).fetchForPet(petId);
 });
+
+/// Ticks a dose of [course], or takes that back, wherever it is shown.
+Future<void> setGiven(
+  ProviderContainer container,
+  Treatment course,
+  Dose dose, {
+  required bool given,
+}) async {
+  final repository = container.read(treatmentsRepositoryProvider);
+  await (given ? repository.give(course.id, dose) : repository.takeBack(course.id, dose));
+  container
+    ..invalidate(treatmentsProvider(course.petId))
+    ..invalidate(upcomingRemindersProvider);
+}

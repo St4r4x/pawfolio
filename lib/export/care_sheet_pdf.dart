@@ -112,7 +112,7 @@ Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) as
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
                           pw.Text(clean(task.label), style: pw.TextStyle(font: bold)),
-                          pw.Text(capitalized(withTime(weekdayDate(task.date), task.time))),
+                          pw.Text(clean(task.when)),
                           if (task.notes case final notes?) pw.Text(clean(notes), style: muted),
                         ],
                       ),

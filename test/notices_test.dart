@@ -1,5 +1,8 @@
+import 'due_item.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/notices.dart';
 
 void main() {
@@ -72,5 +75,53 @@ void main() {
     expect(label(16, now: DateTime(2024, 6, 15, 20)), 'Rappel le jour même vers 9 h');
     expect(label(15, now: noon), isNull);
     expect(label(1, now: noon), isNull);
+  });
+
+  group('doses to announce', () {
+    DueItem course({int perDay = 2, DateTime? lastDay, String name = 'Amoxicilline'}) =>
+        DueItem.nextDose(
+          Treatment(
+            id: name,
+            petId: 'p1',
+            type: 'other',
+            name: name,
+            dateGiven: DateTime(2026, 12, 24),
+            doseTimes: [for (var i = 0; i < perDay; i++) TimeOfDay(hour: 8 + 3 * i, minute: 0)],
+            lastDay: lastDay,
+          ),
+          petName: 'Rex',
+          now: DateTime(2026, 12, 24, 9),
+        )!;
+    final now = DateTime(2026, 12, 24, 9);
+
+    test('are all those left, the earliest first', () {
+      final (:announced, :next) = dosesToAnnounce([
+        course(lastDay: DateTime(2026, 12, 25)),
+        course(name: 'Collyre', perDay: 1, lastDay: DateTime(2026, 12, 25)),
+        dueItem('Rage', DateTime(2026, 12, 25)),
+      ], now: now);
+      expect([for (final (item, dose) in announced) (item.label, dose.at)], [
+        ('Amoxicilline', DateTime(2026, 12, 24, 11)),
+        ('Amoxicilline', DateTime(2026, 12, 25, 8)),
+        ('Collyre', DateTime(2026, 12, 25, 8)),
+        ('Amoxicilline', DateTime(2026, 12, 25, 11)),
+      ]);
+      expect(next, isNull);
+    });
+
+    test('stop after a month, and tell which one comes next', () {
+      final (:announced, :next) = dosesToAnnounce([course(perDay: 1)], now: now);
+      expect(announced.first.$2.at, DateTime(2026, 12, 25, 8));
+      expect(announced.last.$2.at, DateTime(2027, 1, 22, 8));
+      expect(next?.at, DateTime(2027, 1, 23, 8));
+    });
+
+    test('leave room for the alarms of everything else', () {
+      final (:announced, :next) = dosesToAnnounce([
+        for (final name in ['A', 'B']) course(name: name, perDay: 3),
+      ], now: now);
+      expect(announced, hasLength(100));
+      expect(next?.at.isBefore(announced.last.$2.at), isFalse);
+    });
   });
 }

@@ -1,4 +1,9 @@
+import 'package:flutter/material.dart' show TimeOfDay;
+
 import '../date_only.dart';
+
+/// A dose of a treatment over several days: which one of which day.
+typedef GivenDose = ({DateTime day, int number});
 
 class Treatment {
   const Treatment({
@@ -11,12 +16,17 @@ class Treatment {
     this.snoozedUntil,
     this.notes,
     this.reference,
+    this.doseTimes = const [],
+    this.lastDay,
+    this.given = const {},
   });
 
   final String id;
   final String petId;
   final String type;
   final String name;
+
+  /// Or the first day it is, over several.
   final DateTime dateGiven;
   final DateTime? nextDueDate;
 
@@ -24,6 +34,16 @@ class Treatment {
   final DateTime? snoozedUntil;
   final String? notes;
   final String? reference;
+
+  /// The times it is given at every day, in order, when that lasts several days.
+  /// Empty when it is given once. See doses.dart for what follows from it.
+  final List<TimeOfDay> doseTimes;
+
+  /// The last of these days. Null while there is no end to it.
+  final DateTime? lastDay;
+
+  /// The latest doses that were ticked, not all of them: nothing shows the others.
+  final Set<GivenDose> given;
 
   factory Treatment.fromJson(Map<String, dynamic> json) => Treatment(
         id: json['id'] as String,
@@ -35,6 +55,15 @@ class Treatment {
         snoozedUntil: json['snoozed_until'] == null ? null : DateTime.parse(json['snoozed_until'] as String),
         notes: json['notes'] as String?,
         reference: json['reference'] as String?,
+        doseTimes: [
+          for (final time in json['dose_times'] as List<dynamic>? ?? const [])
+            parseTime(time as String)!,
+        ],
+        lastDay: json['last_day'] == null ? null : DateTime.parse(json['last_day'] as String),
+        given: {
+          for (final dose in json['treatment_doses'] as List<dynamic>? ?? const [])
+            (day: DateTime.parse(dose['day'] as String), number: dose['number'] as int),
+        },
       );
 
   // Optional values are always sent, even null: toInsertJson is reused for
@@ -49,5 +78,7 @@ class Treatment {
         'snoozed_until': snoozedUntil == null ? null : dateOnly(snoozedUntil!),
         'notes': notes,
         'reference': reference,
+        'dose_times': doseTimes.isEmpty ? null : [for (final time in doseTimes) timeOnly(time)],
+        'last_day': lastDay == null ? null : dateOnly(lastDay!),
       };
 }

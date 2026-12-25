@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/reminders_widget.dart';
@@ -72,5 +73,32 @@ void main() {
     expect(await offered(), isTrue);
     messenger.setMockMethodCallHandler(channel, (call) async => throw PlatformException(code: 'x'));
     expect(await offered(), isFalse);
+  });
+
+  test('hands over what a treatment over several days says once today is over', () {
+    final item = DueItem.nextDose(
+      Treatment(
+        id: 't1',
+        petId: 'p1',
+        type: 'other',
+        name: 'Amoxicilline',
+        dateGiven: DateTime(2026, 12, 24),
+        doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+        lastDay: DateTime(2026, 12, 30),
+      ),
+      petName: 'Rex',
+      now: DateTime(2026, 12, 24, 21),
+    )!;
+    expect(jsonDecode(widgetReminders([item])), [
+      {
+        'label': 'Amoxicilline',
+        'pet': 'Rex',
+        'date': '2026-12-24',
+        'time': '20 h',
+        'appointment': false,
+        'daily': '8 h et 20 h',
+        'last_day': '2026-12-30',
+      },
+    ]);
   });
 }

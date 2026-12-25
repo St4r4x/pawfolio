@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../doses.dart';
 import '../../formatting.dart';
 import '../../models/pet_document.dart';
+import '../../models/treatment.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/treatments_provider.dart';
 import '../../reminders.dart';
@@ -12,6 +14,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
 import 'records_scaffold.dart';
 import 'treatment_form.dart';
+import 'widgets/course_tile.dart';
 
 class TreatmentsScreen extends ConsumerWidget {
   const TreatmentsScreen({required this.petId, super.key});
@@ -34,25 +37,57 @@ class TreatmentsScreen extends ConsumerWidget {
           title: 'Aucun traitement enregistré',
           subtitle: 'Ajoute le premier traitement avec le bouton ci-dessous.',
         ),
-        builder: (treatments) => RecordList(
-          header: PendingReminders(petId: petId, source: ReminderSource.treatment),
-          tiles: [
-            for (final treatment in treatments)
-              RecordTile(
-                icon: Icons.medication_outlined,
-                title: treatment.name,
-                details: [
-                  treatmentTypeLabels[treatment.type] ?? treatment.type,
-                  'fait le ${shortDate(treatment.dateGiven)}',
-                  if (treatment.nextDueDate case final due?) 'rappel le ${shortDate(due)}',
-                  ?treatment.notes,
-                  ?documentCountLabel(documents, (source: ReminderSource.treatment, id: treatment.id)),
-                ],
-                onEdit: () =>
-                    showFormSheet(context, TreatmentForm(petId: petId, existing: treatment)),
-              ),
-          ],
-        ),
+        builder: (treatments) {
+          void edit(Treatment treatment) =>
+              showFormSheet(context, TreatmentForm(petId: petId, existing: treatment));
+          String? documentCount(Treatment treatment) =>
+              documentCountLabel(documents, (source: ReminderSource.treatment, id: treatment.id));
+          final underWay = treatments.where((treatment) => treatment.isUnderWay());
+          final past = treatments.where((treatment) => !treatment.isUnderWay());
+          final history = past.isEmpty ? null : 'Historique';
+          return RecordList(
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PendingReminders(
+                  petId: petId,
+                  source: ReminderSource.treatment,
+                  next: underWay.isEmpty ? history : null,
+                ),
+                if (underWay.isNotEmpty)
+                  RecordSection(
+                    title: 'En cours',
+                    tiles: [
+                      for (final course in underWay)
+                        CourseTile(
+                          course,
+                          details: [?course.notes, ?documentCount(course)],
+                          onEdit: () => edit(course),
+                        ),
+                    ],
+                    next: history,
+                  ),
+              ],
+            ),
+            tiles: [
+              for (final treatment in past)
+                RecordTile(
+                  icon: Icons.medication_outlined,
+                  title: treatment.name,
+                  details: [
+                    treatmentTypeLabels[treatment.type] ?? treatment.type,
+                    treatment.isCourse
+                        ? treatment.periodLabel
+                        : 'fait le ${shortDate(treatment.dateGiven)}',
+                    if (treatment.nextDueDate case final due?) 'rappel le ${shortDate(due)}',
+                    ?treatment.notes,
+                    ?documentCount(treatment),
+                  ],
+                  onEdit: () => edit(treatment),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
