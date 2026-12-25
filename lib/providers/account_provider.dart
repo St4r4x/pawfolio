@@ -30,7 +30,13 @@ final onboardingSeenProvider = NotifierProvider<OnboardingSeenNotifier, String?>
 );
 
 /// Whether [user] has just signed up, and hasn't seen the welcome pages yet.
-bool needsOnboarding(User? user, {required String? seenBy}) =>
-    user != null &&
-    user.userMetadata?[onboardingKey] == onboardingPending &&
-    user.id != seenBy;
+bool needsOnboarding(User? user, {required String? seenBy}) {
+  if (user == null || user.id == seenBy) return false;
+  return switch (user.userMetadata?[onboardingKey]) {
+    onboardingPending => true,
+    // Signing in with Google creates the account by itself, with nothing noted.
+    // An account that was there before still says how it was first created.
+    null => user.appMetadata['provider'] == 'google',
+    _ => false,
+  };
+}

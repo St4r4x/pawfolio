@@ -7,7 +7,7 @@ import 'package:pawfolio/repositories/account_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show StorageException, SupabaseClient;
 
 void main() {
-  final session = jsonEncode({
+  String session({Map<String, dynamic> metadata = const {}}) => jsonEncode({
     'access_token': 'token',
     'token_type': 'bearer',
     'refresh_token': 'refresh',
@@ -16,7 +16,7 @@ void main() {
       'id': 'u1',
       'aud': 'authenticated',
       'app_metadata': <String, dynamic>{},
-      'user_metadata': <String, dynamic>{},
+      'user_metadata': metadata,
       'created_at': '2026-01-01T00:00:00Z',
     },
   });
@@ -58,16 +58,28 @@ void main() {
     return Response('', 204, request: request);
   }
 
-  Future<SupabaseClient> connect() async {
+  Future<SupabaseClient> connect({Map<String, dynamic> metadata = const {}}) async {
     final client = SupabaseClient(
       'http://localhost',
       'key',
       httpClient: MockClient((request) async => answer(request)),
     );
     addTearDown(client.dispose);
-    await client.auth.setInitialSession(session);
+    await client.auth.setInitialSession(session(metadata: metadata));
     return client;
   }
+
+  test('finds the first name on a Google account', () async {
+    for (final (metadata, firstName) in [
+      ({'full_name': 'Camille Martin'}, 'Camille'),
+      ({'full_name': ' Anne-Lise  Martin '}, 'Anne-Lise'),
+      ({'full_name': ' '}, null),
+      (<String, dynamic>{}, null),
+    ]) {
+      final client = await connect(metadata: metadata);
+      expect(SupabaseAccountRepository(client).googleFirstName, firstName);
+    }
+  });
 
   test('deletes every file, then the account, then the session', () async {
     files = {

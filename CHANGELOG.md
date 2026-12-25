@@ -41,6 +41,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   What is typed is kept for the next time.
 - A widget for the phone's home screen shows the next reminders. It can be added
   from Profil.
+- "Continuer avec Google", to sign in or sign up with one of the phone's Google
+  accounts, with no address to confirm. Shown once Google and Supabase know the
+  app: see `docs/publication/connexion-google.md`.
 - Without a connection, the app shows the record as it was at the last one, and
   says from when. The document files themselves, and any change, still need the
   network.

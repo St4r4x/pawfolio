@@ -113,6 +113,7 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 | Name | Effect |
 |---|---|
 | `PRIVACY_POLICY_URL` | Shows the privacy policy in Profil |
+| `GOOGLE_CLIENT_ID` | Shows "Continuer avec Google": see `docs/publication/connexion-google.md` |
 | `UPDATES_REPO` | The GitHub repository whose releases the app offers as updates |
 | `MAP_TILES_URL`, `MAP_CREDIT` | Another map provider, and whom to credit |
 

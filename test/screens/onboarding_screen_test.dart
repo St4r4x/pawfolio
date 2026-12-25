@@ -102,6 +102,15 @@ void main() {
     expect(find.bySemanticsLabel('Étape 2 sur 2'), findsOneWidget);
   });
 
+  testWidgets('starts from the name on the Google account', (tester) async {
+    account.googleFirstName = 'Camille';
+    await open(tester);
+    expect(find.text('Camille'), findsOneWidget);
+
+    await goToPetStep(tester);
+    expect(account.calls, ['prénom Camille']);
+  });
+
   testWidgets('goes on even if saving the first name fails', (tester) async {
     account.error = Exception('boom');
     await open(tester);

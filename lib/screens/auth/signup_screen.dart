@@ -7,6 +7,7 @@ import '../../repositories/account_repository.dart';
 import '../../supabase_config.dart';
 import '../../widgets/auth_page.dart';
 import '../../widgets/credentials_form.dart';
+import '../../widgets/google_button.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -42,7 +43,8 @@ class _SignupScreenState extends State<SignupScreen> {
     if (_awaitingConfirmation case final email?) {
       return AuthPage(
         title: 'Vérifie ta boîte mail',
-        message: 'Ouvre le lien envoyé à $email pour confirmer ton adresse, puis connecte-toi.',
+        message: 'Ouvre le lien envoyé à $email pour confirmer ton adresse, puis connecte-toi. '
+            'Rien reçu ? Tu as peut-être déjà un compte à cette adresse.',
         child: FilledButton(
           onPressed: () => context.go('/login'),
           child: const Text('Se connecter'),
@@ -52,7 +54,13 @@ class _SignupScreenState extends State<SignupScreen> {
     return AuthPage(
       title: 'Créer un compte',
       message: 'Pour retrouver le carnet de tes animaux sur tous tes appareils.',
-      child: CredentialsForm(action: "S'inscrire", isNew: true, onSubmit: _signUp),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const GoogleButton(),
+          CredentialsForm(action: "S'inscrire", isNew: true, onSubmit: _signUp),
+        ],
+      ),
     );
   }
 }

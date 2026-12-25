@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../widgets/auth_page.dart';
 import '../../widgets/credentials_form.dart';
+import '../../widgets/google_button.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -15,6 +16,7 @@ class LoginScreen extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const GoogleButton(),
         CredentialsForm(
           action: 'Se connecter',
           // The router leaves this page by itself once signed in.

@@ -59,6 +59,7 @@ dependencies:
   file_selector: ^1.1.0
   uuid: ^4.7.0
   package_info_plus: ^10.2.1
+  google_sign_in: ^7.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -69,6 +70,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  google_sign_in_platform_interface: ^3.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -87,6 +89,7 @@ flutter:
   #   - images/a_dot_ham.jpeg
   assets:
     - assets/illustrations/
+    - assets/logos/
     - assets/fonts/OFL.txt
 
   # An image asset can refer to one or more resolution-specific "variants", see
