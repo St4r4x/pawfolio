@@ -1,5 +1,16 @@
 import 'package:latlong2/latlong.dart';
 
+/// Opens the dialer on [phone], without calling.
+Uri phoneLink(String phone) =>
+    Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^\d+]'), ''));
+
+/// [phone] in pairs when it is a French number, to read it out or type it elsewhere.
+String phoneLabel(String phone) {
+  final digits = phone.replaceAll(RegExp(r'[\s.-]'), '');
+  if (!RegExp(r'^0\d{9}$').hasMatch(digits)) return phone;
+  return [for (var i = 0; i < 10; i += 2) digits.substring(i, i + 2)].join(' ');
+}
+
 class VetClinic {
   const VetClinic({
     required this.id,
@@ -28,6 +39,8 @@ class VetClinic {
 
   factory VetClinic.fromOverpassElement(Map<String, dynamic> element) {
     final tags = element['tags'] as Map<String, dynamic>? ?? const {};
+    // A building has no coordinates of its own, only a center.
+    final place = element['center'] as Map<String, dynamic>? ?? element;
     final addressParts = [
       tags['addr:housenumber'],
       tags['addr:street'],
@@ -37,8 +50,8 @@ class VetClinic {
     return VetClinic(
       id: '${element['type']}/${element['id']}',
       name: tags['name'] as String? ?? 'Vétérinaire',
-      latitude: (element['lat'] as num).toDouble(),
-      longitude: (element['lon'] as num).toDouble(),
+      latitude: (place['lat'] as num).toDouble(),
+      longitude: (place['lon'] as num).toDouble(),
       address: addressParts.isEmpty ? null : addressParts.join(' '),
       phone: switch (tags['phone'] ?? tags['contact:phone']) {
         // Several numbers are separated by semicolons.
@@ -66,10 +79,8 @@ class VetClinic {
     );
   }
 
-  /// Opens the dialer, without calling. Null without a phone number.
-  Uri? get callLink => phone == null
-      ? null
-      : Uri(scheme: 'tel', path: phone!.replaceAll(RegExp(r'[^\d+]'), ''));
+  /// Null without a phone number.
+  Uri? get callLink => phone == null ? null : phoneLink(phone!);
 
   LatLng? get position => switch ((latitude, longitude)) {
     (final latitude?, final longitude?) => LatLng(latitude, longitude),

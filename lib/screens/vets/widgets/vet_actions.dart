@@ -44,7 +44,10 @@ class _VetActionsState extends ConsumerState<VetActions> {
         if (clinic.phone case final phone?)
           TextButton.icon(
             style: style,
-            onPressed: () => _open(clinic.callLink!, 'Appel impossible. Le numéro est le $phone.'),
+            onPressed: () => _open(
+              clinic.callLink!,
+              'Appel impossible. Le numéro est le ${phoneLabel(phone)}.',
+            ),
             icon: const Icon(Icons.call_outlined, size: 20),
             label: const Text('Appeler'),
           )

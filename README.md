@@ -19,6 +19,11 @@ weight, with a reminder when something is due. The app speaks French.
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/conseils_sombre.png"><img src="test/golden/goldens/conseils_clair.png" width="220" alt="Tips about travel, food and well-being"></picture><br><sub>Tips</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/hors_ligne_sombre.png"><img src="test/golden/goldens/hors_ligne_clair.png" width="220" alt="Home screen without a connection"></picture><br><sub>Without a connection</sub></td>
   </tr>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/urgence_sombre.png"><img src="test/golden/goldens/urgence_clair.png" width="220" alt="Emergency page: the vet, the vet on duty, the poison centers"></picture><br><sub>Emergency: whom to call</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/aliments_sombre.png"><img src="test/golden/goldens/aliments_clair.png" width="220" alt="List of foods, each with an answer for dogs"></picture><br><sub>May they eat it?</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/traitements_sombre.png"><img src="test/golden/goldens/traitements_clair.png" width="220" alt="Treatments, with those under way first"></picture><br><sub>Treatments</sub></td>
+  </tr>
 </table>
 
 The pictures are those the tests compare the app with, so they are always up to
@@ -39,6 +44,10 @@ date. They follow GitHub's light or dark theme, as the app follows the phone's.
 - **Offline**: the record stays readable without a connection
 - **Vets**: search around you or an address, call, get directions, keep favorites,
   and see what each year cost
+- **Emergency**: whom to call, from the usual vet to the poison centers, and what to
+  tell them about the pet
+- **May they eat it?**: common foods and plants, with an answer for each species and
+  where it comes from
 - **In memory**: the page of a pet that died stays, without its reminders
 - **Yours**: export a pet as PDF, CSV, or JSON, or everything at once, and delete
   the account from the app

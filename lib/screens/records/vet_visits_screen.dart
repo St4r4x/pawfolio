@@ -55,10 +55,10 @@ class VetVisitsScreen extends ConsumerWidget {
             onEdit: () => showFormSheet(context, VetVisitForm(petId: petId, existing: visit)),
           );
           // The next one first, while past ones start with the most recent.
-          final upcoming = visits.where((visit) => daysUntil(visit.visitDate) >= 0).toList()
+          final upcoming = visits.where((visit) => !visit.isOver()).toList()
             ..sort((a, b) => compareDates((a.visitDate, a.time), (b.visitDate, b.time)));
           final past = <int, List<VetVisit>>{};
-          for (final visit in visits.where((visit) => daysUntil(visit.visitDate) < 0)) {
+          for (final visit in visits.where((visit) => visit.isOver())) {
             past.putIfAbsent(visit.visitDate.year, () => []).add(visit);
           }
           return ListView(

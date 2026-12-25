@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../documents.dart';
+import '../export/share_file.dart';
 import '../formatting.dart';
 import '../models/pet_document.dart';
 import '../photo_details.dart';
@@ -30,6 +31,18 @@ final documentsProvider = FutureProvider.family<List<PetDocument>, String>((ref,
 final documentPreviewProvider = FutureProvider.family<Uri, String>((ref, path) {
   ref.watch(currentUserIdProvider);
   return ref.watch(documentsRepositoryProvider).link(path, lifetime: const Duration(hours: 1));
+});
+
+/// Hands a document to whichever app the user picks.
+typedef DocumentSharer = Future<void> Function(PetDocument document);
+
+final documentSharerProvider = Provider<DocumentSharer>((ref) {
+  final repository = ref.watch(documentsRepositoryProvider);
+  return (document) async => shareFile(
+    await repository.download(document.path),
+    document.mimeType,
+    document.fileName,
+  );
 });
 
 enum DocumentOrigin { camera, gallery, pdf }

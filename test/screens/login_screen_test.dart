@@ -7,7 +7,7 @@ void main() {
   testWidgets('shows the name and the slogan above the form', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginScreen())));
 
-    expect(find.text('Le carnet de santé de vos compagnons.'), findsOneWidget);
+    expect(find.text('Le carnet de santé de tes compagnons.'), findsOneWidget);
     expect(find.text('Pawfolio'), findsOneWidget);
   });
 

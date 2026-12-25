@@ -27,6 +27,13 @@ class PetDocument {
 
   bool get isImage => mimeType.startsWith('image/');
 
+  /// What to call the file outside the app. Whoever receives it can't open it without its
+  /// extension, which a renamed document or a photo doesn't have.
+  String get fileName {
+    final extension = path.substring(path.lastIndexOf('.'));
+    return name.toLowerCase().endsWith(extension) ? name : '$name$extension';
+  }
+
   factory PetDocument.fromJson(Map<String, dynamic> json) => PetDocument(
     id: json['id'] as String,
     petId: json['pet_id'] as String,

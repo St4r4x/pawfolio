@@ -25,6 +25,19 @@ void main() {
     expect(clinic.address, '12 Rue de la Paix Paris');
   });
 
+  test('fromOverpassElement places a building at its center', () {
+    final clinic = VetClinic.fromOverpassElement({
+      'type': 'way',
+      'id': 7,
+      'center': {'lat': 48.85, 'lon': 2.35},
+      'nodes': [1, 2, 3],
+      'tags': {'name': 'Clinique du Pont'},
+    });
+
+    expect(clinic.id, 'way/7');
+    expect((clinic.latitude, clinic.longitude), (48.85, 2.35));
+  });
+
   test('fromOverpassElement falls back to a generic name and null address when tags are missing', () {
     final clinic = VetClinic.fromOverpassElement({
       'type': 'node',
@@ -130,5 +143,13 @@ void main() {
     const clinic = VetClinic(id: 'manual/1', name: 'Clinique', address: '3 rue Haute, Lyon');
     expect(clinic.directionsLink!.queryParameters['destination'], '3 rue Haute, Lyon');
     expect(const VetClinic(id: 'manual/1', name: 'Clinique').directionsLink, isNull);
+  });
+
+  test('a French phone number is shown in pairs, any other as it is', () {
+    expect(phoneLabel('0472000000'), '04 72 00 00 00');
+    expect(phoneLabel('04.72.00.00.00'), '04 72 00 00 00');
+    expect(phoneLabel('04 72 00 00 00'), '04 72 00 00 00');
+    expect(phoneLabel('+33 4 72 00 00 00'), '+33 4 72 00 00 00');
+    expect(phoneLabel('3115'), '3115');
   });
 }

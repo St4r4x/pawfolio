@@ -59,13 +59,14 @@ class _WeightSummaryState extends State<WeightSummary> {
   Widget build(BuildContext context) {
     final WeightSummary(:entries, :pet) = widget;
     final target = pet?.targetWeight;
+    final unit = WeightUnit.of(pet?.species);
     final growing = pet?.isGrowing ?? false;
     final text = Theme.of(context).textTheme;
     final last = entries.first;
     final shown = entries.where(_period.contains).toList();
     // The target is the weight of an adult.
     final shownTarget = growing ? null : target;
-    final status = shownTarget == null ? null : targetStatus(last.weightKg, shownTarget);
+    final status = shownTarget == null ? null : targetStatus(last.weightKg, shownTarget, unit: unit);
     final previous = (growing ? aMonthBefore(entries) : null) ?? entries.elementAtOrNull(1);
 
     return Card(
@@ -81,14 +82,14 @@ class _WeightSummaryState extends State<WeightSummary> {
                   spacing: 12,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(weightLabel(last.weightKg), style: text.headlineMedium),
+                    Text(unit.label(last.weightKg), style: text.headlineMedium),
                     if (status != null) StatusPill(urgency: status.urgency, label: status.label),
                   ],
                 ),
                 Text(
                   [
                     'Le ${shortDate(last.recordedAt)}',
-                    if (previous != null) weightChangeLabel(last, previous),
+                    if (previous != null) weightChangeLabel(last, previous, unit: unit),
                   ].join(' · '),
                   style: text.bodySmall,
                 ),
@@ -122,7 +123,7 @@ class _WeightSummaryState extends State<WeightSummary> {
                   ),
                 ],
                 if (_days(shown) > 0)
-                  _WeightChart(entries: shown, target: shownTarget)
+                  _WeightChart(entries: shown, target: shownTarget, unit: unit)
                 else if (entries.length > 1)
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
@@ -159,8 +160,8 @@ class _WeightSummaryState extends State<WeightSummary> {
                 switch (target) {
                   null when growing => "Pour plus tard, une fois adulte.",
                   null => 'Ajoute la fourchette conseillée par ton véto.',
-                  final target when growing => "${weightRangeLabel(target)}, à l'âge adulte",
-                  final target => weightRangeLabel(target),
+                  final target when growing => "${unit.rangeLabel(target)}, à l'âge adulte",
+                  final target => unit.rangeLabel(target),
                 },
               ),
               trailing: Icon(
@@ -170,7 +171,7 @@ class _WeightSummaryState extends State<WeightSummary> {
               ),
               onTap: () => showFormSheet(
                 context,
-                TargetWeightForm(petId: widget.petId, existing: target),
+                TargetWeightForm(petId: widget.petId, unit: unit, existing: target),
               ),
             ),
             const Divider(indent: 16, endIndent: 16),
@@ -209,22 +210,27 @@ int _days(List<WeightEntry> entries) => entries.isEmpty
     : daysUntil(entries.first.recordedAt, now: entries.last.recordedAt);
 
 class _WeightChart extends StatelessWidget {
-  const _WeightChart({required this.entries, required this.target});
+  const _WeightChart({required this.entries, required this.target, required this.unit});
 
   /// Most recent first, over several days.
   final List<WeightEntry> entries;
   final WeightRange? target;
+  final WeightUnit unit;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final target = this.target;
+    // Drawn in the pet's unit, for the labels on the left to fall on round values of it.
+    final target = switch (this.target) {
+      (:final min, :final max) => (min: unit.from(min), max: unit.from(max)),
+      null => null,
+    };
     final first = entries.last;
     final spots = [
       for (final entry in entries.reversed)
         FlSpot(
           daysUntil(entry.recordedAt, now: first.recordedAt).toDouble(),
-          entry.weightKg,
+          unit.from(entry.weightKg),
         ),
     ];
     // Tall enough to hold the target too, or the curve would say nothing of how
@@ -268,7 +274,7 @@ class _WeightChart extends StatelessWidget {
                     getTooltipItems: (touched) => [
                       for (final spot in touched)
                         LineTooltipItem(
-                          '${weightLabel(spot.y)}\n'
+                          '${decimal(spot.y)} ${unit.symbol}\n'
                           '${shortDate(entries[entries.length - 1 - spot.spotIndex].recordedAt)}',
                           theme.textTheme.labelMedium!.copyWith(
                             color: theme.colorScheme.onInverseSurface,

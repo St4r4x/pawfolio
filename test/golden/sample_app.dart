@@ -29,6 +29,8 @@ import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/auth/forgot_password_screen.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
 import 'package:pawfolio/screens/auth/signup_screen.dart';
+import 'package:pawfolio/screens/emergency/emergency_screen.dart';
+import 'package:pawfolio/screens/foods/foods_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
@@ -307,6 +309,8 @@ GoRouter _router(String location) => GoRouter(
       builder: (_, state) => DocumentsScreen(petId: state.pathParameters['id']!),
     ),
     GoRoute(path: '/conseils', builder: (_, _) => const TipsScreen()),
+    GoRoute(path: '/aliments', builder: (_, _) => const FoodsScreen()),
+    GoRoute(path: '/urgence', builder: (_, _) => const EmergencyScreen()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
     GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
@@ -510,6 +514,10 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'veto_principal': ('/vets', [find.text('Clinique des Lilas')]),
   'nouveau_veto': ('/vets', [find.text('Ajouter un vétérinaire à la main')]),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
+  'aliments': ('/', [find.text('Peut-il en manger ?')]),
+  'aliments_lapin': ('/', [find.text('Peut-il en manger ?'), find.text('Lapin')]),
+  'urgence': ('/', [find.text('Urgence')]),
+  'urgence_animal': ('/', [find.text('Urgence'), find.widgetWithText(ChoiceChip, 'Mia')]),
   'profil': ('/profile', []),
   'notifications': ('/profile', [find.text('Rendez-vous')]),
   'mot_de_passe': ('/profile', [find.text('Changer de mot de passe')]),

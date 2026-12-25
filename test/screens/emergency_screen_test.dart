@@ -1,0 +1,255 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/models/weight_entry.dart';
+import 'package:pawfolio/providers/clock_provider.dart';
+import 'package:pawfolio/providers/link_opener_provider.dart';
+import 'package:pawfolio/providers/location_provider.dart';
+import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/providers/vet_search_providers.dart';
+import 'package:pawfolio/screens/emergency/emergency_screen.dart';
+import 'package:pawfolio/vets/vet_clinic.dart';
+import 'package:pawfolio/vets/vet_search_service.dart';
+
+import '../fake_records.dart';
+
+const _rex = Pet(
+  id: 'rex',
+  ownerId: 'u1',
+  name: 'Rex',
+  species: 'dog',
+  breed: 'Beagle',
+  sex: 'male',
+  allergies: 'Poulet',
+);
+const _kiwi = Pet(id: 'kiwi', ownerId: 'u1', name: 'Kiwi', species: 'bird');
+
+FavoriteVet _vet(String id, String name, {String? phone, bool isMain = false}) => FavoriteVet(
+  id: id,
+  isMain: isMain,
+  clinic: VetClinic(id: 'node/$id', name: name, latitude: 48.5, longitude: 2.25, phone: phone),
+);
+
+/// Three clinics, from the closest to the farthest: only the last one takes emergencies.
+const _clinics =
+    '{"elements":['
+    '{"type":"node","id":1,"lat":48.501,"lon":2.25,"tags":{"name":"Sans numéro"}},'
+    '{"type":"node","id":2,"lat":48.502,"lon":2.25,"tags":{"name":"La plus proche","phone":"01 42 00 00 02"}},'
+    '{"type":"node","id":3,"lat":48.52,"lon":2.25,"tags":{"name":"Le grand hôpital","phone":"01 42 00 00 03",'
+    '"emergency":"yes","opening_hours":"24/7"}}]}';
+
+void main() {
+  late List<Uri> opened;
+  late bool nothingOpens;
+  late LocationState location;
+  late DateTime now;
+
+  setUp(() {
+    opened = [];
+    nothingOpens = false;
+    location = const LocationState(status: LocationStatus.granted, position: LatLng(48.5, 2.25));
+    now = DateTime(2026, 12, 25, 15);
+  });
+
+  Future<void> open(
+    WidgetTester tester, {
+    FakeRecords? records,
+    List<Pet> pets = const [_rex],
+    String clinics = _clinics,
+  }) async {
+    tester.view
+      ..physicalSize = const Size(400, 3000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...(records ?? FakeRecords()).overrides,
+          petsProvider.overrideWith((ref) async => pets),
+          clockProvider.overrideWithValue(() => now),
+          positionFinderProvider.overrideWithValue(() async => location),
+          vetSearchServiceProvider.overrideWithValue(
+            VetSearchService(client: MockClient((_) async => http.Response(clinics, 200))),
+          ),
+          linkOpenerProvider.overrideWithValue((link) async {
+            if (nothingOpens) throw StateError('no dialer');
+            opened.add(link);
+          }),
+        ],
+        child: MaterialApp.router(
+          routerConfig: GoRouter(
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const EmergencyScreen()),
+              GoRoute(path: '/vets', builder: (_, _) => const Text('La page des vétos')),
+              GoRoute(path: '/aliments', builder: (_, _) => const Text('Les aliments')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the main vet comes first, one tap away from the dialer', (tester) async {
+    await open(
+      tester,
+      records: FakeRecords(
+        favoriteVets: [
+          _vet('1', 'Cabinet du Parc', phone: '01 42 00 00 01'),
+          _vet('2', 'Clinique des Lilas', phone: '04 72 00 00 00', isMain: true),
+        ],
+      ),
+    );
+
+    expect(
+      tester.getTopLeft(find.text('Clinique des Lilas')).dy,
+      lessThan(tester.getTopLeft(find.text('Cabinet du Parc')).dy),
+    );
+    await tap(tester, '04 72 00 00 00');
+    expect('${opened.single}', 'tel:0472000000');
+  });
+
+  testWidgets('a phone that opens nothing still shows the number to dial', (tester) async {
+    nothingOpens = true;
+    await open(
+      tester,
+      records: FakeRecords(favoriteVets: [_vet('1', 'Cabinet du Parc', phone: '01 42 00 00 01')]),
+    );
+
+    await tap(tester, '01 42 00 00 01');
+    expect(find.textContaining('Compose le 01 42 00 00 01'), findsOneWidget);
+  });
+
+  testWidgets('without a vet, it invites to add one', (tester) async {
+    await open(tester);
+
+    await tap(tester, 'Ajoute ton véto');
+    expect(find.text('La page des vétos'), findsOneWidget);
+  });
+
+  testWidgets('around here, those that take emergencies come first', (tester) async {
+    await open(tester);
+    await tap(tester, 'Chercher autour de moi');
+
+    expect(find.textContaining('prend les urgences'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Le grand hôpital')).dy,
+      lessThan(tester.getTopLeft(find.text('La plus proche')).dy),
+    );
+    // Of no use without a number, unless it says that it takes emergencies.
+    expect(find.text('Sans numéro'), findsNothing);
+  });
+
+  testWidgets('without the position, it says why and offers an address', (tester) async {
+    location = const LocationState(
+      status: LocationStatus.denied,
+      errorMessage: 'Active la localisation dans les réglages de ton appareil.',
+    );
+    await open(tester);
+    await tap(tester, 'Chercher autour de moi');
+
+    expect(find.textContaining('Active la localisation'), findsOneWidget);
+    await tap(tester, 'Chercher avec une adresse');
+    expect(find.text('La page des vétos'), findsOneWidget);
+  });
+
+  testWidgets('nobody around is said as such', (tester) async {
+    await open(tester, clinics: '{"elements":[]}');
+    await tap(tester, 'Chercher autour de moi');
+
+    expect(find.textContaining('Aucun numéro trouvé autour de toi'), findsOneWidget);
+    expect(find.text('Chercher autour de moi'), findsOneWidget);
+  });
+
+  testWidgets('the vet on duty is one call away, wherever the pet is', (tester) async {
+    await open(tester);
+    expect(find.textContaining('ne couvre pas encore toute la France'), findsOneWidget);
+
+    await tap(tester, '3115');
+    expect('${opened.single}', 'tel:3115');
+  });
+
+  testWidgets('both poison centers can be called', (tester) async {
+    await open(tester);
+    expect(find.textContaining('appelle le véto de garde'), findsNothing);
+    await tap(tester, '04 78 87 10 40');
+    await tap(tester, '02 40 68 77 39');
+    expect(opened.map((link) => '$link'), ['tel:0478871040', 'tel:0240687739']);
+  });
+
+  testWidgets('at night, it says that the poison centers are closed', (tester) async {
+    now = DateTime(2026, 12, 25, 3);
+    await open(tester);
+
+    expect(find.textContaining('appelle le véto de garde'), findsOneWidget);
+  });
+
+  testWidgets('the pet is described for whoever answers', (tester) async {
+    await open(
+      tester,
+      pets: [
+        _rex,
+        _kiwi,
+        Pet(id: 'oscar', ownerId: 'u1', name: 'Oscar', species: 'cat', diedOn: DateTime(2026, 3)),
+      ],
+      records: FakeRecords(
+        weights: [
+          WeightEntry(id: 'w1', petId: 'rex', weightKg: 12.5, recordedAt: DateTime(2026, 12, 2)),
+          WeightEntry(id: 'w2', petId: 'kiwi', weightKg: 0.035, recordedAt: DateTime(2026, 12, 3)),
+        ],
+        treatments: [
+          Treatment(
+            id: 't1',
+            petId: 'rex',
+            type: 'other',
+            name: 'Cardalis',
+            amount: '1 comprimé',
+            dateGiven: DateTime(2026, 10, 1),
+            doseTimes: const [TimeOfDay(hour: 8, minute: 0)],
+          ),
+          Treatment(
+            id: 't2',
+            petId: 'rex',
+            type: 'dewormer',
+            name: 'Milbemax',
+            dateGiven: DateTime(2026, 12, 20),
+          ),
+          Treatment(
+            id: 't3',
+            petId: 'rex',
+            type: 'dewormer',
+            name: 'Drontal',
+            dateGiven: DateTime(2026, 8, 20),
+          ),
+        ],
+      ),
+    );
+
+    expect(find.text('Chien, Beagle, mâle'), findsOneWidget);
+    expect(find.text('12,5 kg, le 2 déc. 2026'), findsOneWidget);
+    expect(find.text('Poulet'), findsOneWidget);
+    expect(
+      find.text('Cardalis, 1 comprimé, en cours\nMilbemax, le 20 déc. 2026'),
+      findsOneWidget,
+    );
+    expect(find.text('Oscar'), findsNothing);
+
+    await tap(tester, 'Kiwi');
+    expect(find.text('Oiseau'), findsOneWidget);
+    expect(find.text('35 g, le 3 déc. 2026'), findsOneWidget);
+    expect(find.text('Aucune notée'), findsOneWidget);
+    expect(find.text('Aucun noté'), findsOneWidget);
+  });
+}

@@ -10,6 +10,7 @@ import '../doses.dart';
 import '../formatting.dart';
 import '../notices.dart';
 import '../reminders.dart';
+import 'notice_tap.dart';
 
 final reminderSchedulerProvider =
     Provider((ref) => ReminderScheduler(FlutterLocalNotificationsPlugin()));
@@ -24,16 +25,19 @@ class ReminderScheduler {
   bool _askedForPermission = false;
 
   /// Calls [onOpened] each time a notification is tapped, including the one that
-  /// started the app.
-  Future<void> init({required VoidCallback onOpened}) async {
+  /// started the app, with the button that was if any.
+  Future<void> init({required void Function(NoticeTap? tap) onOpened}) async {
+    void open(NotificationResponse? response) =>
+        onOpened(NoticeTap.parse(action: response?.actionId, payload: response?.payload));
+
     tzdata.initializeTimeZones();
     const androidInit = AndroidInitializationSettings('ic_notification');
     await _plugin.initialize(
       settings: const InitializationSettings(android: androidInit),
-      onDidReceiveNotificationResponse: (_) => onOpened(),
+      onDidReceiveNotificationResponse: open,
     );
     final launch = await _plugin.getNotificationAppLaunchDetails();
-    if (launch?.didNotificationLaunchApp ?? false) onOpened();
+    if (launch?.didNotificationLaunchApp ?? false) open(launch?.notificationResponse);
   }
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
@@ -77,9 +81,19 @@ class ReminderScheduler {
       required String title,
       required String body,
       DateTime? until,
+      String? payload,
+      Map<NoticeAction, String> buttons = const {},
     }) async {
       if (at.isBefore(now)) return;
-      await _schedule(scheduled++, at, title: title, body: body, shownFor: until?.difference(at));
+      await _schedule(
+        scheduled++,
+        at,
+        title: title,
+        body: body,
+        shownFor: until?.difference(at),
+        payload: payload,
+        buttons: buttons,
+      );
     }
 
     for (final item in items.where((item) => item.dose == null)) {
@@ -98,6 +112,14 @@ class ReminderScheduler {
           body: item.isAppointment || daysUntil(item.dueDate, now: at) != 0
               ? '${dueLabel(item, now: at)} : ${item.title}'
               : item.title,
+          payload: NoticeTap.payloadOf(item),
+          // Nothing is left to do about an appointment.
+          buttons: item.isAppointment
+              ? const {}
+              : {
+                  NoticeAction.done: item.source == ReminderSource.weighing ? 'Peser' : 'Fait',
+                  NoticeAction.postpone: 'Reporter',
+                },
         );
       }
     }
@@ -109,6 +131,8 @@ class ReminderScheduler {
         body: 'À donner à ${timeLabel(dose.time)} : ${item.title}',
         // Next to the evening's, this morning's would ask for a second tablet.
         until: item.course!.endOf(dose),
+        payload: NoticeTap.payloadOf(item, dose: dose),
+        buttons: const {NoticeAction.done: 'Donné'},
       );
     }
     // Better than falling silent on a treatment for life.
@@ -132,11 +156,14 @@ class ReminderScheduler {
     DateTime at, {
     required String title,
     required String body,
+    required Map<NoticeAction, String> buttons,
     Duration? shownFor,
+    String? payload,
   }) => _plugin.zonedSchedule(
     id: id,
     title: title,
     body: body,
+    payload: payload,
     // DateTime resolved it in the device's own timezone, clock changes
     // included. It is then handed over in UTC, which names the same instant
     // without needing the device timezone's name.
@@ -146,6 +173,12 @@ class ReminderScheduler {
         'reminders',
         'Rappels',
         timeoutAfter: shownFor?.inMilliseconds,
+        actions: [
+          for (final MapEntry(key: action, value: label) in buttons.entries)
+            // They open the app, rather than act behind its back: only there can it say
+            // that there is no connection, or that someone else was faster.
+            AndroidNotificationAction(action.name, label, showsUserInterface: true),
+        ],
       ),
     ),
     androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

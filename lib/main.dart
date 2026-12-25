@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_router.dart';
+import 'notifications/notice_tap.dart';
 import 'notifications/reminder_scheduler.dart';
 import 'providers/offline_provider.dart';
 import 'providers/reminder_sync_provider.dart';
@@ -28,7 +29,12 @@ Future<void> main() async {
   final container = pawfolioContainer();
   await container
       .read(reminderSchedulerProvider)
-      .init(onOpened: () => container.read(appRouterProvider).go('/reminders'));
+      .init(
+        onOpened: (tap) {
+          container.read(appRouterProvider).go('/reminders');
+          container.read(noticeTapProvider.notifier).set(tap);
+        },
+      );
   runApp(UncontrolledProviderScope(container: container, child: const PawfolioApp()));
 }
 

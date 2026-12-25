@@ -19,6 +19,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
   const muted = PdfStyle.muted;
   final PetExportData(:pet, :vaccinations, :treatments, :weightEntries, :vetVisits, :vetNames) =
       data;
+  final weightUnit = WeightUnit.of(pet.species);
 
   /// What was written, under a heading. Tables run over several pages, with the names
   /// of their columns on each. Those that hold what people wrote share the width left
@@ -131,15 +132,15 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
         ...section(
           pet.targetWeight == null
               ? 'Poids'
-              : 'Poids (cible : ${weightRangeLabel(pet.targetWeight!)})',
+              : 'Poids (cible : ${weightUnit.rangeLabel(pet.targetWeight!)})',
           {'Date': 1, 'Poids': 1, 'Évolution': 3},
           [
             for (final (index, w) in weightEntries.indexed)
               [
                 shortDate(w.recordedAt),
-                weightLabel(w.weightKg),
+                weightUnit.label(w.weightKg),
                 if (index + 1 < weightEntries.length)
-                  weightChangeLabel(w, weightEntries[index + 1])
+                  weightChangeLabel(w, weightEntries[index + 1], unit: weightUnit)
                 else
                   '',
               ],

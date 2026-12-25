@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
@@ -173,6 +176,12 @@ class FakeDocuments implements DocumentsRepository {
   Future<void> delete(PetDocument document) async {
     _attempt();
     rows.remove(document);
+  }
+
+  @override
+  Future<Uint8List> download(String path) async {
+    _attempt();
+    return utf8.encode(path);
   }
 
   @override

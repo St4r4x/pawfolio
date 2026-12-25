@@ -7,6 +7,7 @@ import '../../../models/pet_document.dart';
 import '../../../models/treatment.dart';
 import '../../../providers/pet_records_provider.dart';
 import '../../../reminders.dart';
+import '../../../weights.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/record_tile.dart';
@@ -91,7 +92,7 @@ class _PetHistoryState extends State<PetHistory> {
       (
         kind: _Kind.weight,
         date: weight.recordedAt,
-        title: weightLabel(weight.weightKg),
+        title: WeightUnit.of(widget.pet.species).label(weight.weightKg),
         details: ['Poids'],
         form: WeightForm(petId: petId, existing: weight),
       ),

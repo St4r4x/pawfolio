@@ -7,6 +7,7 @@ import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
+import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
@@ -243,6 +244,41 @@ void main() {
 
       await tap(tester, 'Annuler');
       expect(pets.postponed.last, ('p1', inDays(-2)));
+    });
+  });
+
+  group('a button of a notification', () {
+    Future<void> tapNotice(WidgetTester tester, NoticeAction action) async {
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+          .read(noticeTapProvider.notifier)
+          .set(NoticeTap(action, source: ReminderSource.vaccination, recordId: 'v1'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('"Fait" opens the form, with the reminders as they are now', (tester) async {
+      await pump(tester, const RemindersScreen());
+      await tapNotice(tester, NoticeAction.done);
+      expect(reminderFetches, 2);
+
+      await tap(tester, 'Enregistrer');
+      expect(records.vaccinations.renewed, ['v1']);
+      expect(find.text("Rage : c'est noté pour Rex."), findsOneWidget);
+    });
+
+    testWidgets('"Reporter" asks until when', (tester) async {
+      await pump(tester, const RemindersScreen());
+      await tapNotice(tester, NoticeAction.postpone);
+      await tap(tester, "D'une semaine");
+      expect(records.vaccinations.snoozes.single.$1, 'v1');
+    });
+
+    testWidgets('says so when someone else was faster', (tester) async {
+      const message = "C'est déjà noté, ou ce rappel n'existe plus.";
+      await pump(tester, const RemindersScreen());
+      reminders.clear();
+      await tapNotice(tester, NoticeAction.done);
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('Enregistrer'), findsNothing);
     });
   });
 

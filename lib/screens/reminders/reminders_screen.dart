@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/pet.dart';
 import '../../motion.dart';
+import '../../notifications/notice_tap.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
@@ -13,6 +16,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
 import '../home/widgets/pet_form.dart';
 import '../records/add_sheet.dart';
+import 'widgets/reminder_actions.dart';
 import 'widgets/reminder_calendar.dart';
 import 'widgets/reminder_tile.dart';
 
@@ -32,6 +36,42 @@ class RemindersScreen extends ConsumerStatefulWidget {
 
 class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   bool _calendar = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(noticeTapProvider, (_, tap) {
+      // Once this page is built: it may only be opening.
+      if (tap != null) scheduleMicrotask(() => _answer(tap));
+    }, fireImmediately: true);
+  }
+
+  /// Does what a button of a notification is for, as if it had been tapped here.
+  Future<void> _answer(NoticeTap tap) async {
+    if (!mounted) return;
+    ref.read(noticeTapProvider.notifier).set(null);
+    final messenger = ScaffoldMessenger.of(context);
+    // Someone else may have dealt with it since these were loaded.
+    if (!ref.read(upcomingRemindersProvider).isLoading) ref.invalidate(upcomingRemindersProvider);
+    final List<DueItem> items;
+    try {
+      items = await ref.read(upcomingRemindersProvider.future);
+    } catch (_) {
+      return; // This page already says so.
+    }
+    if (!mounted) return;
+    final item = items.where(tap.isAbout).firstOrNull;
+    if (item == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text("C'est déjà noté, ou ce rappel n'existe plus.")),
+      );
+      return;
+    }
+    await switch (tap.action) {
+      NoticeAction.done => settleReminder(context, item),
+      NoticeAction.postpone => postponeReminder(context, item),
+    };
+  }
 
   /// Without a pet, that comes first.
   void _add(List<Pet> pets) => pets.isEmpty

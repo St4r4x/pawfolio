@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/notices.dart';
+import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -119,6 +120,32 @@ void main() {
     );
   });
 
+  test('has the buttons for what is left to do', () async {
+    final due = DateTime(DateTime.now().year + 1, 1, 15);
+    await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll([
+      dueItem('Rage', due, recordId: 'v1'),
+      dueItem('Pesée', due, source: ReminderSource.weighing, recordId: 'p1'),
+      dueItem('Contrôle', due, source: ReminderSource.vetVisit, recordId: 'r1'),
+    ], const {});
+
+    final buttons = <String, (List<Object?>, Object?)>{
+      for (final call in calls)
+        if (call.method == 'zonedSchedule')
+          if (call.arguments case final Map arguments)
+            arguments['body'] as String: (
+              [
+                for (final action in (arguments['platformSpecifics'] as Map)['actions'] as List)
+                  '${action['id']}: ${action['title']}, ${action['showsUserInterface']}',
+              ],
+              arguments['payload'],
+            ),
+    };
+    expect(buttons['Rage']!.$1, ['done: Fait, true', 'postpone: Reporter, true']);
+    expect(buttons['Rage']!.$2, '{"source":"vaccination","record":"v1"}');
+    expect(buttons['Pesée']!.$1, ['done: Peser, true', 'postpone: Reporter, true']);
+    expect(buttons["Aujourd'hui : Contrôle"]!.$1, isEmpty);
+  });
+
   test('overlapping calls run one after the other, so the last one wins', () async {
     final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
     final due = DateTime(DateTime.now().year + 1, 1, 15);
@@ -150,44 +177,67 @@ void main() {
   });
 
   group('a tapped notification', () {
-    var opened = 0;
+    final opened = <NoticeTap?>[];
+    const button = {
+      'notificationId': 0,
+      'notificationResponseType': 1,
+      'actionId': 'done',
+      'payload': '{"source":"treatment","record":"t1","day":"2026-12-25","number":1}',
+    };
+    final isDose = isA<NoticeTap>()
+        .having((tap) => tap.action, 'action', NoticeAction.done)
+        .having((tap) => tap.source, 'source', ReminderSource.treatment)
+        .having((tap) => tap.recordId, 'recordId', 't1')
+        .having((tap) => tap.dose, 'dose', (day: DateTime(2026, 12, 25), number: 1));
 
-    Future<void> start({required bool byNotification}) async {
-      opened = 0;
+    Future<void> start({
+      required bool byNotification,
+      Map<String, Object?> response = const {'notificationId': 0, 'notificationResponseType': 0},
+    }) async {
+      opened.clear();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         channel,
         (call) async => switch (call.method) {
           'initialize' => true,
           'getNotificationAppLaunchDetails' => {
             'notificationLaunchedApp': byNotification,
-            'notificationResponse': {'notificationId': 0, 'notificationResponseType': 0},
+            'notificationResponse': response,
           },
           _ => null,
         },
       );
-      await ReminderScheduler(FlutterLocalNotificationsPlugin()).init(onOpened: () => opened++);
+      await ReminderScheduler(FlutterLocalNotificationsPlugin()).init(onOpened: opened.add);
     }
 
     test('is reported when it started the app', () async {
       await start(byNotification: true);
-      expect(opened, 1);
+      expect(opened, [null]);
+    });
+
+    test('says which button was, and about what', () async {
+      await start(byNotification: true, response: button);
+      expect(opened, [isDose]);
+    });
+
+    test('only opens the app when it can not be understood', () async {
+      for (final payload in [null, '', '{"source":"new"}']) {
+        await start(byNotification: true, response: {...button, 'payload': payload});
+        expect(opened, [null], reason: payload);
+      }
     });
 
     test('is reported when the app was already there', () async {
       await start(byNotification: false);
-      expect(opened, 0);
+      expect(opened, isEmpty);
 
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
         channel.name,
         channel.codec.encodeMethodCall(
-          const MethodCall('didReceiveNotificationResponse', {
-            'notificationId': 0,
-            'notificationResponseType': 0,
-          }),
+          const MethodCall('didReceiveNotificationResponse', button),
         ),
         (_) {},
       );
-      expect(opened, 1);
+      expect(opened, [isDose]);
     });
   });
 
@@ -197,7 +247,7 @@ void main() {
     final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
     final due = DateTime(DateTime.now().year + 1, 1, 15);
 
-    await scheduler.init(onOpened: () {});
+    await scheduler.init(onOpened: (_) {});
     await scheduler.scheduleAll([], const {});
     await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))], const {});
     expect(questions(), 0);
@@ -248,6 +298,12 @@ void main() {
     );
     expect(shownFor(0), at(1, 20).difference(at(1, 8)));
     expect(shownFor(1), at(2, 8).difference(at(1, 20)));
+    // Each says which dose it is, for the button not to tick another.
+    NoticeTap tapOn(int index) =>
+        NoticeTap.parse(action: 'done', payload: notifications[index]['payload'] as String?)!;
+    expect(tapOn(1).dose, (day: at(1, 0), number: 1));
+    expect(tapOn(0).isAbout(course), isTrue);
+    expect(tapOn(1).isAbout(course), isFalse);
     expect(scheduled, hasLength(29 * 2 + 1));
     expect(scheduled.last, (
       at(30, 8),

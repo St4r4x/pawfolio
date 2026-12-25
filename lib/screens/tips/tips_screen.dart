@@ -7,6 +7,7 @@ import '../../providers/clock_provider.dart';
 import '../../providers/favorite_tips_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../widgets/choice_chips.dart';
+import '../../widgets/foods_tile.dart';
 
 /// The tip of the day, then every tip about the user's pets, theme by theme.
 class TipsScreen extends ConsumerStatefulWidget {
@@ -39,6 +40,8 @@ class _TipsScreenState extends ConsumerState<TipsScreen> {
           Text('Conseil du jour', style: text.titleLarge),
           const SizedBox(height: 12),
           _TipCard(today),
+          const SizedBox(height: 12),
+          const FoodsTile(),
           const SizedBox(height: 28),
           Text('Tous les conseils', style: text.titleLarge),
           const SizedBox(height: 8),

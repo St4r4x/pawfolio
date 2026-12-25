@@ -15,6 +15,8 @@ import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
 import 'screens/auth/signup_screen.dart';
+import 'screens/emergency/emergency_screen.dart';
+import 'screens/foods/foods_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/pet_detail/pet_detail_screen.dart';
@@ -144,6 +146,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/conseils',
         pageBuilder: (context, state) => _page(context, state, const TipsScreen()),
+      ),
+      GoRoute(
+        path: '/aliments',
+        pageBuilder: (context, state) => _page(context, state, const FoodsScreen()),
+      ),
+      GoRoute(
+        path: '/urgence',
+        pageBuilder: (context, state) => _page(context, state, const EmergencyScreen()),
       ),
       GoRoute(
         path: '/pets/:id',

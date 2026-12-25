@@ -10,6 +10,7 @@ import '../../providers/location_provider.dart';
 import '../../providers/vet_search_providers.dart';
 import '../../vets/vet_clinic.dart';
 import '../../widgets/app_form_sheet.dart';
+import '../../widgets/emergency_button.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/skeleton.dart';
@@ -129,7 +130,12 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
       }
     });
     return Scaffold(
-      appBar: AppBar(title: const Text('Vétérinaires')),
+      appBar: AppBar(
+        title: const Text('Vétérinaires'),
+        actions: const [
+          Padding(padding: EdgeInsets.only(right: 20), child: EmergencyButton()),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

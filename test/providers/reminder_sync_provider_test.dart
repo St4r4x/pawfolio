@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/notices.dart';
+import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/notices_provider.dart';
@@ -23,7 +24,7 @@ class _FakeScheduler implements ReminderScheduler {
   bool fails = false;
 
   @override
-  Future<void> init({required VoidCallback onOpened}) async {}
+  Future<void> init({required void Function(NoticeTap? tap) onOpened}) async {}
 
   @override
   Future<void> scheduleAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {

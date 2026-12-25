@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../formatting.dart';
 import '../../providers/pets_provider.dart';
 import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
@@ -8,9 +7,10 @@ import '../../widgets/delete_record_button.dart';
 import '../../widgets/weight_field.dart';
 
 class TargetWeightForm extends StatefulWidget {
-  const TargetWeightForm({required this.petId, this.existing, super.key});
+  const TargetWeightForm({required this.petId, required this.unit, this.existing, super.key});
 
   final String petId;
+  final WeightUnit unit;
   final WeightRange? existing;
 
   @override
@@ -21,8 +21,10 @@ class _TargetWeightFormState extends State<TargetWeightForm> {
   late final _min = _controller(widget.existing?.min);
   late final _max = _controller(widget.existing?.max);
 
-  static TextEditingController _controller(double? weight) =>
-      TextEditingController(text: weight == null ? null : decimal(weight));
+  TextEditingController _controller(double? weight) =>
+      TextEditingController(text: weight == null ? null : widget.unit.number(weight));
+
+  double? _parse(TextEditingController controller) => widget.unit.parse(controller.text);
 
   @override
   void dispose() {
@@ -31,10 +33,10 @@ class _TargetWeightFormState extends State<TargetWeightForm> {
     super.dispose();
   }
 
-  String? _validate() => switch ((parseWeight(_min.text), parseWeight(_max.text))) {
+  String? _validate() => switch ((_parse(_min), _parse(_max))) {
     (final min?, final max?) =>
       min <= max ? null : 'Le minimum doit être plus petit que le maximum.',
-    _ => 'Indique les deux poids, par exemple 4 et 4,5.',
+    _ => 'Indique les deux poids, par exemple ${widget.unit.rangeExample}.',
   };
 
   @override
@@ -47,7 +49,7 @@ class _TargetWeightFormState extends State<TargetWeightForm> {
       onSave: (container) async {
         await container.read(petsRepositoryProvider).setTargetWeight(
           widget.petId,
-          (min: parseWeight(_min.text)!, max: parseWeight(_max.text)!),
+          (min: _parse(_min)!, max: _parse(_max)!),
         );
         container.invalidate(petsProvider);
       },
@@ -67,7 +69,9 @@ class _TargetWeightFormState extends State<TargetWeightForm> {
           spacing: 12,
           children: [
             for (final (label, controller) in [('Minimum', _min), ('Maximum', _max)])
-              Expanded(child: WeightField(label: label, controller: controller)),
+              Expanded(
+                child: WeightField(label: label, unit: widget.unit, controller: controller),
+              ),
           ],
         ),
         Text(

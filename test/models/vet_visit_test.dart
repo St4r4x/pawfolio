@@ -44,6 +44,15 @@ void main() {
     // Neither today's nor the one to come.
     expect(spentIn(2026, visits, now: now), 60);
     expect(spentIn(2025, visits, now: now), isNull);
+    final thisMorning = VetVisit(
+      id: '',
+      petId: 'p1',
+      visitDate: DateTime(2026, 12, 25),
+      time: const TimeOfDay(hour: 7, minute: 30),
+      reason: '',
+      price: 30,
+    );
+    expect(spentIn(2026, [...visits, thisMorning], now: now), 90);
   });
 
   test('the price survives a round trip, even a whole one', () {

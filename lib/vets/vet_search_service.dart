@@ -25,16 +25,40 @@ class VetSearchService {
   final Duration timeout;
 
   /// SIRENE establishments within this distance of an already-found clinic
-  /// are assumed to be the same physical place and dropped.
-  static const _duplicateRadiusMeters = 30;
+  /// are assumed to be the same physical place and dropped. One is at the door, the
+  /// other often in the middle of the building.
+  static const _duplicateRadiusMeters = 50;
 
-  Future<List<VetClinic>> nearby(LatLng center, {double radiusMeters = 5000}) async {
-    final sources = await Future.wait([_searchOverpass(center, radiusMeters), _searchSirene(center)]);
-    final osmClinics = sources[0];
+  /// How far to look, in meters. Further only when there is [_enough] no closer: in the
+  /// countryside, the next clinic can be two towns away.
+  static const _radiuses = [5000, 20000];
+  static const _enough = 5;
+
+  Future<List<VetClinic>> nearby(LatLng center) async {
+    final sirene = _searchSirene(center);
+    var clinics = const <VetClinic>[];
+    for (final radius in _radiuses) {
+      final osm = await _searchOverpass(center, radius);
+      clinics = _merge(center, radius, osm ?? clinics, await sirene);
+      // Without an answer, asking for more would only make the user wait longer.
+      if (osm == null || clinics.length >= _enough) break;
+    }
+    return clinics;
+  }
+
+  /// Every clinic of both sources, the closest first.
+  List<VetClinic> _merge(
+    LatLng center,
+    int radiusMeters,
+    List<VetClinic> osmClinics,
+    List<VetClinic> allSireneClinics,
+  ) {
     // Overpass already bounds its results server-side via the `around:radiusMeters`
     // query; SIRENE is filtered by postcode instead, so it needs the same bound
     // applied client-side.
-    final sireneClinics = sources[1].where((c) => c.distanceMetersFrom(center) <= radiusMeters);
+    final sireneClinics = allSireneClinics.where(
+      (clinic) => clinic.distanceMetersFrom(center) <= radiusMeters,
+    );
 
     final merged = [...osmClinics];
     for (final clinic in sireneClinics) {
@@ -50,20 +74,23 @@ class VetSearchService {
     return [for (final entry in withDistance) entry.clinic];
   }
 
-  Future<List<VetClinic>> _searchOverpass(LatLng center, double radiusMeters) async {
+  /// Null without an answer, as opposed to no clinic.
+  Future<List<VetClinic>?> _searchOverpass(LatLng center, int radiusMeters) async {
+    // A clinic is drawn as a point or as its building (a way, or a relation), which "center"
+    // turns into a point.
     final query =
         '[out:json][timeout:10];'
-        '(node[amenity=veterinary](around:${radiusMeters.toInt()},${center.latitude},${center.longitude}););'
-        'out;';
+        'nwr[amenity=veterinary](around:$radiusMeters,${center.latitude},${center.longitude});'
+        'out center;';
     final uri = Uri.https('overpass-api.de', '/api/interpreter', {'data': query});
     try {
       final response = await _client.get(uri).timeout(timeout);
-      if (response.statusCode != 200) return const [];
+      if (response.statusCode != 200) return null;
       final elements = (jsonDecode(response.body) as Map<String, dynamic>)['elements'] as List<dynamic>?;
-      if (elements == null) return const [];
+      if (elements == null) return null;
       return [for (final e in elements) VetClinic.fromOverpassElement(e as Map<String, dynamic>)];
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 

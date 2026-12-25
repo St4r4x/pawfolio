@@ -9,7 +9,7 @@
 **Description complète** (4000) :
 
 ```
-Le carnet de santé de vos compagnons.
+Le carnet de santé de tes compagnons.
 
 Pawfolio garde au même endroit tout ce qui compte pour la santé de tes animaux, et te prévient quand il est temps.
 
@@ -27,6 +27,10 @@ UN CARNET COMPLET
 TON VÉTÉRINAIRE EN UN GESTE
 • Cherche les vétérinaires près de toi
 • Garde le tien en favori pour l'appeler et t'y rendre
+• Urgence : ton véto, le véto de garde et les centres antipoison, avec ce qu'il faut leur dire
+
+PEUT-IL EN MANGER ?
+• Cherche un aliment ou une plante, avec une réponse par espèce et sa source
 
 ET AUSSI
 • Un conseil du jour sur les voyages, l'alimentation et le bien-être

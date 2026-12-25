@@ -27,6 +27,21 @@ void main() {
     expect(result.map((item) => item.label), ['Ce matin']);
   });
 
+  test('leaves out an appointment an hour after its time', () {
+    List<DueItem> at(int hour, int minute) => sortUpcoming([
+      dueItem(
+        'Contrôle',
+        DateTime(2024, 6, 15),
+        source: ReminderSource.vetVisit,
+        time: const TimeOfDay(hour: 9, minute: 30),
+      ),
+    ], now: DateTime(2024, 6, 15, hour, minute));
+    expect(at(8, 0), hasLength(1));
+    // Still in the waiting room.
+    expect(at(10, 29), hasLength(1));
+    expect(at(10, 30), isEmpty);
+  });
+
   test('puts the same day in order, starting with what has no time', () {
     DueItem visit(String label, int hour) => dueItem(
       label,

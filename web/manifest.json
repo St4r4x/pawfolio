@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#F5F4F3",
     "theme_color": "#A13D26",
-    "description": "Le carnet de santé de vos compagnons.",
+    "description": "Le carnet de santé de tes compagnons.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -92,7 +92,7 @@ int? birthdayToday(DateTime birthDate, {DateTime? now}) {
   return daysUntil(addMonths(birthDate, years * 12), now: now) == 0 ? years : null;
 }
 
-/// "32,4", without a unit: what the weight field shows and accepts.
+/// "32,4", as a number is written in French.
 String decimal(double value) =>
     value.toString().replaceFirst(RegExp(r'\.0$'), '').replaceFirst('.', ',');
 
@@ -112,9 +112,6 @@ double? parsePrice(String text) {
   if (euros == null || !(euros >= 0 && euros < 999999.995)) return null;
   return (euros * 100).round() / 100;
 }
-
-/// "32,4 kg"
-String weightLabel(double kilograms) => '${decimal(kilograms)} kg';
 
 /// The same day [months] later, or the last day of that month when it is
 /// shorter: 31 January + 1 month is 28 February, not 3 March.

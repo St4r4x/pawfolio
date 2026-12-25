@@ -103,6 +103,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                         null => 'Ajouté le ${shortDate(document.createdAt)}',
                       },
                       onTap: () => _run((_) => openDocument(context, document)),
+                      onShare: () =>
+                          _run((container) => container.read(documentSharerProvider)(document)),
                       onRename: () => showFormSheet(context, _RenameForm(document)),
                       onRemove: () => _delete(document),
                     ),

@@ -5,8 +5,10 @@ import 'package:uuid/uuid.dart';
 import '../../barcode/barcode_prefill.dart';
 import '../../barcode/barcode_scanner_page.dart';
 import '../../formatting.dart';
+import '../../models/pet.dart';
 import '../../models/treatment.dart';
 import '../../providers/barcode_providers.dart';
+import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/treatments_provider.dart';
 import '../../reminders.dart';
@@ -53,6 +55,24 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
   late DateTime? _dueDate = widget.existing?.nextDueDate ?? _renewedDueDate();
   late List<TimeOfDay> _times = (widget.existing ?? widget.renews)?.doseTimes ?? const [];
   late DateTime? _lastDay = widget.existing?.lastDay ?? _renewedLastDay();
+
+  /// The other pets it was given to, and what their own record is called: the same each
+  /// time saving is tried again.
+  final _alsoFor = <String, String>{};
+
+  /// Of the same species only: some of what treats a dog kills a cat. "Autre" can be
+  /// anything.
+  List<Pet> _similarPets(List<Pet> pets) {
+    final species = pets.where((pet) => pet.id == widget.petId).firstOrNull?.species;
+    return [
+      for (final pet in pets)
+        if (pet.id != widget.petId &&
+            pet.species == species &&
+            species != 'other' &&
+            !pet.isInMemory)
+          pet,
+    ];
+  }
 
   bool get _isCourse => _times.isNotEmpty;
 
@@ -105,9 +125,9 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     final amount = _amount.text.trim();
     final reference = _reference.text.trim();
     final dueDate = _isEndless ? null : _dueDate;
-    final treatment = Treatment(
-      id: _id,
-      petId: widget.petId,
+    Treatment treatmentOf(String petId, {required String id}) => Treatment(
+      id: id,
+      petId: petId,
       type: _type,
       name: _name.text.trim(),
       dateGiven: _date,
@@ -124,6 +144,12 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     // picks up where it stopped.
     await _documents.save(container);
     final repository = container.read(treatmentsRepositoryProvider);
+    // The others first: saving them again changes nothing, if this pet's can't be.
+    for (final MapEntry(key: petId, value: id) in _alsoFor.entries) {
+      await repository.create(treatmentOf(petId, id: id));
+      container.invalidate(treatmentsProvider(petId));
+    }
+    final treatment = treatmentOf(widget.petId, id: _id);
     await switch ((existing, widget.renews)) {
       (null, null) => repository.create(treatment),
       (null, final renews?) => repository.renew(renews.id, treatment),
@@ -136,6 +162,9 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
+    final similarPets = existing == null
+        ? _similarPets(ref.watch(petsProvider).value ?? const [])
+        : const <Pet>[];
     return AppFormSheet(
       title: existing == null ? 'Nouveau traitement' : 'Modifier le traitement',
       petId: widget.petId,
@@ -164,6 +193,27 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
             textCapitalization: TextCapitalization.sentences,
           ),
         ),
+        if (similarPets.isNotEmpty)
+          LabeledField(
+            label: 'Aussi pour',
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final Pet(:id, :name) in similarPets)
+                  FilterChip(
+                    label: Text(name),
+                    // The theme only knows about the other kind of chip.
+                    labelStyle: _alsoFor.containsKey(id)
+                        ? Theme.of(context).chipTheme.secondaryLabelStyle
+                        : null,
+                    selected: _alsoFor.containsKey(id),
+                    onSelected: (selected) => setState(
+                      () => selected ? _alsoFor[id] = const Uuid().v4() : _alsoFor.remove(id),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         LabeledField(
           label: 'Dose (facultatif)',
           child: TextField(

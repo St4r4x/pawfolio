@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../formatting.dart';
 import '../../models/weight_entry.dart';
+import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/weight_entries_provider.dart';
 import '../../weights.dart';
@@ -22,8 +22,11 @@ class WeightForm extends ConsumerStatefulWidget {
 }
 
 class _WeightFormState extends ConsumerState<WeightForm> {
+  late final _unit = WeightUnit.of(
+    ref.read(petsProvider).value?.where((pet) => pet.id == widget.petId).firstOrNull?.species,
+  );
   late final _weight = TextEditingController(
-    text: widget.existing == null ? null : decimal(widget.existing!.weightKg),
+    text: widget.existing == null ? null : _unit.number(widget.existing!.weightKg),
   );
   late DateTime _date = widget.existing?.recordedAt ?? DateTime.now();
 
@@ -38,7 +41,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
     final entry = WeightEntry(
       id: existing?.id ?? '',
       petId: widget.petId,
-      weightKg: parseWeight(_weight.text)!,
+      weightKg: _unit.parse(_weight.text)!,
       recordedAt: _date,
     );
     final repository = container.read(weightEntriesRepositoryProvider);
@@ -54,7 +57,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
     return AppFormSheet(
       title: existing == null ? 'Nouvelle pesée' : 'Modifier la pesée',
       petId: widget.petId,
-      validate: () => parseWeight(_weight.text) == null ? 'Indique un poids, par exemple 4,2.' : null,
+      validate: () => _unit.parse(_weight.text) == null ? _unit.hint : null,
       onSave: _save,
       footer: existing == null
           ? null
@@ -68,7 +71,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
               refreshes: [weightEntriesProvider(widget.petId), upcomingRemindersProvider],
             ),
       fields: [
-        WeightField(label: 'Poids', controller: _weight),
+        WeightField(label: 'Poids', unit: _unit, controller: _weight),
         DateField(
           label: 'Pesée le',
           date: _date,

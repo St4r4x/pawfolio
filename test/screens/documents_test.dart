@@ -16,12 +16,17 @@ import 'package:pawfolio/screens/records/vaccinations_screen.dart';
 
 import '../fake_records.dart';
 
-PetDocument _document(String name, {String mimeType = 'application/pdf', DocumentRecord? record}) =>
+PetDocument _document(
+  String name, {
+  String? path,
+  String mimeType = 'application/pdf',
+  DocumentRecord? record,
+}) =>
     PetDocument(
       id: name,
       petId: 'p1',
       name: name,
-      path: 'u1/p1/$name',
+      path: path ?? 'u1/p1/$name',
       mimeType: mimeType,
       createdAt: DateTime(2026, 12, 2),
       record: record,
@@ -31,11 +36,13 @@ void main() {
   late FakeRecords records;
   late List<Uri> opened;
   late List<DocumentOrigin> asked;
+  late List<String> shared;
   late List<PickedDocument> Function() picked;
 
   setUp(() {
     opened = [];
     asked = [];
+    shared = [];
     picked = () => [PickedDocument.check('Ordonnance.pdf', utf8.encode('%PDF-1.4'))];
   });
 
@@ -54,6 +61,10 @@ void main() {
             return picked();
           }),
           linkOpenerProvider.overrideWithValue((link) async => opened.add(link)),
+          documentSharerProvider.overrideWithValue((document) async {
+            if (records.documents.failure case final failure?) throw failure;
+            shared.add(document.fileName);
+          }),
         ],
         child: MaterialApp(home: screen),
       ),
@@ -172,6 +183,28 @@ void main() {
       expect(opened, hasLength(1));
       expect(find.byType(InteractiveViewer), findsOneWidget);
     });
+  });
+
+  testWidgets('a document is shared from its menu, and a photo from its page too', (tester) async {
+    records = FakeRecords(
+      documents: [
+        _document('Ordonnance.pdf'),
+        _document('Radio', path: 'u1/p1/123.jpg', mimeType: 'image/jpeg'),
+      ],
+    );
+    await pumpScreen(tester, const DocumentsScreen(petId: 'p1'));
+
+    await tapAndSettle(tester, find.byTooltip('Options de Ordonnance.pdf'));
+    await tapAndSettle(tester, find.text('Partager'));
+    expect(shared, ['Ordonnance.pdf']);
+
+    await tapAndSettle(tester, find.text('Radio'));
+    await tapAndSettle(tester, find.byTooltip('Partager'));
+    expect(shared, ['Ordonnance.pdf', 'Radio.jpg']);
+
+    records.documents.failure = Exception('storage');
+    await tapAndSettle(tester, find.byTooltip('Partager'));
+    expect(find.text('Une erreur est survenue, réessaie.'), findsWidgets);
   });
 
   group('the documents of a record', () {

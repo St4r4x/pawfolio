@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +27,13 @@ class VetsMap extends StatelessWidget {
   final String? selectedId;
   final ValueChanged<VetClinic> onSelected;
 
+  /// Shows the streets, or more of the country when the closest clinics are further than
+  /// that: each level less shows twice as far.
+  double get _zoom {
+    final furthest = clinics.take(3).lastOrNull?.distanceMetersFrom(center) ?? 0;
+    return 13 - max(0, log(furthest / 2000) / ln2);
+  }
+
   @override
   Widget build(BuildContext context) => Card(
     child: Stack(
@@ -33,7 +42,7 @@ class VetsMap extends StatelessWidget {
           mapController: controller,
           options: MapOptions(
             initialCenter: center,
-            initialZoom: 13,
+            initialZoom: _zoom,
             // Turning the map by accident helps nobody find a street.
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
