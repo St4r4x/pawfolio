@@ -50,7 +50,7 @@ class VetVisitsScreen extends ConsumerWidget {
               if (visit.price case final price?) priceLabel(price),
               ?vetNames[visit.vetId],
               ?visit.notes,
-              ?documentCountLabel(documents, (source: ReminderSource.vetVisit, id: visit.id)),
+              ?documentCountLabel(documents, (source: DocumentSource.vetVisit, id: visit.id)),
             ],
             onEdit: () => showFormSheet(context, VetVisitForm(petId: petId, existing: visit)),
           );

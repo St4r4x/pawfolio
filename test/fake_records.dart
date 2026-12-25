@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
@@ -12,12 +13,14 @@ import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/providers/documents_provider.dart';
 import 'package:pawfolio/providers/favorite_vets_provider.dart';
+import 'package:pawfolio/providers/journal_provider.dart';
 import 'package:pawfolio/providers/treatments_provider.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/providers/vet_visits_provider.dart';
 import 'package:pawfolio/providers/weight_entries_provider.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
 import 'package:pawfolio/repositories/favorite_vets_repository.dart';
+import 'package:pawfolio/repositories/journal_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
 import 'package:pawfolio/repositories/vaccinations_repository.dart';
 import 'package:pawfolio/repositories/vet_visits_repository.dart';
@@ -90,13 +93,20 @@ class FakeTreatments extends _Store<Treatment> implements TreatmentsRepository {
   FakeTreatments([List<Treatment> rows = const []])
     : super([...rows], (row) => row.id, (row) => row.petId);
 
-  @override
-  Future<void> give(String id, Dose dose) => _tick(id, dose, given: true);
+  /// Set to have someone else tick the next dose first, which the app hasn't heard of.
+  DoseTick? tickedBefore;
 
   @override
-  Future<void> takeBack(String id, Dose dose) => _tick(id, dose, given: false);
+  Future<DoseTick?> give(String id, Dose dose) async {
+    final before = tickedBefore;
+    await _tick(id, dose, before ?? (by: 'u1', at: DateTime.now()));
+    return before;
+  }
 
-  Future<void> _tick(String id, Dose dose, {required bool given}) {
+  @override
+  Future<void> takeBack(String id, Dose dose) => _tick(id, dose, null);
+
+  Future<void> _tick(String id, Dose dose, DoseTick? tick) {
     final course = rows.firstWhere((row) => row.id == id);
     final ticked = (day: dose.day, number: dose.number);
     return update(
@@ -109,7 +119,11 @@ class FakeTreatments extends _Store<Treatment> implements TreatmentsRepository {
         notes: course.notes,
         doseTimes: course.doseTimes,
         lastDay: course.lastDay,
-        given: given ? {...course.given, ticked} : course.given.difference({ticked}),
+        given: {
+          for (final MapEntry(:key, :value) in course.given.entries)
+            if (key != ticked) key: value,
+          ticked: ?tick,
+        },
       ),
     );
   }
@@ -123,6 +137,18 @@ class FakeVetVisits extends _Store<VetVisit> implements VetVisitsRepository {
 class FakeWeights extends _Store<WeightEntry> implements WeightEntriesRepository {
   FakeWeights([List<WeightEntry> rows = const []])
     : super([...rows], (row) => row.id, (row) => row.petId);
+}
+
+class FakeJournal extends _Store<JournalEntry> implements JournalRepository {
+  FakeJournal([List<JournalEntry> rows = const []])
+    : super([...rows], (row) => row.id, (row) => row.petId);
+
+  /// Set to have nothing to show, not even a copy.
+  Object? loadFailure;
+
+  @override
+  Future<List<JournalEntry>> fetchForPet(String petId) async =>
+      loadFailure == null ? super.fetchForPet(petId) : throw loadFailure!;
 }
 
 class FakeDocuments implements DocumentsRepository {
@@ -230,12 +256,14 @@ class FakeRecords {
     List<Treatment> treatments = const [],
     List<VetVisit> vetVisits = const [],
     List<WeightEntry> weights = const [],
+    List<JournalEntry> journal = const [],
     List<PetDocument> documents = const [],
     List<FavoriteVet> favoriteVets = const [],
   }) : vaccinations = FakeVaccinations(vaccinations),
        treatments = FakeTreatments(treatments),
        vetVisits = FakeVetVisits(vetVisits),
        weights = FakeWeights(weights),
+       journal = FakeJournal(journal),
        documents = FakeDocuments(documents),
        favoriteVets = FakeFavoriteVets(favoriteVets);
 
@@ -243,6 +271,7 @@ class FakeRecords {
   final FakeTreatments treatments;
   final FakeVetVisits vetVisits;
   final FakeWeights weights;
+  final FakeJournal journal;
   final FakeDocuments documents;
   final FakeFavoriteVets favoriteVets;
 
@@ -251,6 +280,7 @@ class FakeRecords {
     treatmentsRepositoryProvider.overrideWithValue(treatments),
     vetVisitsRepositoryProvider.overrideWithValue(vetVisits),
     weightEntriesRepositoryProvider.overrideWithValue(weights),
+    journalRepositoryProvider.overrideWithValue(journal),
     documentsRepositoryProvider.overrideWithValue(documents),
     favoriteVetsRepositoryProvider.overrideWithValue(favoriteVets),
   ];

@@ -22,6 +22,7 @@ class FavoriteVetForm extends StatefulWidget {
 class _FavoriteVetFormState extends State<FavoriteVetForm> {
   late final _name = TextEditingController(text: widget.vet?.clinic.name);
   late final _phone = TextEditingController(text: widget.vet?.clinic.phone);
+  late final _onCallPhone = TextEditingController(text: widget.vet?.clinic.onCallPhone);
   late final _address = TextEditingController(text: widget.vet?.clinic.address);
   late bool _isMain = widget.vet?.isMain ?? false;
 
@@ -29,15 +30,21 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _onCallPhone.dispose();
     _address.dispose();
     super.dispose();
   }
 
   String? _validate() {
     if (_name.text.trim().isEmpty) return 'Indique le nom du vétérinaire.';
-    final phone = _phone.text.trim();
-    if (phone.isNotEmpty && !RegExp(r'^\+?[\d\s.()-]{3,}$').hasMatch(phone)) {
-      return 'Vérifie le numéro de téléphone.';
+    for (final (controller, name) in [
+      (_phone, 'de téléphone'),
+      (_onCallPhone, 'de garde'),
+    ]) {
+      final phone = controller.text.trim();
+      if (phone.isNotEmpty && !RegExp(r'^\+?[\d\s.()-]{3,}$').hasMatch(phone)) {
+        return 'Vérifie le numéro $name.';
+      }
     }
     return null;
   }
@@ -62,6 +69,7 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
           longitude: vet?.clinic.longitude,
           address: orNull(_address),
           phone: orNull(_phone),
+          onCallPhone: orNull(_onCallPhone),
         );
         await (vet == null
             ? repository.add(clinic)
@@ -79,6 +87,18 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
         LabeledField(
           label: 'Téléphone (facultatif)',
           child: TextField(controller: _phone, keyboardType: TextInputType.phone),
+        ),
+        LabeledField(
+          label: 'Numéro de garde (facultatif)',
+          child: TextField(
+            controller: _onCallPhone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              helperText: "Qui appeler quand c'est fermé : son répondeur le dit souvent. Tu le "
+                  'retrouveras dans Urgence.',
+              helperMaxLines: 3,
+            ),
+          ),
         ),
         LabeledField(
           label: 'Adresse (facultatif)',

@@ -11,6 +11,7 @@ class RecordTile extends StatelessWidget {
     required this.details,
     this.date,
     this.onEdit,
+    this.maxLines = 3,
     super.key,
   });
 
@@ -27,6 +28,9 @@ class RecordTile extends StatelessWidget {
   /// Called when the line is tapped anywhere. Null makes it read-only.
   final VoidCallback? onEdit;
 
+  /// How much of the details to show. Null for all of them.
+  final int? maxLines;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -40,8 +44,8 @@ class RecordTile extends StatelessWidget {
       title: Text(title),
       subtitle: Text(
         [if (dateBelow) date!, ...details].join(' · '),
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
       ),
       trailing: switch (date) {
         _ when dateBelow => null,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/vaccines.dart';
+import '../../models/pet_document.dart';
 import '../../models/vaccination.dart';
 import '../../providers/favorite_vets_provider.dart';
 import '../../providers/pets_provider.dart';
@@ -41,7 +42,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
   late final _id = widget.existing?.id ?? const Uuid().v4();
   late final _documents = DocumentsDraft(
     petId: widget.petId,
-    record: (source: ReminderSource.vaccination, id: _id),
+    record: (source: DocumentSource.vaccination, id: _id),
   );
   late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);

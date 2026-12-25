@@ -12,7 +12,7 @@ Treatment _course({
   DateTime? lastDay,
   bool endless = false,
   List<TimeOfDay> times = const [_morning, _evening],
-  Set<GivenDose> given = const {},
+  Iterable<GivenDose> given = const {},
 }) => Treatment(
   id: 't1',
   petId: 'p1',
@@ -21,7 +21,7 @@ Treatment _course({
   dateGiven: from ?? DateTime(2026, 12, 24),
   doseTimes: times,
   lastDay: endless ? null : lastDay ?? DateTime(2026, 12, 30),
-  given: given,
+  given: {for (final dose in given) dose: (by: null, at: null)},
 );
 
 void main() {
@@ -80,6 +80,20 @@ void main() {
         ],
       ]);
     }
+  });
+
+  test('says who ticked a dose, and when, as far as it is known', () {
+    const names = {'u1': 'toi', 'u2': 'Alix'};
+    final now = DateTime(2026, 12, 25, 9);
+    String? label(String? by, DateTime? at) => tickLabel((by: by, at: at), names, now: now);
+
+    expect(label('u2', DateTime(2026, 12, 25, 8, 12)), 'noté par Alix à 8 h 12');
+    expect(label('u1', DateTime(2026, 12, 24, 20)), 'noté par toi hier à 20 h');
+    expect(label('u2', DateTime(2026, 12, 23, 20)), 'noté par Alix le 23 déc. à 20 h');
+    // Someone who left the household.
+    expect(label('u3', DateTime(2026, 12, 25, 8, 12)), 'noté à 8 h 12');
+    expect(label('u2', null), 'noté par Alix');
+    expect(label(null, null), isNull);
   });
 
   test('something given once has no doses', () {

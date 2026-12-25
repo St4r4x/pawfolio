@@ -136,6 +136,23 @@ void main() {
       expect(find.text('Appeler'), findsOneWidget);
     });
 
+    testWidgets('keeps whom to call when it is closed', (tester) async {
+      records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc', phone: '01 42 00 00 00')]);
+      await pumpScreen(tester, const VetsScreen());
+      expect(find.text('Numéro de garde'), findsNothing);
+
+      await tapAndSettle(tester, find.text('Clinique du Parc'));
+      await tester.enterText(find.byType(TextField).at(3), 'la nuit');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.text('Vérifie le numéro de garde.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(3), '06 00 00 00 00');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.favoriteVets.rows.single.clinic.onCallPhone, '06 00 00 00 00');
+
+      await tapAndSettle(tester, find.text('Numéro de garde'));
+      expect(opened.single, Uri.parse('tel:0600000000'));
+    });
+
     testWidgets('adds a vet by hand, and goes to its address', (tester) async {
       records = FakeRecords();
       await pumpScreen(tester, const VetsScreen());
@@ -150,7 +167,7 @@ void main() {
       expect(find.text('Itinéraire'), findsNothing);
 
       await tapAndSettle(tester, find.text('Dr Martin'));
-      await tester.enterText(find.byType(TextField).at(3), '3 rue Haute, Lyon');
+      await tester.enterText(find.byType(TextField).at(4), '3 rue Haute, Lyon');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(records.favoriteVets.rows, hasLength(1));
 

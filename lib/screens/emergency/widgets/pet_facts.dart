@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../doses.dart';
 import '../../../formatting.dart';
+import '../../../models/journal_entry.dart';
 import '../../../models/pet.dart';
 import '../../../models/treatment.dart';
 import '../../../providers/clock_provider.dart';
+import '../../../providers/journal_provider.dart';
 import '../../../providers/treatments_provider.dart';
 import '../../../providers/weight_entries_provider.dart';
 import '../../../weights.dart';
@@ -25,6 +27,9 @@ class _PetFactsState extends ConsumerState<PetFacts> {
   /// How long a treatment given once may still matter.
   static const _recentDays = 30;
 
+  /// How long a symptom is worth telling right away.
+  static const _symptomDays = 7;
+
   late String _petId = widget.pets.first.id;
 
   @override
@@ -36,6 +41,10 @@ class _PetFactsState extends ConsumerState<PetFacts> {
     final treatments = [
       for (final treatment in ref.watch(treatmentsProvider(pet.id)).value ?? const <Treatment>[])
         if (treatment.isUnderWay(now: now) || _isRecent(treatment, now)) treatment,
+    ];
+    final symptoms = [
+      for (final entry in ref.watch(journalProvider(pet.id)).value ?? const <JournalEntry>[])
+        if (-daysUntil(entry.date, now: now) < _symptomDays) entry,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,6 +81,18 @@ class _PetFactsState extends ConsumerState<PetFacts> {
                                 '${treatment.isUnderWay(now: now) ? 'en cours' : 'le ${shortDate(treatment.dateGiven)}'}',
                         ].join('\n'),
                 ),
+                if (symptoms.isNotEmpty)
+                  _Fact(
+                    'Dans son journal',
+                    [
+                      for (final entry in symptoms)
+                        [
+                          entry.symptom.label,
+                          pastDayLabel(entry.date, time: entry.time, now: now),
+                          if (entry.symptom == Symptom.other) ?entry.notes,
+                        ].join(', '),
+                    ].join('\n'),
+                  ),
               ],
             ),
           ),

@@ -11,6 +11,7 @@ import '../../providers/calendar_feed_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
 import '../../providers/pets_provider.dart';
+import '../../providers/problems_provider.dart';
 import '../../providers/reminders_widget_provider.dart';
 import '../../providers/theme_mode_provider.dart';
 import '../../widgets/app_form_sheet.dart';
@@ -23,6 +24,7 @@ import 'widgets/first_name_form.dart';
 import 'widgets/household_section.dart';
 import 'widgets/notices_section.dart';
 import 'widgets/password_form.dart';
+import 'widgets/problem_form.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -31,6 +33,12 @@ class ProfileScreen extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     if (!await showFormSheet(context, const PasswordForm())) return;
     messenger.showSnackBar(const SnackBar(content: Text('Ton mot de passe a changé.')));
+  }
+
+  static Future<void> _tellProblem(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await showFormSheet(context, const ProblemForm())) return;
+    messenger.showSnackBar(const SnackBar(content: Text('Merci ! Ton message est bien parti.')));
   }
 
   @override
@@ -75,6 +83,25 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ],
+          const _SectionTitle('Aide'),
+          TileCard(
+            tiles: [
+              ListTile(
+                leading: const Icon(Icons.feedback_outlined),
+                title: const Text('Signaler un problème'),
+                subtitle: const Text('Une panne, un oubli, une idée'),
+                trailing: const _Chevron(),
+                onTap: () => _tellProblem(context),
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.bug_report_outlined),
+                title: const Text('Signaler les plantages'),
+                subtitle: const Text('Sans rien de ce que tu notes'),
+                value: ref.watch(sendsProblemsProvider).value ?? true,
+                onChanged: ref.read(sendsProblemsProvider.notifier).change,
+              ),
+            ],
+          ),
           const _SectionTitle('À propos'),
           TileCard(
             tiles: [

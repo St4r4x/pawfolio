@@ -65,6 +65,16 @@ class _VetActionsState extends ConsumerState<VetActions> {
             icon: const Icon(Icons.directions_outlined, size: 20),
             label: const Text('Itinéraire'),
           ),
+        if (clinic.onCallPhone case final phone?)
+          TextButton.icon(
+            style: style,
+            onPressed: () => _open(
+              phoneLink(phone),
+              'Appel impossible. Le numéro de garde est le ${phoneLabel(phone)}.',
+            ),
+            icon: const Icon(Icons.bedtime_outlined, size: 20),
+            label: const Text('Numéro de garde'),
+          ),
         if (_failure case final failure?) InlineError(failure),
       ],
     );

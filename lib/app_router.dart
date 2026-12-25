@@ -22,6 +22,7 @@ import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/pet_detail/pet_detail_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/records/documents_screen.dart';
+import 'screens/records/journal_screen.dart';
 import 'screens/records/treatments_screen.dart';
 import 'screens/records/vaccinations_screen.dart';
 import 'screens/records/vet_visits_screen.dart';
@@ -37,6 +38,7 @@ final _recordScreens = <String, Widget Function(String petId)>{
   'traitements': (petId) => TreatmentsScreen(petId: petId),
   'rendez-vous': (petId) => VetVisitsScreen(petId: petId),
   'poids': (petId) => WeightScreen(petId: petId),
+  'journal': (petId) => JournalScreen(petId: petId),
   'documents': (petId) => DocumentsScreen(petId: petId),
 };
 

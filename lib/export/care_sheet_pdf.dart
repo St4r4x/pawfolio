@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../care_sheet.dart';
 import '../models/pet.dart';
+import '../vets/vet_clinic.dart';
 import 'pdf_style.dart';
 
 /// Half a sheet of paper: read on a phone, where a full one would come out tiny.
@@ -89,6 +90,14 @@ Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) as
                   pw.UrlLink(
                     destination: '${vet.callLink}',
                     child: pw.Text(phone, style: const pw.TextStyle(color: pdfBrand)),
+                  ),
+                if (vet.onCallPhone case final phone?)
+                  pw.UrlLink(
+                    destination: '${phoneLink(phone)}',
+                    child: pw.Text(
+                      "Quand c'est fermé : $phone",
+                      style: const pw.TextStyle(color: pdfBrand),
+                    ),
                   ),
                 if (vet.address case final address?) pw.Text(clean(address)),
               ],

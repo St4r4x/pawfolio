@@ -126,6 +126,7 @@ void main() {
           latitude: 0,
           longitude: 0,
           phone: '04 72 00 00 00',
+          onCallPhone: '06 00 00 00 00',
         ),
       ),
     ]) {

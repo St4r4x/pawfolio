@@ -34,6 +34,7 @@ class EmergencyScreen extends ConsumerWidget {
       for (final pet in ref.watch(petsProvider).value ?? const <Pet>[])
         if (!pet.isInMemory) pet,
     ];
+    final ownVets = ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[];
     return Scaffold(
       appBar: AppBar(title: const Text('Urgence')),
       body: ListView(
@@ -43,7 +44,13 @@ class EmergencyScreen extends ConsumerWidget {
           const _Title('Ton véto'),
           const _OwnVets(),
           const SizedBox(height: 12),
-          Text('Fermé ? Appelle quand même : son répondeur dit souvent qui est de garde.', style: small),
+          Text(
+            ownVets.any((vet) => vet.clinic.onCallPhone != null)
+                ? 'Pas de réponse ? Appelle le véto de garde, juste en dessous.'
+                : 'Fermé ? Appelle quand même : son répondeur dit souvent qui est de garde. Une '
+                      'fois connu, ce numéro se note dans la fiche de ton véto.',
+            style: small,
+          ),
           const _Title('Le véto de garde'),
           _Contact(name: onCallVets.name, details: onCallVets.details, phone: onCallVets.phone),
           const _Title('Autour de toi'),
@@ -84,17 +91,22 @@ class _Title extends StatelessWidget {
 /// Someone to call: who they are, their number, and the way there.
 class _Contact extends ConsumerStatefulWidget {
   const _Contact({required this.name, required this.details, required this.phone})
-    : directions = null;
+    : onCallPhone = null,
+      directions = null;
 
   _Contact.vet(VetClinic clinic, {List<String> details = const []})
     : name = clinic.name,
       details = [?clinic.address, ...details],
       phone = clinic.phone,
+      onCallPhone = clinic.onCallPhone,
       directions = clinic.directionsLink;
 
   final String name;
   final List<String> details;
   final String? phone;
+
+  /// For when it is closed.
+  final String? onCallPhone;
   final Uri? directions;
 
   @override
@@ -116,19 +128,20 @@ class _ContactState extends ConsumerState<_Contact> {
 
   @override
   Widget build(BuildContext context) {
-    final _Contact(:name, :details, :phone, :directions) = widget;
+    final _Contact(:name, :details, :phone, :onCallPhone, :directions) = widget;
     final text = Theme.of(context).textTheme;
+    Widget button(String phone, String who) => FilledButton.icon(
+      onPressed: () => _open(
+        phoneLink(phone),
+        "Impossible d'ouvrir le téléphone. Compose le ${phoneLabel(phone)}.",
+      ),
+      icon: const Icon(Icons.call, size: 20),
+      // The number is there to be typed on another phone too.
+      label: Text(phoneLabel(phone), semanticsLabel: 'Appeler $who, ${phoneLabel(phone)}'),
+    );
     final call = phone == null
         ? Text("Son numéro n'est pas connu.", style: text.bodySmall)
-        : FilledButton.icon(
-            onPressed: () => _open(
-              phoneLink(phone),
-              "Impossible d'ouvrir le téléphone. Compose le ${phoneLabel(phone)}.",
-            ),
-            icon: const Icon(Icons.call, size: 20),
-            // The number is there to be typed on another phone too.
-            label: Text(phoneLabel(phone), semanticsLabel: 'Appeler $name, ${phoneLabel(phone)}'),
-          );
+        : button(phone, name);
     final way = directions == null
         ? null
         : TextButton(
@@ -145,6 +158,12 @@ class _ContactState extends ConsumerState<_Contact> {
             if (details.isNotEmpty) Text(details.join('\n'), style: text.bodySmall),
             const SizedBox(height: 12),
             if (usesLargeText(context)) ...[call, ?way] else Row(children: [Expanded(child: call), ?way]),
+            if (onCallPhone != null) ...[
+              const SizedBox(height: 12),
+              Text("Quand c'est fermé", style: text.bodySmall),
+              const SizedBox(height: 6),
+              button(onCallPhone, 'le numéro de garde de $name'),
+            ],
             if (_failure case final failure?) InlineError(failure),
           ],
         ),

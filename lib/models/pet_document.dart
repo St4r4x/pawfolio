@@ -1,4 +1,17 @@
-import '../reminders.dart';
+/// What a document can come with, by its name in the database.
+enum DocumentSource {
+  vaccination('vaccination'),
+  treatment('treatment'),
+  vetVisit('vet_visit'),
+  journal('journal');
+
+  const DocumentSource(this.json);
+
+  final String json;
+
+  static DocumentSource? fromJson(Object? json) =>
+      values.where((source) => source.json == json).firstOrNull;
+}
 
 /// A prescription, test result or any other paper, as a photo or a PDF.
 class PetDocument {
@@ -41,15 +54,15 @@ class PetDocument {
     path: json['path'] as String,
     mimeType: json['mime_type'] as String,
     createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
-    record: switch ((ReminderSource.fromJson(json['source']), json['record_id'])) {
+    record: switch ((DocumentSource.fromJson(json['source']), json['record_id'])) {
       (final source?, final String id) => (source: source, id: id),
       _ => null,
     },
   );
 }
 
-/// The vaccination, treatment or visit a document belongs to.
-typedef DocumentRecord = ({ReminderSource source, String id});
+/// The vaccination, treatment, visit or journal entry a document belongs to.
+typedef DocumentRecord = ({DocumentSource source, String id});
 
 /// "1 document", or null for none.
 String? documentCountLabel(List<PetDocument> documents, DocumentRecord record) =>

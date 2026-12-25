@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../doses.dart';
 import '../formatting.dart';
+import '../models/journal_entry.dart';
 import '../models/pet.dart';
 import '../models/treatment.dart';
 import '../weights.dart';
@@ -17,8 +18,15 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
   final style = await PdfStyle.load();
   final PdfStyle(:bold, :title, :clean, :heading) = style;
   const muted = PdfStyle.muted;
-  final PetExportData(:pet, :vaccinations, :treatments, :weightEntries, :vetVisits, :vetNames) =
-      data;
+  final PetExportData(
+    :pet,
+    :vaccinations,
+    :treatments,
+    :weightEntries,
+    :vetVisits,
+    :journal,
+    :vetNames,
+  ) = data;
   final weightUnit = WeightUnit.of(pet.species);
 
   /// What was written, under a heading. Tables run over several pages, with the names
@@ -52,8 +60,20 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
   ];
 
   final doc = pw.Document(title: '${pet.name}, carnet de santé', producer: 'Pawfolio');
-  final photo = await _readPhoto(data.photo);
-  final nothing = [vaccinations, treatments, weightEntries, vetVisits].every((it) => it.isEmpty);
+  // Sharp enough once printed, 3 cm wide.
+  final photo = await _readPhoto(data.photo, width: 400);
+  final journalPhotos = <(JournalEntry, pw.ImageProvider)>[
+    for (final entry in journal)
+      for (final photo in data.journalPhotos[entry.id] ?? const <Uint8List>[])
+        if (await _readPhoto(photo, width: 700) case final picture?) (entry, picture),
+  ];
+  final nothing = [
+    vaccinations,
+    treatments,
+    weightEntries,
+    vetVisits,
+    journal,
+  ].every((it) => it.isEmpty);
   doc.addPage(
     pw.MultiPage(
       pageTheme: style.page(PdfPageFormat.a4, margin: 40),
@@ -130,6 +150,45 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
           ],
         ),
         ...section(
+          'Journal',
+          {'Observation': 2, 'Date': 0, 'Notes': 3},
+          [
+            for (final e in journal)
+              [e.symptom.label, withTime(shortDate(e.date), e.time), e.notes ?? ''],
+          ],
+        ),
+        if (journalPhotos.isNotEmpty) ...[
+          // With at least one row of them, not alone at the bottom of a page.
+          pw.NewPage(freeSpace: _photoSize + 40),
+          pw.SizedBox(height: 14),
+          pw.Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final (entry, picture) in journalPhotos)
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.SizedBox(
+                      width: _photoSize,
+                      height: _photoSize,
+                      child: pw.ClipRRect(
+                        horizontalRadius: 8,
+                        verticalRadius: 8,
+                        child: pw.Image(picture, fit: pw.BoxFit.cover),
+                      ),
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      clean('${entry.symptom.label}, ${dayMonth(entry.date)}'),
+                      style: muted,
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+        ...section(
           pet.targetWeight == null
               ? 'Poids'
               : 'Poids (cible : ${weightUnit.rangeLabel(pet.targetWeight!)})',
@@ -152,6 +211,9 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
   return doc.save();
 }
 
+/// Three across an A4 page.
+const _photoSize = 160.0;
+
 /// Who the pet is, below its name.
 List<String> identityLines(Pet pet, {required DateTime now}) => [
   petDescription(pet, now: now),
@@ -162,11 +224,10 @@ List<String> identityLines(Pet pet, {required DateTime now}) => [
 
 /// Read by the engine, which knows every kind of picture the app can show, unlike the
 /// PDF library. Null when it can't be read: better without it than no PDF.
-Future<pw.ImageProvider?> _readPhoto(Uint8List? bytes) async {
+Future<pw.ImageProvider?> _readPhoto(Uint8List? bytes, {required int width}) async {
   if (bytes == null) return null;
   try {
-    // Sharp enough once printed, 3 cm wide.
-    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 400);
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: width);
     final image = (await codec.getNextFrame()).image;
     final pixels = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
     return pw.RawImage(

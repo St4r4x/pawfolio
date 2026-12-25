@@ -25,6 +25,7 @@ class FavoriteVetsRepository {
       'name': clinic.name,
       'address': clinic.address,
       'phone': clinic.phone,
+      'on_call_phone': clinic.onCallPhone,
       'latitude': clinic.latitude,
       'longitude': clinic.longitude,
     });
@@ -39,6 +40,7 @@ class FavoriteVetsRepository {
           'name': vet.clinic.name,
           'address': vet.clinic.address,
           'phone': vet.clinic.phone,
+          'on_call_phone': vet.clinic.onCallPhone,
         })
         .eq('place_id', vet.clinic.id);
   }

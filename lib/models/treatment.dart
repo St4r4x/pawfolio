@@ -5,6 +5,18 @@ import '../date_only.dart';
 /// A dose of a treatment over several days: which one of which day.
 typedef GivenDose = ({DateTime day, int number});
 
+/// Who ticked a dose, by user id, and when. Unknown for the oldest ones, and for someone
+/// who deleted their account.
+typedef DoseTick = ({String? by, DateTime? at});
+
+DoseTick doseTickFromJson(Map<String, dynamic> json) => (
+  by: json['given_by'] as String?,
+  at: switch (json['given_at']) {
+    final String at => DateTime.parse(at).toLocal(),
+    _ => null,
+  },
+);
+
 class Treatment {
   const Treatment({
     required this.id,
@@ -47,7 +59,7 @@ class Treatment {
   final DateTime? lastDay;
 
   /// The latest doses that were ticked, not all of them: nothing shows the others.
-  final Set<GivenDose> given;
+  final Map<GivenDose, DoseTick> given;
 
   factory Treatment.fromJson(Map<String, dynamic> json) => Treatment(
         id: json['id'] as String,
@@ -67,7 +79,8 @@ class Treatment {
         lastDay: json['last_day'] == null ? null : DateTime.parse(json['last_day'] as String),
         given: {
           for (final dose in json['treatment_doses'] as List<dynamic>? ?? const [])
-            (day: DateTime.parse(dose['day'] as String), number: dose['number'] as int),
+            (day: DateTime.parse(dose['day'] as String), number: dose['number'] as int):
+                doseTickFromJson(dose as Map<String, dynamic>),
         },
       );
 

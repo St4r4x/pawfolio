@@ -41,9 +41,10 @@ class DocumentsDraft {
 
 /// The documents of a record, inside its form.
 class DocumentsField extends ConsumerStatefulWidget {
-  const DocumentsField(this.draft, {super.key});
+  const DocumentsField(this.draft, {this.label = 'Documents (facultatif)', super.key});
 
   final DocumentsDraft draft;
+  final String label;
 
   @override
   ConsumerState<DocumentsField> createState() => _DocumentsFieldState();
@@ -89,7 +90,7 @@ class _DocumentsFieldState extends ConsumerState<DocumentsField> {
         ),
     ];
     return LabeledField(
-      label: 'Documents (facultatif)',
+      label: widget.label,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

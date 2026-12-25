@@ -19,6 +19,18 @@ final householdProvider = FutureProvider<List<HouseholdPerson>>((ref) {
   return ref.watch(householdRepositoryProvider).fetchPeople();
 });
 
+/// What to call each person of the household, by id: "toi", or their first name. Empty
+/// with nobody else in it: there is no one to tell apart.
+final householdNamesProvider = Provider<Map<String, String>>((ref) {
+  final people = ref.watch(householdProvider).value ?? const [];
+  if (people.length < 2) return const {};
+  final me = ref.watch(currentUserIdProvider).value;
+  return {
+    for (final (:userId, :firstName) in people)
+      userId: userId == me ? 'toi' : firstName ?? "quelqu'un du foyer",
+  };
+});
+
 /// To call after joining or leaving: other pets and vets come and go. Their
 /// reminders follow the pets.
 void refreshHousehold(ProviderContainer container) {

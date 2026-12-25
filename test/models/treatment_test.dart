@@ -83,7 +83,14 @@ void main() {
       'dose_times': ['08:00:00', '20:30:00'],
       'last_day': '2026-12-30',
       'treatment_doses': [
-        {'day': '2026-12-24', 'number': 1},
+        {
+          'day': '2026-12-24',
+          'number': 1,
+          'given_by': 'u2',
+          'given_at': '2026-12-24T19:12:00+00:00',
+        },
+        // From before the app kept who did it.
+        {'day': '2026-12-25', 'number': 0, 'given_by': null, 'given_at': null},
       ],
     };
     final treatment = Treatment.fromJson(json);
@@ -92,7 +99,13 @@ void main() {
       TimeOfDay(hour: 20, minute: 30),
     ]);
     expect(treatment.lastDay, DateTime(2026, 12, 30));
-    expect(treatment.given, {(day: DateTime(2026, 12, 24), number: 1)});
+    expect(treatment.given, {
+      (day: DateTime(2026, 12, 24), number: 1): (
+        by: 'u2',
+        at: DateTime.utc(2026, 12, 24, 19, 12).toLocal(),
+      ),
+      (day: DateTime(2026, 12, 25), number: 0): (by: null, at: null),
+    });
 
     final sent = treatment.toInsertJson();
     expect(sent['dose_times'], ['08:00', '20:30']);

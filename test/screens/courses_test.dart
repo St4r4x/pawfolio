@@ -6,6 +6,8 @@ import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/notifications/notice_tap.dart';
+import 'package:pawfolio/providers/current_user_id_provider.dart';
+import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
@@ -14,6 +16,7 @@ import 'package:pawfolio/screens/records/treatments_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
 
 import '../due_item.dart';
+import '../fake_household.dart';
 import '../fake_records.dart';
 
 const _morning = TimeOfDay(hour: 8, minute: 0);
@@ -23,6 +26,7 @@ const _evening = TimeOfDay(hour: 20, minute: 0);
 void main() {
   late FakeRecords records;
   late List<Pet> pets;
+  late FakeHousehold household;
 
   /// The time it is for the reminders.
   late DateTime now;
@@ -34,6 +38,7 @@ void main() {
     int? last = 5,
     DateTime? nextDueDate,
     String? amount,
+    Map<GivenDose, DoseTick> given = const {},
   }) => Treatment(
     id: id,
     petId: 'p1',
@@ -44,10 +49,12 @@ void main() {
     nextDueDate: nextDueDate,
     doseTimes: const [_morning, _evening],
     lastDay: last == null ? null : inDays(last),
+    given: given,
   );
 
   setUp(() {
     records = FakeRecords();
+    household = FakeHousehold();
     pets = const [Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')];
     now = inDays(0).add(const Duration(hours: 9));
   });
@@ -61,6 +68,8 @@ void main() {
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => pets),
+          currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+          householdRepositoryProvider.overrideWithValue(household),
           upcomingRemindersProvider.overrideWith(
             (ref) async => [
               for (final row in records.treatments.rows)
@@ -280,10 +289,44 @@ void main() {
 
       await tap(tester, '20 h');
       expect((ticked('8 h'), ticked('20 h')), (false, true));
-      expect(records.treatments.rows.first.given, {(day: inDays(0), number: 1)});
+      expect(records.treatments.rows.first.given.keys, {(day: inDays(0), number: 1)});
 
       await tap(tester, '20 h');
       expect((ticked('8 h'), ticked('20 h')), (false, false));
+    });
+
+    testWidgets('says who gave each dose, in a household', (tester) async {
+      final given = {
+        (day: inDays(0), number: 0): (
+          by: 'u2',
+          at: inDays(0).add(const Duration(hours: 8, minutes: 12)),
+        ),
+      };
+      records.treatments.rows.add(course(given: given));
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      expect(find.textContaining('noté'), findsNothing, reason: 'there is nobody else');
+
+      household.people = [(userId: 'u1', firstName: 'Camille'), (userId: 'u2', firstName: 'Alix')];
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      expect(find.text('8 h : noté par Alix à 8 h 12'), findsOneWidget);
+
+      await tap(tester, '20 h');
+      expect(find.textContaining('20 h : noté par toi à '), findsOneWidget);
+    });
+
+    testWidgets('says so when someone just gave it', (tester) async {
+      household.people = [(userId: 'u1', firstName: 'Camille'), (userId: 'u2', firstName: 'Alix')];
+      records.treatments
+        ..rows.add(course())
+        ..tickedBefore = (by: 'u2', at: inDays(0).add(const Duration(hours: 8, minutes: 12)));
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      await tap(tester, '8 h');
+      expect(
+        find.text('Amoxicilline : déjà noté par Alix à 8 h 12.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, '8 h')).selected, isTrue);
     });
 
     testWidgets('says so when a dose could not be noted', (tester) async {
@@ -313,7 +356,7 @@ void main() {
       expect(find.text('Reporter'), findsNothing);
 
       await tap(tester, 'Donné');
-      expect(records.treatments.rows.single.given, {(day: inDays(0), number: 0)});
+      expect(records.treatments.rows.single.given.keys, {(day: inDays(0), number: 0)});
       expect(find.text("Amoxicilline : c'est noté pour Rex."), findsOneWidget);
       // It is 9 o'clock: too early for this evening's.
       expect(find.text("Rex · aujourd'hui à 20\u00a0h"), findsOneWidget);
@@ -322,6 +365,22 @@ void main() {
       await tap(tester, 'Annuler');
       expect(records.treatments.rows.single.given, isEmpty);
       expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+    });
+
+    testWidgets('says who gave it first, with nothing to take back', (tester) async {
+      records.treatments
+        ..rows.add(course())
+        ..tickedBefore = (by: 'u2', at: inDays(0).add(const Duration(hours: 8, minutes: 12)));
+      await pump(tester, const RemindersScreen());
+      household.people = [(userId: 'u1', firstName: 'Camille'), (userId: 'u2', firstName: 'Alix')];
+
+      await tap(tester, 'Donné');
+      expect(
+        find.text('Amoxicilline : déjà noté par Alix à 8 h 12.'),
+        findsOneWidget,
+      );
+      expect(find.text('Annuler'), findsNothing);
+      expect(find.text("Rex · aujourd'hui à 20\u00a0h"), findsOneWidget);
     });
 
     testWidgets('of last night is late until this morning\'s', (tester) async {
@@ -351,7 +410,7 @@ void main() {
       }
 
       await tapNotice();
-      expect(records.treatments.rows.single.given, {(day: inDays(0), number: 0)});
+      expect(records.treatments.rows.single.given.keys, {(day: inDays(0), number: 0)});
       expect(find.text("Amoxicilline : c'est noté pour Rex."), findsOneWidget);
 
       // By then the reminder is about this evening's.

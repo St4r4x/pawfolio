@@ -21,6 +21,7 @@ import '../../records/treatment_form.dart';
 import '../../records/vaccination_form.dart';
 import '../../records/vet_visit_form.dart';
 import '../../records/weight_form.dart';
+import '../../../widgets/already_given.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/date_field.dart';
 
@@ -124,8 +125,10 @@ Future<void> _give(
   final container = ProviderScope.containerOf(context, listen: false);
   Future<bool> attempt({required bool given}) async {
     try {
-      await setGiven(container, course, dose, given: given);
-      return true;
+      final before = await setGiven(container, course, dose, given: given);
+      if (before == null) return true;
+      await showAlreadyGiven(messenger, container, course, before);
+      return false;
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
       return false;

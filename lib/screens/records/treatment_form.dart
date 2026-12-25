@@ -7,6 +7,7 @@ import '../../barcode/barcode_scanner_page.dart';
 import '../../browser.dart';
 import '../../formatting.dart';
 import '../../models/pet.dart';
+import '../../models/pet_document.dart';
 import '../../models/treatment.dart';
 import '../../providers/barcode_providers.dart';
 import '../../providers/pets_provider.dart';
@@ -45,7 +46,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
   late final _id = widget.existing?.id ?? const Uuid().v4();
   late final _documents = DocumentsDraft(
     petId: widget.petId,
-    record: (source: ReminderSource.treatment, id: _id),
+    record: (source: DocumentSource.treatment, id: _id),
   );
   late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
   late final _amount = TextEditingController(text: (widget.existing ?? widget.renews)?.amount);

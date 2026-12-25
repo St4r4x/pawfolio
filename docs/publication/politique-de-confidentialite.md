@@ -19,11 +19,20 @@ Pour toute question ou demande : [adresse email de contact].
 | La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, photo | Tenir leur carnet |
 | Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
 | Leurs vaccins, traitements, visites, poids et rappels | Tenir leur carnet et te prévenir à temps |
+| Leur journal : symptômes et observations, avec tes notes et tes photos | Les montrer à ton vétérinaire |
+| Qui a noté une prise de médicament, et quand | Éviter de la donner deux fois dans un foyer |
 | Les documents que tu ajoutes (ordonnances, analyses, passeport) | Les retrouver au même endroit |
-| Tes vétérinaires favoris | Les appeler et t'y rendre |
+| Tes vétérinaires favoris, avec leur numéro de garde si tu le notes | Les appeler et t'y rendre |
 | Les personnes de ton foyer, si tu en invites | Partager le carnet avec elles |
+| Tes messages envoyés avec « Signaler un problème » | Corriger l'application |
+| Les plantages : description technique de l'erreur, version de Pawfolio, type de téléphone | Corriger l'application |
 
 Pawfolio n'affiche pas de publicité, ne mesure pas ton usage et ne vend aucune donnée.
+
+**Plantages** : ils partent tout seuls quand tu es connecté, et sont liés à ton compte.
+L'application en retire les adresses, les noms de fichiers et les valeurs saisies. Pour ne plus
+les envoyer, coupe « Signaler les plantages » dans Profil. Un message que tu écris part avec les
+dernières erreurs rencontrées par l'application, même si ce réglage est coupé.
 
 ## Où sont ces données
 
@@ -31,8 +40,8 @@ Elles sont hébergées par Supabase dans l'Union européenne (Paris). Les échan
 l'application sont chiffrés. Les autres utilisateurs ne peuvent pas lire ton carnet.
 
 **Si tu partages un foyer**, ses membres voient et peuvent modifier la fiche, l'historique et les
-documents de tes animaux, ainsi que tes vétérinaires favoris. Ils voient ton prénom, pas ton
-adresse email. Tu peux quitter le foyer à tout moment : ils perdent alors cet accès.
+documents de tes animaux, ainsi que tes vétérinaires favoris. Ils voient ton prénom, aussi à côté
+des prises que tu as notées, mais pas ton adresse email. Tu peux quitter le foyer à tout moment : ils perdent alors cet accès.
 
 Trois précisions :
 
@@ -79,7 +88,8 @@ Tant que ton compte existe. Tu peux supprimer à tout moment un élément, un an
 ## Supprimer ton compte
 
 **Dans l'application** : Profil, puis « Supprimer mon compte ». Ton compte, tes animaux, leur
-historique, leurs photos et leurs documents sont supprimés aussitôt.
+historique, leurs photos et leurs documents sont supprimés aussitôt, comme les problèmes que tu as
+signalés. Les prises que tu as notées pour l'animal d'un autre membre du foyer restent, sans ton nom.
 
 **Sans l'application** : écris à [adresse email de contact] depuis l'adresse de ton compte. La
 demande est traitée sous 30 jours.
@@ -93,8 +103,8 @@ Tu peux demander à consulter, corriger, récupérer ou supprimer tes données, 
 usage, à [adresse email de contact]. L'application permet aussi d'exporter la fiche d'un animal en
 PDF ou en JSON. Si la réponse ne te convient pas, tu peux saisir la [CNIL](https://www.cnil.fr).
 
-La base légale de ces traitements est l'exécution du service que tu demandes et, pour ta
-position, ton accord.
+La base légale de ces traitements est l'exécution du service que tu demandes, ton accord pour ta
+position et, pour les plantages, l'intérêt légitime à corriger l'application.
 
 ## Changements
 
