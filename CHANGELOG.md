@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [1.3.0] - 2026-12-25
 
 ### Added
+- A new version installs from the home screen: Pawfolio downloads it, then opens
+  Android's installer. It used to be up to the browser, and to the user to find the
+  file.
 - "Peser", on each pet of the home screen, which also wishes them a happy birthday.
 - A vaccine or a treatment still to do is announced once more, three days later.
 - "Reporter" accepts any later date.

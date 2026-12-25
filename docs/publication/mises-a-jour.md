@@ -4,6 +4,8 @@ Les changements s'accumulent sur `main` sans déranger personne. Quand il y en a
 version, GitHub construit l'APK, le signe et le publie dans les
 [versions du dépôt](https://github.com/St4r4x/pawfolio/releases). L'application installée le voit et
 affiche « Nouvelle version disponible » sur l'accueil : un seul téléchargement pour tout le lot.
+Depuis la 1.3.0, elle la télécharge elle-même et ouvre l'installateur d'Android, qui demande de
+confirmer. La première fois, il faut aussi autoriser Pawfolio à installer des applications.
 
 Le dépôt est public : n'importe qui peut télécharger ces versions.
 

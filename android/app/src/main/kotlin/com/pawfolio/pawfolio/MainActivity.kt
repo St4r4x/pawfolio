@@ -3,10 +3,12 @@ package com.pawfolio.pawfolio
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.CalendarContract
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -32,7 +34,27 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // The other side is lib/app_installer.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pawfolio/updates")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "install" -> {
+                        openInstaller(File(call.arguments as String))
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
+
+    private fun openInstaller(app: File) = startActivity(
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(
+                FileProvider.getUriForFile(this, "$packageName.updates", app),
+                "application/vnd.android.package-archive",
+            )
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+    )
 
     /** Opens a new event, filled in. False without a calendar app to show it. */
     private fun addToCalendar(call: MethodCall): Boolean {

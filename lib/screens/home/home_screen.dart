@@ -113,37 +113,78 @@ class _Greeting extends ConsumerWidget {
   }
 }
 
-/// A newer version of the app can be downloaded. The phone's browser does it,
-/// then offers to install it over this one.
+/// A newer version of the app, installed in one tap. Android asks for confirmation.
 class _NewVersion extends ConsumerWidget {
   const _NewVersion(this.download);
 
   final Uri download;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Card(
-    child: ListTile(
-      leading: const Icon(Icons.system_update_outlined),
-      title: const Text('Nouvelle version disponible'),
-      subtitle: const Text("Télécharge-la, puis ouvre le fichier pour l'installer."),
-      trailing: Icon(
-        Icons.download,
-        size: 20,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:percent, :failed) = ref.watch(updateDownloadProvider);
+    void install() => ref.read(updateDownloadProvider.notifier).start(download);
+    const leading = Icon(Icons.system_update_outlined);
+
+    if (percent != null) {
+      return Card(
+        child: ListTile(
+          leading: leading,
+          title: Text('Téléchargement : $percent %'),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              const Text('Android te demandera ensuite de confirmer.'),
+              ExcludeSemantics(child: LinearProgressIndicator(value: percent / 100)),
+            ],
+          ),
+        ),
+      );
+    }
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            leading: leading,
+            title: const Text('Nouvelle version disponible'),
+            subtitle: Text(
+              failed
+                  ? "L'installation n'a pas abouti. Vérifie ta connexion, puis réessaie."
+                  : "Touche ici pour l'installer. Tes données ne bougent pas.",
+            ),
+            trailing: Icon(
+              failed ? Icons.refresh : Icons.download,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            onTap: install,
+          ),
+          if (failed)
+            Padding(
+              // Lined up with the text above.
+              padding: const EdgeInsets.fromLTRB(44, 0, 16, 8),
+              child: TextButton(
+                onPressed: () => _openInBrowser(context, ref),
+                child: const Text('Télécharger avec le navigateur'),
+              ),
+            ),
+        ],
       ),
-      onTap: () async {
-        final messenger = ScaffoldMessenger.of(context);
-        try {
-          await ref.read(linkOpenerProvider)(download);
-        } catch (error) {
-          debugPrint('$error');
-          messenger.showSnackBar(
-            const SnackBar(content: Text("Impossible d'ouvrir le téléchargement.")),
-          );
-        }
-      },
-    ),
-  );
+    );
+  }
+
+  Future<void> _openInBrowser(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(linkOpenerProvider)(download);
+    } catch (error) {
+      debugPrint('$error');
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Impossible d'ouvrir le téléchargement.")),
+      );
+    }
+  }
 }
 
 /// A pet's birthday, the day it comes.

@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Installs the versions downloaded from GitHub. To be removed for Google Play,
+         see docs/publication/publier-sur-google-play.md. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="Pawfolio"
         android:name="${applicationName}"
@@ -54,6 +57,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/reminders_widget" />
         </receiver>
+        <!-- Lets Android's installer read a downloaded version, and nothing else. -->
+        <provider
+            android:name=".UpdatesProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/updates" />
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

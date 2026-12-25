@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pawfolio/app_installer.dart';
 import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
@@ -51,6 +52,22 @@ class _SwitchingPetsRepository implements PetsRepository {
 
   @override
   Future<void> delete(Pet pet) async {}
+}
+
+class _FakeInstaller implements AppInstaller {
+  Completer<void> done = Completer();
+  late void Function(double) onProgress;
+  Uri? asked;
+
+  @override
+  Future<void> install(Uri download, {required void Function(double) onProgress}) {
+    asked = download;
+    this.onProgress = onProgress;
+    return done.future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -261,14 +278,16 @@ void main() {
     expect(find.text('Prochain rappel : Rage (Rex), le 12 janv. 2099.'), findsOneWidget);
   });
 
-  testWidgets('offers to download a newer version, even without a pet', (tester) async {
+  testWidgets('installs a newer version, even without a pet', (tester) async {
     final download = Uri.parse('https://github.com/pawfolio.apk');
     final opened = <Uri>[];
+    final installer = _FakeInstaller();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => <Pet>[]),
           appUpdateProvider.overrideWith((ref) async => download),
+          appInstallerProvider.overrideWithValue(installer),
           linkOpenerProvider.overrideWithValue((link) async => opened.add(link)),
         ],
         child: const MaterialApp(home: HomeScreen()),
@@ -277,6 +296,25 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Nouvelle version disponible'));
+    await tester.pump();
+    installer.onProgress(0.426);
+    await tester.pump();
+    expect(installer.asked, download);
+    expect(find.text('Téléchargement : 42 %'), findsOneWidget);
+
+    // Failed on the way: one more try, or the browser.
+    installer.done.completeError(Exception('boom'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("L'installation n'a pas abouti."), findsOneWidget);
+    await tester.tap(find.text('Télécharger avec le navigateur'));
     expect(opened, [download]);
+
+    installer.done = Completer();
+    await tester.tap(find.text('Nouvelle version disponible'));
+    await tester.pump();
+    expect(find.text('Téléchargement : 0 %'), findsOneWidget);
+    installer.done.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Touche ici pour l'installer."), findsOneWidget);
   });
 }
