@@ -96,6 +96,21 @@ base. Rien ici ne coûte d'argent.
 
 - 🟢 « Ajouter un autre animal » à la fin, pour ceux qui en ont plusieurs.
 
+## Sur iPhone
+
+Pas encore décidé. Essai du 25 décembre 2026 : l'application se construit pour le web sans rien
+changer, et la connexion, l'accueil, les rappels, l'urgence et le profil s'affichent bien à la
+taille d'un iPhone. L'essai s'est fait dans Chromium, pas dans Safari.
+
+- ⭐ 🟡 **Version web gratuite**, à ajouter à l'écran d'accueil depuis Safari. Hébergée par GitHub
+  Pages, et mise à jour avec chaque version Android. À vérifier sur un vrai iPhone : photos,
+  documents, code-barres, position, partage.
+- 🟡 **Rappels dans le calendrier de l'iPhone**, avec un fichier à ouvrir. Sans serveur.
+- 🔴 🗄️ **Vraies notifications sur la version web.** Il faut iOS 16.4, l'application ajoutée à
+  l'écran d'accueil, et un envoi chaque jour depuis Supabase.
+- 🔴 **Application sur l'App Store ou TestFlight.** Demande le compte développeur d'Apple, à
+  99 dollars par an. Attend une décision sur le budget.
+
 ## Partout
 
 - 🔴 Noter sans réseau, et envoyer au retour de la connexion. Hors ligne, on peut seulement lire.
