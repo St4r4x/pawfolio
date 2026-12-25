@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../data/vaccines.dart';
 import '../../models/vaccination.dart';
+import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/vaccinations_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
+import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
@@ -51,6 +54,26 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
     ),
     _ => null,
   };
+
+  /// Most vaccines are among a few: one tap instead of a name to type. Only for
+  /// a new one, the others have their name already.
+  Widget _suggestions() {
+    final pet = ref
+        .watch(petsProvider)
+        .value
+        ?.where((pet) => pet.id == widget.petId)
+        .firstOrNull;
+    final given = ref.watch(vaccinationsProvider(widget.petId)).value ?? const <Vaccination>[];
+    final names = suggestedVaccines(pet?.species, given.map((vaccination) => vaccination.name));
+    return ListenableBuilder(
+      listenable: _name,
+      builder: (context, _) => ChoiceChips(
+        options: {for (final name in names) name: name},
+        value: _name.text.trim(),
+        onChanged: (name) => _name.text = name,
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -104,12 +127,19 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
               refreshes: [vaccinationsProvider(widget.petId), upcomingRemindersProvider],
             ),
       fields: [
-        LabeledField(
-          label: 'Nom du vaccin',
-          child: TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.sentences,
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            LabeledField(
+              label: 'Nom du vaccin',
+              child: TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.sentences,
+              ),
+            ),
+            if (existing == null && widget.renews == null) _suggestions(),
+          ],
         ),
         DateField(
           label: 'Fait le',

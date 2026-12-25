@@ -12,6 +12,7 @@ import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/widgets/pet_avatar.dart';
@@ -309,6 +310,54 @@ void main() {
       expect(find.text('Vaccin · Lot A12'), findsOneWidget);
       // Only what has been done: the visit to come is on its tile.
       expect(find.text('2099'), findsNothing);
+    });
+
+    testWidgets('the history can be limited to one kind of record', (tester) async {
+      final records = FakeRecords(
+        vaccinations: [
+          Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2023)),
+        ],
+        weights: [
+          WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024)),
+        ],
+      );
+      await pumpPage(tester, records: records);
+      Finder kind(String label) => find.widgetWithText(ChoiceChip, label);
+      // Only what there is.
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(kind('Traitements'), findsNothing);
+
+      await tester.tap(kind('Vaccins'));
+      await tester.pumpAndSettle();
+      expect(find.text('2023'), findsOneWidget);
+      expect(find.text('2024'), findsNothing);
+
+      await tester.tap(kind('Tout'));
+      await tester.pumpAndSettle();
+      expect(find.text('2024'), findsOneWidget);
+    });
+
+    testWidgets('the history shows everything again once its kind is gone', (tester) async {
+      final records = FakeRecords(
+        vaccinations: [
+          Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2023)),
+        ],
+        weights: [
+          WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024)),
+        ],
+      );
+      await pumpPage(tester, records: records);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Vaccins'));
+      await tester.pumpAndSettle();
+
+      records.vaccinations.rows.clear();
+      ProviderScope.containerOf(
+        tester.element(find.byType(PetDetailScreen)),
+      ).invalidate(vaccinationsProvider('p1'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text('2024'), findsOneWidget);
     });
 
     testWidgets('a line of the history opens it for editing', (tester) async {

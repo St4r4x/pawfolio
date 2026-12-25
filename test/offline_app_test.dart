@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/main.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -31,7 +32,11 @@ void main() {
   );
 
   testWidgets('shows the record as it was, and says so', (tester) async {
-    await tester.pumpWidget(pawfolio());
+    final container = pawfolioContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const PawfolioApp()),
+    );
     for (var second = 0; second < 15; second++) {
       await tester.pump(const Duration(seconds: 1));
     }

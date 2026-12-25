@@ -49,7 +49,7 @@ class VetsMap extends StatelessWidget {
                 Marker(point: center, width: 22, height: 22, child: const _Origin()),
                 for (final clinic in clinics)
                   Marker(
-                    point: LatLng(clinic.latitude, clinic.longitude),
+                    point: clinic.position!,
                     width: 48,
                     height: 48,
                     child: _Pin(

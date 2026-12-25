@@ -323,6 +323,12 @@ ThemeData _buildTheme(_Palette p) {
       contentTextStyle: text.bodyMedium,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
+    popupMenuTheme: PopupMenuThemeData(
+      // A menu lies on cards: in the dark, a shadow alone wouldn't set it apart.
+      color: p.brightness == Brightness.light ? p.card : p.field,
+      labelTextStyle: WidgetStatePropertyAll(text.bodyLarge),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: colors.inverseSurface,

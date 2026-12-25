@@ -20,10 +20,17 @@ class ReminderScheduler {
   Future<void> _lastRun = Future.value();
   bool _askedForPermission = false;
 
-  Future<void> init() async {
+  /// Calls [onOpened] each time a notification is tapped, including the one that
+  /// started the app.
+  Future<void> init({required VoidCallback onOpened}) async {
     tzdata.initializeTimeZones();
     const androidInit = AndroidInitializationSettings('ic_notification');
-    await _plugin.initialize(settings: const InitializationSettings(android: androidInit));
+    await _plugin.initialize(
+      settings: const InitializationSettings(android: androidInit),
+      onDidReceiveNotificationResponse: (_) => onOpened(),
+    );
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) onOpened();
   }
 
   /// Asks to send notifications, once there is one to send: before that, there

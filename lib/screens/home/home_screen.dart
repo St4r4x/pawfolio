@@ -156,6 +156,9 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
+/// How many reminders the home screen shows, before the pets.
+const _shown = 3;
+
 /// What is late or due within a week, the most pressing first.
 class _ToDo extends ConsumerWidget {
   const _ToDo();
@@ -184,13 +187,14 @@ class _ToDo extends ConsumerWidget {
               data: (reminders) {
                 final pressing = reminders
                     .where((item) => item.urgency != ReminderUrgency.later)
-                    .take(3);
+                    .toList();
                 return TileCard(
                   tiles: pressing.isEmpty
                       ? [_NothingToDo(next: reminders.firstOrNull)]
                       : [
-                          for (final item in pressing)
+                          for (final item in pressing.take(_shown))
                             ReminderTile(item, actions: ReminderTileActions.done),
+                          if (pressing.length > _shown) _MoreToDo(pressing.length - _shown),
                         ],
                 );
               },
@@ -198,6 +202,25 @@ class _ToDo extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// How many reminders are as pressing as those above, but left out.
+class _MoreToDo extends StatelessWidget {
+  const _MoreToDo(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+    title: Text(count == 1 ? 'Et 1 autre rappel' : 'Et $count autres rappels'),
+    trailing: Icon(
+      Icons.chevron_right,
+      size: 20,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+    onTap: () => context.go('/reminders'),
+  );
 }
 
 class _NothingToDo extends StatelessWidget {

@@ -156,7 +156,9 @@ void main() {
     expect(pill('Plume'), findsNothing);
   });
 
-  testWidgets('"Tout voir" opens the Rappels tab, not a page over the home one', (tester) async {
+  testWidgets('"Tout voir" and "Et 2 autres rappels" open the Rappels tab, not a page over the home one', (
+    tester,
+  ) async {
     final router = GoRouter(
       routes: [
         StatefulShellRoute.indexedStack(
@@ -177,18 +179,24 @@ void main() {
           petsProvider.overrideWith(
             (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
           ),
-          upcomingRemindersProvider.overrideWith((ref) async => [dueItem('Rage', DateTime.now())]),
+          upcomingRemindersProvider.overrideWith(
+            (ref) async => [for (var i = 0; i < 5; i++) dueItem('Rage', DateTime.now())],
+          ),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tout voir'));
-    await tester.pumpAndSettle();
+    for (final link in ['Tout voir', 'Et 2 autres rappels']) {
+      router.go('/');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(link));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Tous les rappels'), findsOneWidget);
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+      expect(find.text('Tous les rappels'), findsOneWidget);
+      expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+    }
   });
 
   Future<void> pumpHome(WidgetTester tester, List<DueItem> reminders, {String? firstName}) async {
@@ -219,7 +227,9 @@ void main() {
     expect(find.text('Bonjour'), findsOneWidget);
   });
 
-  testWidgets('"À faire" keeps to three reminders of this week', (tester) async {
+  testWidgets('"À faire" keeps to three reminders of this week, and counts the others', (
+    tester,
+  ) async {
     await pumpHome(tester, [
       dueItem('Rage', inDays(-35)),
       dueItem('Milbemax', inDays(0)),
@@ -229,9 +239,19 @@ void main() {
 
     expect(find.byType(ReminderTile), findsNWidgets(3));
     expect(find.text('Typhus'), findsNothing);
+    expect(find.text('Et 1 autre rappel'), findsOneWidget);
     // An appointment is only there to be remembered.
     expect(find.text('Fait'), findsNWidgets(2));
     expect(find.text('Modifier'), findsNothing);
+  });
+
+  testWidgets('"À faire" leaves out what is due later without counting it', (tester) async {
+    await pumpHome(tester, [
+      for (final days in [0, 1, 2, 30]) dueItem('Rage', inDays(days)),
+    ]);
+
+    expect(find.byType(ReminderTile), findsNWidgets(3));
+    expect(find.textContaining('autre'), findsNothing);
   });
 
   testWidgets('with nothing due this week, says so and gives the next reminder', (tester) async {

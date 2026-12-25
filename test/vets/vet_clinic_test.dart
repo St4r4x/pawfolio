@@ -125,4 +125,10 @@ void main() {
       'https://www.google.com/maps/dir/?api=1&destination=48.5%2C2.25',
     );
   });
+
+  test('without a position, directions go to the address, if there is one', () {
+    const clinic = VetClinic(id: 'manual/1', name: 'Clinique', address: '3 rue Haute, Lyon');
+    expect(clinic.directionsLink!.queryParameters['destination'], '3 rue Haute, Lyon');
+    expect(const VetClinic(id: 'manual/1', name: 'Clinique').directionsLink, isNull);
+  });
 }

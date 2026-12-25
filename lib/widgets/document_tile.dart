@@ -14,6 +14,7 @@ class DocumentTile extends StatelessWidget {
     required this.onRemove,
     this.details,
     this.onTap,
+    this.onRename,
     super.key,
   });
 
@@ -22,6 +23,9 @@ class DocumentTile extends StatelessWidget {
   final String? details;
   final VoidCallback? onTap;
   final VoidCallback onRemove;
+
+  /// When set, a menu offers to rename or remove, instead of a bin.
+  final VoidCallback? onRename;
 
   @override
   Widget build(BuildContext context) {
@@ -35,11 +39,22 @@ class DocumentTile extends StatelessWidget {
       ),
       title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: details == null ? null : Text(details!),
-      trailing: IconButton(
-        icon: Icon(Icons.delete_outline, size: 20, color: colors.onSurfaceVariant),
-        tooltip: 'Supprimer $name',
-        onPressed: onRemove,
-      ),
+      trailing: switch (onRename) {
+        final onRename? => PopupMenuButton<VoidCallback>(
+          icon: Icon(Icons.more_vert, size: 20, color: colors.onSurfaceVariant),
+          tooltip: 'Options de $name',
+          onSelected: (action) => action(),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: onRename, child: const Text('Renommer')),
+            PopupMenuItem(value: onRemove, child: const Text('Supprimer')),
+          ],
+        ),
+        null => IconButton(
+          icon: Icon(Icons.delete_outline, size: 20, color: colors.onSurfaceVariant),
+          tooltip: 'Supprimer $name',
+          onPressed: onRemove,
+        ),
+      },
       onTap: onTap,
     );
   }

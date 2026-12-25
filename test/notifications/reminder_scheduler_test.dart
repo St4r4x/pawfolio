@@ -99,13 +99,55 @@ void main() {
     );
   });
 
+  group('a tapped notification', () {
+    var opened = 0;
+
+    Future<void> start({required bool byNotification}) async {
+      opened = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => switch (call.method) {
+          'initialize' => true,
+          'getNotificationAppLaunchDetails' => {
+            'notificationLaunchedApp': byNotification,
+            'notificationResponse': {'notificationId': 0, 'notificationResponseType': 0},
+          },
+          _ => null,
+        },
+      );
+      await ReminderScheduler(FlutterLocalNotificationsPlugin()).init(onOpened: () => opened++);
+    }
+
+    test('is reported when it started the app', () async {
+      await start(byNotification: true);
+      expect(opened, 1);
+    });
+
+    test('is reported when the app was already there', () async {
+      await start(byNotification: false);
+      expect(opened, 0);
+
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(
+          const MethodCall('didReceiveNotificationResponse', {
+            'notificationId': 0,
+            'notificationResponseType': 0,
+          }),
+        ),
+        (_) {},
+      );
+      expect(opened, 1);
+    });
+  });
+
   test('asks to send notifications once, when there is one to send', () async {
     const question = 'requestNotificationsPermission';
     int questions() => calls.where((call) => call.method == question).length;
     final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
     final due = DateTime(DateTime.now().year + 1, 1, 15);
 
-    await scheduler.init();
+    await scheduler.init(onOpened: () {});
     await scheduler.scheduleAll([]);
     await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))]);
     expect(questions(), 0);

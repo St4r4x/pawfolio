@@ -9,7 +9,7 @@ import 'sample_app.dart';
 void main() {
   setUpAll(prepareSampleApp);
 
-  for (final MapEntry(key: name, value: screen) in sampleScreens.entries) {
+  for (final MapEntry(key: name, value: screen) in {...sampleScreens, ...datedScreens}.entries) {
     testWidgets('$name: everything that can be tapped is large enough, and has a name', (
       tester,
     ) async {

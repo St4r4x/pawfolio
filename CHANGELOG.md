@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- "À faire", on the home screen, says how many reminders of the week it leaves out.
+- The history on a pet's page can be limited to vaccines, treatments, visits, or
+  weights.
+- A new vaccine offers the names already used for the pet, then the usual ones for
+  a dog or a cat.
+- A document can be renamed. This and removing it are now in a menu.
+- A vet that no search finds can be added by hand. Directions go to its address.
+
+### Changed
+- Touching a notification opens the Rappels tab instead of the home screen.
+- Visits to come are listed apart from past ones, the next one first.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

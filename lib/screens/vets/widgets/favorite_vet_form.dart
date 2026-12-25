@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../models/favorite_vet.dart';
 import '../../../providers/favorite_vets_provider.dart';
@@ -6,20 +7,22 @@ import '../../../vets/vet_clinic.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/labeled_field.dart';
 
-/// Corrects a favorite vet. Public sources often lack the phone number.
+/// Corrects a favorite vet, since public sources often lack the phone number, or
+/// adds one that they don't know at all.
 class FavoriteVetForm extends StatefulWidget {
-  const FavoriteVetForm({required this.vet, super.key});
+  const FavoriteVetForm({this.vet, super.key});
 
-  final FavoriteVet vet;
+  /// The vet to change, or null for a new one.
+  final FavoriteVet? vet;
 
   @override
   State<FavoriteVetForm> createState() => _FavoriteVetFormState();
 }
 
 class _FavoriteVetFormState extends State<FavoriteVetForm> {
-  late final _name = TextEditingController(text: widget.vet.clinic.name);
-  late final _phone = TextEditingController(text: widget.vet.clinic.phone);
-  late final _address = TextEditingController(text: widget.vet.clinic.address);
+  late final _name = TextEditingController(text: widget.vet?.clinic.name);
+  late final _phone = TextEditingController(text: widget.vet?.clinic.phone);
+  late final _address = TextEditingController(text: widget.vet?.clinic.address);
 
   @override
   void dispose() {
@@ -40,29 +43,28 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
 
   @override
   Widget build(BuildContext context) {
-    final clinic = widget.vet.clinic;
+    final vet = widget.vet;
     String? orNull(TextEditingController controller) {
       final text = controller.text.trim();
       return text.isEmpty ? null : text;
     }
 
     return AppFormSheet(
-      title: 'Modifier le vétérinaire',
+      title: vet == null ? 'Nouveau vétérinaire' : 'Modifier le vétérinaire',
       validate: _validate,
       onSave: (container) async {
-        await container.read(favoriteVetsRepositoryProvider).update(
-          FavoriteVet(
-            id: widget.vet.id,
-            clinic: VetClinic(
-              id: clinic.id,
-              name: _name.text.trim(),
-              latitude: clinic.latitude,
-              longitude: clinic.longitude,
-              address: orNull(_address),
-              phone: orNull(_phone),
-            ),
-          ),
+        final repository = container.read(favoriteVetsRepositoryProvider);
+        final clinic = VetClinic(
+          id: vet?.clinic.id ?? 'manual/${const Uuid().v4()}',
+          name: _name.text.trim(),
+          latitude: vet?.clinic.latitude,
+          longitude: vet?.clinic.longitude,
+          address: orNull(_address),
+          phone: orNull(_phone),
         );
+        await (vet == null
+            ? repository.add(clinic)
+            : repository.update(FavoriteVet(id: vet.id, clinic: clinic)));
         container.invalidate(favoriteVetsProvider);
       },
       fields: [

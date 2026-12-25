@@ -7,10 +7,12 @@ import '../../models/pet_document.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/pet_records_provider.dart';
 import '../../reminders.dart';
+import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/document_tile.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/labeled_field.dart';
 import '../../widgets/record_tile.dart';
 import 'records_scaffold.dart';
 
@@ -100,6 +102,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                         null => 'Ajouté le ${shortDate(document.createdAt)}',
                       },
                       onTap: () => _run((_) => openDocument(context, document)),
+                      onRename: () => showFormSheet(context, _RenameForm(document)),
                       onRemove: () => _delete(document),
                     ),
                 ],
@@ -110,6 +113,49 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       ),
     );
   }
+}
+
+/// A document is named after its file, or after the day of a photo: rarely what
+/// it is about.
+class _RenameForm extends StatefulWidget {
+  const _RenameForm(this.document);
+
+  final PetDocument document;
+
+  @override
+  State<_RenameForm> createState() => _RenameFormState();
+}
+
+class _RenameFormState extends State<_RenameForm> {
+  late final _name = TextEditingController(text: widget.document.name);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppFormSheet(
+    title: 'Renommer le document',
+    validate: () => _name.text.trim().isEmpty ? 'Indique un nom.' : null,
+    onSave: (container) async {
+      await container
+          .read(documentsRepositoryProvider)
+          .rename(widget.document, _name.text.trim());
+      container.invalidate(documentsProvider(widget.document.petId));
+    },
+    fields: [
+      LabeledField(
+        label: 'Nom',
+        child: TextField(
+          controller: _name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+        ),
+      ),
+    ],
+  );
 }
 
 /// The name of the record a document came with, unless it is gone.

@@ -58,6 +58,10 @@ class DocumentsRepository {
     }
   }
 
+  Future<void> rename(PetDocument document, String name) async {
+    await _client.from('documents').update({'name': name}).eq('id', document.id);
+  }
+
   Future<void> delete(PetDocument document) async {
     await _client.from('documents').delete().eq('id', document.id);
     await _deleteFile(document.path);

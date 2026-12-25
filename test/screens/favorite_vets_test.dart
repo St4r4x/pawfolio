@@ -131,6 +131,49 @@ void main() {
       expect(find.text('Appeler'), findsOneWidget);
     });
 
+    testWidgets('adds a vet by hand, and goes to its address', (tester) async {
+      records = FakeRecords();
+      await pumpScreen(tester, const VetsScreen());
+      await tapAndSettle(tester, find.text('Ajouter un vétérinaire à la main'));
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.text('Indique le nom du vétérinaire.'), findsOneWidget);
+
+      // The first field is the search, under the form.
+      await tester.enterText(find.byType(TextField).at(1), 'Dr Martin');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.text('Dr Martin'), findsOneWidget);
+      expect(find.text('Itinéraire'), findsNothing);
+
+      await tapAndSettle(tester, find.text('Dr Martin'));
+      await tester.enterText(find.byType(TextField).at(3), '3 rue Haute, Lyon');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.favoriteVets.rows, hasLength(1));
+
+      await tapAndSettle(tester, find.text('Itinéraire'));
+      expect(opened.single.queryParameters['destination'], '3 rue Haute, Lyon');
+    });
+
+    testWidgets('adds a vet missing from the results, then shows the favorites', (tester) async {
+      records = FakeRecords();
+      await pumpScreen(tester, const VetsScreen());
+      await tester.enterText(find.byType(TextField), 'Paris');
+      await tapAndSettle(tester, find.byIcon(Icons.search));
+
+      final byHand = find.text('Ajouter un vétérinaire à la main');
+      await tapAndSettle(tester, byHand);
+      await tapAndSettle(tester, find.byTooltip('Fermer'));
+      // Nothing added: the results are still there.
+      expect(find.text('Clinique du Parc'), findsOneWidget);
+
+      await tapAndSettle(tester, byHand);
+      await tester.enterText(find.byType(TextField).at(1), 'Dr Martin');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+
+      expect(find.text('Mes vétérinaires'), findsOneWidget);
+      expect(find.text('Dr Martin'), findsOneWidget);
+      expect(find.text('Clinique du Parc'), findsNothing);
+    });
+
     testWidgets('removes a favorite only once confirmed', (tester) async {
       records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc')]);
       await pumpScreen(tester, const VetsScreen());

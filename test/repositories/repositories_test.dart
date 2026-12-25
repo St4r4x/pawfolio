@@ -5,6 +5,7 @@ import 'package:http/http.dart';
 import 'package:http/testing.dart';
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
@@ -195,6 +196,30 @@ void main() {
         'path': upload(requests).url.path.split('/pet-documents/').last,
         'mime_type': 'application/pdf',
       });
+    });
+
+    test('are renamed without touching the file', () async {
+      final (documents, requests) = await repository();
+
+      await documents.rename(
+        PetDocument(
+          id: 'd1',
+          petId: 'p1',
+          name: 'scan.pdf',
+          path: 'u2/p1/a.pdf',
+          mimeType: 'application/pdf',
+          createdAt: DateTime(2026),
+        ),
+        'Ordonnance',
+      );
+
+      final request = requests.single;
+      expect((request.method, request.url.path, request.url.query), (
+        'PATCH',
+        '/rest/v1/documents',
+        'id=eq.d1',
+      ));
+      expect(jsonDecode(request.body), {'name': 'Ordonnance'});
     });
 
     test('do not leave a file behind when the row is refused', () async {

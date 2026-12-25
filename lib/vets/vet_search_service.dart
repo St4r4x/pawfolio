@@ -39,7 +39,7 @@ class VetSearchService {
     final merged = [...osmClinics];
     for (final clinic in sireneClinics) {
       final isDuplicate = osmClinics.any(
-        (existing) => clinic.distanceMetersFrom(LatLng(existing.latitude, existing.longitude)) < _duplicateRadiusMeters,
+        (existing) => clinic.distanceMetersFrom(existing.position!) < _duplicateRadiusMeters,
       );
       if (!isDuplicate) merged.add(clinic);
     }
