@@ -1,4 +1,5 @@
 import 'package:csv/csv.dart';
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pet_csv_export.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
@@ -24,6 +25,7 @@ void main() {
           id: 'vv1',
           petId: 'p1',
           visitDate: DateTime(2024, 7, 1),
+          time: const TimeOfDay(hour: 8, minute: 30),
           reason: 'Contrôle, annuel',
           notes: 'Tout va bien',
         ),
@@ -38,6 +40,6 @@ void main() {
     expect(rows[2], equals(['Traitement', 'Vermifuge', '2024-05-01', '', '']));
     expect(rows[3], equals(['Poids', '12.5 kg', '2024-06-01', '', '']));
     // A value containing a comma round-trips correctly through CSV escaping.
-    expect(rows[4], equals(['RDV vétérinaire', 'Contrôle, annuel', '2024-07-01', '', 'Tout va bien']));
+    expect(rows[4], equals(['RDV vétérinaire', 'Contrôle, annuel', '2024-07-01 08:30', '', 'Tout va bien']));
   });
 }

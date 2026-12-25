@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import 'date_only.dart';
+import 'formatting.dart';
 import 'reminders.dart';
 
 /// More than the largest widget can show, to say how many are left out.
@@ -33,6 +34,7 @@ String widgetReminders(List<DueItem> items) => jsonEncode([
       'label': item.label,
       'pet': item.petName,
       'date': dateOnly(item.dueDate),
+      'time': item.time == null ? null : timeLabel(item.time!),
       'appointment': item.isAppointment,
     },
 ]);

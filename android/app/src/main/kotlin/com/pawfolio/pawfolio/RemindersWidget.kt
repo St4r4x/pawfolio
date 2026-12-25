@@ -101,6 +101,8 @@ private class Reminder(
     val label: String,
     val pet: String,
     val date: LocalDate,
+    /** "8 h 30", when an appointment has one. */
+    val time: String?,
     val isAppointment: Boolean,
 )
 
@@ -115,6 +117,7 @@ private fun storedReminders(context: Context, today: LocalDate): List<Reminder>?
             label = row.getString("label"),
             pet = row.getString("pet"),
             date = LocalDate.parse(row.getString("date")),
+            time = if (row.isNull("time")) null else row.getString("time"),
             isAppointment = row.getBoolean("appointment"),
         )
     }.filter { !it.isAppointment || !it.date.isBefore(today) }
@@ -171,7 +174,10 @@ private fun row(context: Context, reminder: Reminder, today: LocalDate): RemoteV
     return RemoteViews(context.packageName, R.layout.reminders_widget_row).apply {
         setTextViewText(R.id.label, reminder.label)
         setTextViewText(R.id.pet, "${reminder.pet} · ")
-        setTextViewText(due, dueLabel(days, reminder.date))
+        setTextViewText(
+            due,
+            dueLabel(days, reminder.date) + reminder.time?.let { " à $it" }.orEmpty(),
+        )
         setViewVisibility(due, View.VISIBLE)
     }
 }

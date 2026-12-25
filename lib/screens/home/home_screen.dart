@@ -215,7 +215,7 @@ class _NothingToDo extends StatelessWidget {
       subtitle: Text(
         next == null
             ? 'Les rappels de vaccins, de traitements et de rendez-vous arriveront ici.'
-            : 'Prochain rappel : ${next.label} (${next.petName}), le ${shortDate(next.dueDate)}.',
+            : 'Prochain rappel : ${next.label} (${next.petName}), le ${withTime(shortDate(next.dueDate), next.time)}.',
       ),
     );
   }

@@ -28,8 +28,10 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
-  # Builds the app whenever main brings a change to it. The signing key stays out
-  # of this job: every package and action used here could read it.
+  # Builds the app when pubspec.yaml on main has a new version: changes wait there
+  # to be published together, so that people don't download the app for each one.
+  # The signing key stays out of this job: every package and action used here could
+  # read it.
   build:
     needs: test
     if: github.ref == 'refs/heads/main'
@@ -37,6 +39,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       number: ${{ steps.version.outputs.number }}
+      name: ${{ steps.version.outputs.name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,11 +48,14 @@ jobs:
           fetch-depth: 0
       - id: version
         run: |
+          version_in() { git show "$1:pubspec.yaml" | sed -n 's/^version: *\([^+ ]*\).*/\1/p'; }
+          version=$(version_in HEAD)
           last=$(git describe --tags --abbrev=0 --match 'build-*' 2>/dev/null || true)
-          if [ -n "$last" ] && git diff --quiet "$last" -- lib assets android config pubspec.yaml pubspec.lock; then
-            echo "::notice::The app hasn't changed since $last."
+          if [ -n "$last" ] && [ "$version" = "$(version_in "$last")" ]; then
+            echo "::notice::Nothing to publish: $version is already out, as $last."
           else
             echo "number=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+            echo "name=$version" >> "$GITHUB_OUTPUT"
           fi
       - uses: subosito/flutter-action@v2
         if: steps.version.outputs.number
@@ -91,6 +97,7 @@ jobs:
           CERTIFICATE: 179f797cbd4035188441cb5fc93cfb2dc3b88c5039db44c80e3e5543e6d83bc2
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ needs.build.outputs.number }}
+          NAME: ${{ needs.build.outputs.name }}
         run: |
           if [ -z "$ANDROID_KEYSTORE" ]; then
             echo "::warning::No new version: the ANDROID_KEYSTORE secret is missing, see docs/publication/mises-a-jour.md."
@@ -107,4 +114,4 @@ jobs:
             exit 1
           }
           gh release create "build-$NUMBER" pawfolio.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Pawfolio, version $NUMBER" --generate-notes --latest
+            --title "Pawfolio $NAME" --generate-notes --latest

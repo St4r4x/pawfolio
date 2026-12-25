@@ -30,8 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   history, photos, and documents.
 - The first name can be changed from Profil, which also shows the app's version
   and the licenses of the software it uses.
-- The home screen tells when a new version can be downloaded. Each change is
-  built, signed, and published on GitHub.
+- The home screen tells when a new version can be downloaded. Changes are
+  published together, on GitHub, when `version` changes in `pubspec.yaml`.
 - "Foyer", in Profil: people who live with the same animals share their pets,
   records, documents, and favorite vets. One sends a code, good for one person
   and two days, and the other enters it. Only the person who added a pet can
@@ -41,6 +41,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   What is typed is kept for the next time.
 - A widget for the phone's home screen shows the next reminders. It can be added
   from Profil.
+- A visit can have a time, shown wherever the visit is: reminders, the widget, the
+  pet-sitter's sheet, and exports. The phone announces it the evening before, around
+  18:00, then that morning around 9:00, unless it is at 10:00 or earlier.
 - "Continuer avec Google", to sign in or sign up with one of the phone's Google
   accounts, with no address to confirm. Shown once Google and Supabase know the
   app: see `docs/publication/connexion-google.md`.

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,12 +23,23 @@ void main() {
       jsonDecode(
         widgetReminders([
           dueItem('Rage', DateTime(2026, 12, 28)),
-          dueItem('Contrôle', DateTime(2027, 1, 2), source: ReminderSource.vetVisit),
+          dueItem(
+            'Contrôle',
+            DateTime(2027, 1, 2),
+            source: ReminderSource.vetVisit,
+            time: const TimeOfDay(hour: 8, minute: 30),
+          ),
         ]),
       ),
       [
-        {'label': 'Rage', 'pet': 'Rex', 'date': '2026-12-28', 'appointment': false},
-        {'label': 'Contrôle', 'pet': 'Rex', 'date': '2027-01-02', 'appointment': true},
+        {'label': 'Rage', 'pet': 'Rex', 'date': '2026-12-28', 'time': null, 'appointment': false},
+        {
+          'label': 'Contrôle',
+          'pet': 'Rex',
+          'date': '2027-01-02',
+          'time': '8 h 30',
+          'appointment': true,
+        },
       ],
     );
   });

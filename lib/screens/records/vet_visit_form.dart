@@ -38,6 +38,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
   late final _reason = TextEditingController(text: widget.existing?.reason);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late DateTime _date = widget.existing?.visitDate ?? DateTime.now();
+  late TimeOfDay? _time = widget.existing?.time;
 
   /// The favorite vet tapped, once one has been. Null inside means none of them.
   ({String? id})? _chosenVet;
@@ -66,6 +67,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
       id: _id,
       petId: widget.petId,
       visitDate: _date,
+      time: _time,
       reason: _reason.text.trim(),
       notes: notesOrNull(_notes),
       // Left as it was when the favorites couldn't be loaded.
@@ -113,6 +115,17 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
           label: 'Date',
           date: _date,
           onChanged: (date) => setState(() => _date = date),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TimeField(
+              label: 'Heure (facultatif)',
+              time: _time,
+              onChanged: (time) => setState(() => _time = time),
+            ),
+            if (noticesLabel(_date, _time) case final notices?) NoticeLine(notices),
+          ],
         ),
         LabeledField(
           label: 'Vétérinaire (facultatif)',

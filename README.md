@@ -28,8 +28,9 @@ date. They follow GitHub's light or dark theme, as the app follows the phone's.
 
 - **Record**: vaccinations, treatments (with a barcode scanner), vet visits,
   weight, and documents such as prescriptions, for as many pets as you like
-- **Reminders**: a notification on the day, one tap to say it is done and plan the
-  next one, and a widget for the phone's home screen
+- **Reminders**: a notification on the day, and the evening before a visit; one
+  tap to say it is done and plan the next one; and a widget for the phone's home
+  screen
 - **Household**: people who live with the same pets share their records, with a
   one-time code
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
@@ -81,10 +82,11 @@ change, redraw them and look at the result:
 flutter test --update-goldens test/golden
 ```
 
-CI runs `flutter analyze` and `flutter test` on every push. On `main`, it then
-builds the app, signs it, and publishes it as a GitHub release, which the
-installed app offers to download. See `docs/publication/mises-a-jour.md` (in
-French) for the key it needs.
+CI runs `flutter analyze` and `flutter test` on every push. When `main` has a new
+`version` in `pubspec.yaml`, it then builds the app, signs it, and publishes it as
+a GitHub release, which the installed app offers to download. Changes merged in
+between wait for the next version. See `docs/publication/mises-a-jour.md` (in
+French) for the steps, and the key it needs.
 
 ## Deploying the backend
 

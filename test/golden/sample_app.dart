@@ -99,6 +99,7 @@ final _reminders = [
     petId: 'noisette',
     petName: 'Noisette',
     source: ReminderSource.vetVisit,
+    time: const TimeOfDay(hour: 8, minute: 30),
   ),
   dueItem(
     'Contrôle annuel',
@@ -137,6 +138,14 @@ final _treatments = [
 ];
 
 final _visits = [
+  VetVisit(
+    id: 'r2',
+    petId: 'rex',
+    visitDate: DateTime(2099, 1, 12),
+    time: const TimeOfDay(hour: 8, minute: 30),
+    reason: 'Contrôle annuel',
+    vetId: 'lilas',
+  ),
   VetVisit(
     id: 'r1',
     petId: 'rex',
@@ -361,6 +370,11 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'formulaire_visite': (
     '/',
     [_rex, find.text('Rendez-vous'), find.text('Boiterie patte avant')],
+  ),
+  'rendez_vous': ('/', [_rex, find.text('Rendez-vous')]),
+  'formulaire_rendez_vous': (
+    '/',
+    [_rex, find.text('Rendez-vous'), find.text('Contrôle annuel')],
   ),
   'cible': ('/', [_rex, find.text('Poids').first, find.text('Poids cible')]),
   'identite': ('/', [_rex, find.text('Allergies')]),

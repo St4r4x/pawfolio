@@ -47,3 +47,7 @@ List<String> treatmentFields(Treatment t) => [
       t.nextDueDate == null ? '' : dateOnly(t.nextDueDate!),
       t.notes ?? '',
     ];
+
+/// "2024-07-01", or "2024-07-01 08:30" when the time is known.
+String visitDate(VetVisit v) =>
+    [dateOnly(v.visitDate), if (v.time case final time?) timeOnly(time)].join(' ');

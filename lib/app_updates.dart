@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-/// Finds the version that CI publishes on GitHub each time the app changes, see
-/// the release job in .github/workflows/ci.yml.
+/// Finds the latest version that CI published on GitHub, see the release job in
+/// .github/workflows/ci.yml.
 class AppUpdates {
   AppUpdates({required this.repo, http.Client? client, this.timeout = const Duration(seconds: 6)})
     : _client = client ?? http.Client();

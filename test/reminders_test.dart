@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/reminders.dart';
 
@@ -22,6 +23,18 @@ void main() {
     ];
     final result = sortUpcoming(items, now: DateTime(2024, 6, 15, 23));
     expect(result.map((item) => item.label), ['Ce matin']);
+  });
+
+  test('puts the same day in order, starting with what has no time', () {
+    DueItem visit(String label, int hour) => dueItem(
+      label,
+      DateTime(2024, 6, 20),
+      source: ReminderSource.vetVisit,
+      time: TimeOfDay(hour: hour, minute: 30),
+    );
+    final items = [visit('14 h', 14), visit('8 h', 8), dueItem('Rage', DateTime(2024, 6, 20))];
+    final result = sortUpcoming(items, now: now);
+    expect(result.map((item) => item.label), ['Rage', '8 h', '14 h']);
   });
 
   test('sorts remaining items by due date ascending', () {
@@ -50,8 +63,9 @@ void main() {
     );
   });
 
-  test('dueDateLabel counts days while they are close, then gives the date', () {
-    String label(int year, int month, int day) => dueDateLabel(DateTime(year, month, day), now: now);
+  test('dueLabel counts days while they are close, then gives the date', () {
+    String label(int year, int month, int day) =>
+        dueLabel(dueItem('', DateTime(year, month, day)), now: now);
 
     expect(label(2024, 5, 11), '35 jours de retard');
     expect(label(2024, 6, 14), '1 jour de retard');
@@ -60,6 +74,61 @@ void main() {
     expect(label(2024, 6, 19), 'Dans 4 jours');
     expect(label(2024, 7, 15), 'Dans 30 jours');
     expect(label(2024, 7, 16), '16 juil. 2024');
+  });
+
+  test('the time of an appointment follows its day', () {
+    DueItem visit(int day) => dueItem(
+      'Contrôle',
+      DateTime(2024, 6, day),
+      source: ReminderSource.vetVisit,
+      time: const TimeOfDay(hour: 8, minute: 30),
+    );
+    expect(dueLabel(visit(15), now: now), "Aujourd'hui à 8 h 30");
+    expect(dueLabel(visit(19), now: now), 'Dans 4 jours à 8 h 30');
+    expect(shortDueLabel(visit(16), now: now), 'Demain à 8 h 30');
+    // The time can wait until the day before.
+    expect(shortDueLabel(visit(19), now: now), 'Prévu le 19 juin');
+  });
+
+  group('notifications', () {
+    List<DateTime> times(DateTime date, {TimeOfDay? time}) =>
+        noticeTimes(date, isAppointment: true, time: time);
+
+    test('a vaccination or a treatment is announced on the day', () {
+      expect(noticeTimes(DateTime(2024, 6, 20), isAppointment: false), [DateTime(2024, 6, 20, 9)]);
+    });
+
+    test('an appointment is also announced the evening before', () {
+      final both = [DateTime(2024, 6, 30, 18), DateTime(2024, 7, 1, 9)];
+      expect(times(DateTime(2024, 7, 1)), both);
+      expect(times(DateTime(2024, 7, 1), time: const TimeOfDay(hour: 14, minute: 0)), both);
+      expect(times(DateTime(2024, 7, 1), time: const TimeOfDay(hour: 10, minute: 1)), both);
+    });
+
+    test('nothing is said on the day when it could come after the appointment', () {
+      for (final time in const [TimeOfDay(hour: 8, minute: 30), TimeOfDay(hour: 10, minute: 0)]) {
+        expect(times(DateTime(2024, 6, 20), time: time), [DateTime(2024, 6, 19, 18)]);
+      }
+    });
+
+    // Only meaningful where clocks change: 31 March 2024 started on winter time.
+    test('stay at the same time of day when clocks change', () {
+      expect(times(DateTime(2024, 3, 31)), [DateTime(2024, 3, 30, 18), DateTime(2024, 3, 31, 9)]);
+    });
+
+    test('the form only speaks of those to come', () {
+      String? label(int day, {int? hour, required DateTime now}) => noticesLabel(
+        DateTime(2024, 6, day),
+        hour == null ? null : TimeOfDay(hour: hour, minute: 0),
+        now: now,
+      );
+      final noon = DateTime(2024, 6, 15, 12);
+      expect(label(17, now: noon), 'Rappel la veille vers 18 h et le jour même vers 9 h');
+      expect(label(17, hour: 8, now: noon), 'Rappel la veille vers 18 h');
+      expect(label(16, now: DateTime(2024, 6, 15, 20)), 'Rappel le jour même vers 9 h');
+      expect(label(15, now: noon), isNull);
+      expect(label(1, now: noon), isNull);
+    });
   });
 
   test('reminderUrgency classifies a due-today item', () {

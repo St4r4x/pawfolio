@@ -11,7 +11,7 @@ String buildPetExportCsv(PetExportData data) {
     for (final v in data.vaccinations) ['Vaccin', ...vaccinationFields(v)],
     for (final t in data.treatments) ['Traitement', ...treatmentFields(t)],
     for (final w in data.weightEntries) ['Poids', '${w.weightKg} kg', dateOnly(w.recordedAt), '', ''],
-    for (final v in data.vetVisits) ['RDV vétérinaire', v.reason, dateOnly(v.visitDate), '', v.notes ?? ''],
+    for (final v in data.vetVisits) ['RDV vétérinaire', v.reason, visitDate(v), '', v.notes ?? ''],
   ];
   return Csv().encode(rows);
 }

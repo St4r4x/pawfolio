@@ -34,7 +34,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data) {
         _section(
           'Rendez-vous vétérinaires',
           ['Motif', 'Le', 'Notes'],
-          [for (final v in data.vetVisits) [v.reason, dateOnly(v.visitDate), v.notes ?? '']],
+          [for (final v in data.vetVisits) [v.reason, visitDate(v), v.notes ?? '']],
         ),
       ],
     ),

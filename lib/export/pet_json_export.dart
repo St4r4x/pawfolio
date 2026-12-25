@@ -46,6 +46,7 @@ String buildPetExportJson(PetExportData data) {
         {
           'reason': v.reason,
           'visitDate': dateOnly(v.visitDate),
+          if (v.time != null) 'visitTime': timeOnly(v.time!),
           if (v.notes != null) 'notes': v.notes,
         },
     ],

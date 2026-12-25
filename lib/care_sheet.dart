@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart' show TimeOfDay;
+
 import 'formatting.dart';
 import 'models/pet.dart';
 import 'models/treatment.dart';
@@ -24,7 +26,7 @@ class CareSheet {
 }
 
 /// Something planned during the stay: a treatment to give, or a visit to the vet.
-typedef CareTask = ({String label, DateTime date, String? notes});
+typedef CareTask = ({String label, DateTime date, TimeOfDay? time, String? notes});
 
 /// How far to look ahead when nobody said when the stay ends.
 const _defaultStay = 30;
@@ -49,6 +51,7 @@ List<CareTask> careTasks({
         (
           label: item.isAppointment ? 'Rendez-vous véto : ${item.label}' : item.label,
           date: item.dueDate,
+          time: item.time,
           notes: notes[item.recordId],
         ),
   ];

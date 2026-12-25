@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart' show TimeOfDay;
+
 import 'formatting.dart';
 
 /// The kinds of health records, by their name in the database.
@@ -22,12 +24,16 @@ class DueItem {
     required this.dueDate,
     required this.source,
     required this.recordId,
+    this.time,
   });
 
   final String petId;
   final String petName;
   final String label;
   final DateTime dueDate;
+
+  /// When an appointment has one.
+  final TimeOfDay? time;
   final ReminderSource source;
 
   /// The vaccination, treatment or visit this reminder comes from.
@@ -45,10 +51,17 @@ class DueItem {
 }
 
 /// Sorts reminders by due date, overdue ones first, leaving out past
-/// appointments.
+/// appointments. On the same day, what has a time comes last, in that order.
 List<DueItem> sortUpcoming(List<DueItem> items, {DateTime? now}) =>
     items.where((item) => !item.isAppointment || daysUntil(item.dueDate, now: now) >= 0).toList()
-      ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+      ..sort((a, b) {
+        final byDate = a.dueDate.compareTo(b.dueDate);
+        if (byDate != 0) return byDate;
+        return switch ((a.time, b.time)) {
+          (final a?, final b?) => a.compareTo(b),
+          (final a, final b) => (a == null ? 0 : 1) - (b == null ? 0 : 1),
+        };
+      });
 
 /// Declared most pressing first: the reminders screen lists its sections in
 /// this order.
@@ -62,23 +75,48 @@ ReminderUrgency reminderUrgency(DateTime dueDate, {DateTime? now}) {
   return ReminderUrgency.later;
 }
 
-/// The due date as shown under a reminder: "35 jours de retard", "Demain",
-/// "Dans 4 jours", and the date itself once it is more than a month away.
-String dueDateLabel(DateTime dueDate, {DateTime? now}) => switch (daysUntil(dueDate, now: now)) {
-  -1 => '1 jour de retard',
-  < 0 && final days => '${-days} jours de retard',
-  0 => "Aujourd'hui",
-  1 => 'Demain',
-  <= 30 && final days => 'Dans $days jours',
-  _ => shortDate(dueDate),
-};
+/// When it is due, as shown under a reminder: "35 jours de retard", "Demain à
+/// 8 h 30", "Dans 4 jours", and the date itself once it is more than a month away.
+String dueLabel(DueItem item, {DateTime? now}) => withTime(
+  switch (daysUntil(item.dueDate, now: now)) {
+    -1 => '1 jour de retard',
+    < 0 && final days => '${-days} jours de retard',
+    0 => "Aujourd'hui",
+    1 => 'Demain',
+    <= 30 && final days => 'Dans $days jours',
+    _ => shortDate(item.dueDate),
+  },
+  item.time,
+);
 
 /// The same, short enough for a pill: "35 j de retard", "Prévu le 12 janv.".
 String shortDueLabel(DueItem item, {DateTime? now}) {
   final days = daysUntil(item.dueDate, now: now);
   if (days < 0) return '${-days} j de retard';
   if (item.isAppointment && days > 1) return 'Prévu le ${dayMonth(item.dueDate)}';
-  return dueDateLabel(item.dueDate, now: now);
+  return dueLabel(item, now: now);
+}
+
+/// When the phone announces something due on [date], in its own time: at 9:00 that
+/// day. An appointment is also announced the evening before, while there is still
+/// time to get ready for it, and only then up to 10:00: Android can be an hour late,
+/// and the other one would come after it has started.
+List<DateTime> noticeTimes(DateTime date, {required bool isAppointment, TimeOfDay? time}) => [
+  if (isAppointment) DateTime(date.year, date.month, date.day - 1, 18),
+  if (time == null || time.isAfter(const TimeOfDay(hour: 10, minute: 0)))
+    DateTime(date.year, date.month, date.day, 9),
+];
+
+/// What the form of an appointment says about the notifications still to come:
+/// "Rappel la veille vers 18 h". Null without any.
+String? noticesLabel(DateTime date, TimeOfDay? time, {DateTime? now}) {
+  final coming = [
+    for (final at in noticeTimes(date, isAppointment: true, time: time))
+      if (at.isAfter(now ?? DateTime.now()))
+        '${daysUntil(date, now: at) == 1 ? 'la veille' : 'le jour même'} vers '
+            '${timeLabel(TimeOfDay.fromDateTime(at))}',
+  ];
+  return coming.isEmpty ? null : 'Rappel ${coming.join(' et ')}';
 }
 
 /// A pet's health in a word or two, from its own [reminders]. Null without
