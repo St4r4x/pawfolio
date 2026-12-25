@@ -17,7 +17,8 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
   final style = await PdfStyle.load();
   final PdfStyle(:bold, :title, :clean, :heading) = style;
   const muted = PdfStyle.muted;
-  final PetExportData(:pet, :vaccinations, :treatments, :weightEntries, :vetVisits) = data;
+  final PetExportData(:pet, :vaccinations, :treatments, :weightEntries, :vetVisits, :vetNames) =
+      data;
 
   /// What was written, under a heading. Tables run over several pages, with the names
   /// of their columns on each. Those that hold what people wrote share the width left
@@ -85,14 +86,15 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
           ),
         ...section(
           'Vaccins',
-          {'Nom': 2, 'Fait le': 0, 'Rappel': 0, 'Notes': 3},
+          {'Nom': 2, 'Fait le': 0, 'Rappel': 0, 'Vétérinaire et notes': 3},
           [
             for (final v in vaccinations)
               [
                 v.name,
                 shortDate(v.dateAdministered),
-                v.nextDueDate == null ? '' : shortDate(v.nextDueDate!),
-                v.notes ?? '',
+                // Nothing comes next for a pet that died.
+                v.nextDueDate == null || pet.isInMemory ? '' : shortDate(v.nextDueDate!),
+                [?vetNames[v.vetId], ?v.notes].join(' · '),
               ],
           ],
         ),
@@ -104,7 +106,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
               [
                 t.name,
                 shortDate(t.dateGiven),
-                t.nextDueDate == null ? '' : shortDate(t.nextDueDate!),
+                t.nextDueDate == null || pet.isInMemory ? '' : shortDate(t.nextDueDate!),
                 [
                   ?treatmentTypeLabels[t.type],
                   ?t.amount,
@@ -116,10 +118,14 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
         ),
         ...section(
           'Rendez-vous',
-          {'Motif': 2, 'Date': 0, 'Notes': 3},
+          {'Motif': 2, 'Date': 0, 'Vétérinaire et notes': 3},
           [
             for (final v in vetVisits)
-              [v.reason, withTime(shortDate(v.visitDate), v.time), v.notes ?? ''],
+              [
+                v.reason,
+                withTime(shortDate(v.visitDate), v.time),
+                [?vetNames[v.vetId], ?v.notes].join(' · '),
+              ],
           ],
         ),
         ...section(
@@ -148,15 +154,8 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
 /// Who the pet is, below its name.
 List<String> identityLines(Pet pet, {required DateTime now}) => [
   petDescription(pet, now: now),
-  [
-    if (pet.birthDate case final birthDate?)
-      '${switch (pet.sex) {
-        'male' => 'Né',
-        'female' => 'Née',
-        _ => 'Naissance',
-      }} le ${fullDate(birthDate)}',
-    ?sexLabel(pet),
-  ].join(' · '),
+  [?birthLabel(pet), ?sexLabel(pet)].join(' · '),
+  ?deathLabel(pet),
   if (pet.microchip case final microchip?) 'Puce ${microchipLabel(microchip)}',
 ].where((line) => line.isNotEmpty).toList();
 

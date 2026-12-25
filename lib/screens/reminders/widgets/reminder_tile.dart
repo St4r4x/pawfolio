@@ -13,6 +13,7 @@ IconData reminderIcon(ReminderSource source) => switch (source) {
   ReminderSource.vaccination => Icons.vaccines_outlined,
   ReminderSource.treatment => Icons.medication_outlined,
   ReminderSource.vetVisit => Icons.medical_services_outlined,
+  ReminderSource.weighing => Icons.monitor_weight_outlined,
 };
 
 /// Which buttons a [ReminderTile] offers.

@@ -100,6 +100,43 @@ void main() {
     );
   });
 
+  test('fetchUpcoming works out the next weighings', () async {
+    final requests = <Uri>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        requests.add(request.url);
+        return Response(
+          request.url.path.endsWith('/pets')
+              ? '[{"id":"p1","weigh_every":"month","weighing_from":"2024-05-01",'
+                    '"weight_entries":[{"recorded_at":"2024-05-14"}]},'
+                    '{"id":"p2","weigh_every":"week","weighing_from":"2024-06-10","weight_entries":[]},'
+                    '{"id":"p3","weigh_every":"year","weighing_from":"2024-06-10","weight_entries":[]}]'
+              : '[]',
+          200,
+          request: request,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    addTearDown(client.dispose);
+
+    final items = await RemindersRepository(client).fetchUpcoming({'p1': 'Rex', 'p2': 'Mia'});
+
+    expect(items.map((item) => (item.petName, item.source, item.dueDate)), [
+      ('Rex', ReminderSource.weighing, DateTime(2024, 6, 14)),
+      ('Mia', ReminderSource.weighing, DateTime(2024, 6, 10)),
+    ]);
+    // Only the last weighing of each.
+    expect(requests.singleWhere((url) => url.path.endsWith('/pets')).queryParameters, {
+      'select': 'id,weigh_every,weighing_from,weight_entries(recorded_at)',
+      'weigh_every': 'not.is.null',
+      'weight_entries.order': 'recorded_at.desc.nullslast',
+      'weight_entries.limit': '1',
+    });
+  });
+
   test('ticking a dose twice counts once, and can be taken back', () async {
     final requests = <String>[];
     final bodies = <String>[];

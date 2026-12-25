@@ -7,7 +7,7 @@ import 'reminders.dart';
 
 /// What the phone announces, each with its own times.
 enum NoticeKind {
-  care('Vaccins et traitements', NoticeTimes(sameDay: TimeOfDay(hour: 9, minute: 0))),
+  care('Vaccins, traitements et pesées', NoticeTimes(sameDay: TimeOfDay(hour: 9, minute: 0))),
 
   /// Also the evening before, while there is still time to get ready for it.
   appointment('Rendez-vous', NoticeTimes(dayBefore: _evening, sameDay: TimeOfDay(hour: 9, minute: 0)));

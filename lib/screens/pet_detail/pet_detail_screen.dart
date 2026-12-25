@@ -93,7 +93,7 @@ class PetDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       PetIdentityCard(pet: pet, documentCount: records.documents.length),
                       const SizedBox(height: 28),
-                      PetHistory(petId: petId, records: records),
+                      PetHistory(pet: pet, records: records),
                     ],
                   ),
                 ],
@@ -232,9 +232,13 @@ class _Identity extends StatelessWidget {
                 style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
               ),
             ),
-            if (pet.breed case final breed?) BreedPredispositionsButton(breed: breed),
+            // Of no use any more for a pet that died.
+            if (pet.breed case final breed? when !pet.isInMemory)
+              BreedPredispositionsButton(breed: breed),
           ],
         ),
+        if (deathLabel(pet) case final death?)
+          Text(death, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
       ],
     );
   }

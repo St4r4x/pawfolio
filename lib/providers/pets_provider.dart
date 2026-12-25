@@ -19,3 +19,10 @@ final petsProvider = FutureProvider<List<Pet>>((ref) {
   ref.watch(currentUserIdProvider);
   return ref.watch(petsRepositoryProvider).fetchAll();
 });
+
+/// Whether a pet died: nothing comes next for it, whatever its records say. False until
+/// the pets are known.
+final isInMemoryProvider = Provider.family<bool, String>(
+  (ref, petId) =>
+      ref.watch(petsProvider).value?.any((pet) => pet.id == petId && pet.isInMemory) ?? false,
+);

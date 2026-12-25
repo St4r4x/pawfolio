@@ -2,6 +2,7 @@
 const _usualVaccines = {
   'dog': ['CHPPiL', 'Rage', 'Leptospirose', 'Toux du chenil', 'Leishmaniose', 'Piroplasmose'],
   'cat': ['Typhus-coryza', 'Leucose', 'Rage', 'Chlamydiose'],
+  'rabbit': ['Myxomatose', 'VHD'],
 };
 
 /// Names to offer for a new vaccination: first those a pet already had, spelled

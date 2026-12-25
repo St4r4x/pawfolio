@@ -78,7 +78,7 @@ void main() {
 
     expect(find.text('Camille'), findsOneWidget);
     expect(find.text('camille@example.com'), findsOneWidget);
-    expect(find.text('Pawfolio 1.2.3'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Pawfolio 1.2.3'), 100);
     // Hidden until there is a page to open.
     expect(find.text('Politique de confidentialité'), findsNothing);
   });
@@ -169,7 +169,7 @@ void main() {
     expect(find.text('Notifications bloquées'), findsNothing);
 
     // One time taken away, the other chosen on the clock, which starts at 18:00.
-    await tap(find.text('Vaccins et traitements'));
+    await tap(find.text('Vaccins, traitements et pesées'));
     await tap(find.byTooltip("Enlever l'heure"));
     expect(find.text('Pas de notification'), findsNWidgets(2));
     await tap(find.text('Pas de notification').first);

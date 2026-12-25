@@ -47,6 +47,7 @@ class VetVisitsScreen extends ConsumerWidget {
             title: visit.reason,
             details: [
               withTime(shortDate(visit.visitDate), visit.time),
+              if (visit.price case final price?) priceLabel(price),
               ?vetNames[visit.vetId],
               ?visit.notes,
               ?documentCountLabel(documents, (source: ReminderSource.vetVisit, id: visit.id)),
@@ -56,18 +57,52 @@ class VetVisitsScreen extends ConsumerWidget {
           // The next one first, while past ones start with the most recent.
           final upcoming = visits.where((visit) => daysUntil(visit.visitDate) >= 0).toList()
             ..sort((a, b) => compareDates((a.visitDate, a.time), (b.visitDate, b.time)));
-          final past = visits.where((visit) => daysUntil(visit.visitDate) < 0);
-          return RecordList(
-            header: upcoming.isEmpty
-                ? null
-                : RecordSection(
-                    title: 'À venir',
-                    tiles: [for (final visit in upcoming) tile(visit)],
-                    next: past.isEmpty ? null : 'Passés',
-                  ),
-            tiles: [for (final visit in past) tile(visit)],
+          final past = <int, List<VetVisit>>{};
+          for (final visit in visits.where((visit) => daysUntil(visit.visitDate) < 0)) {
+            past.putIfAbsent(visit.visitDate.year, () => []).add(visit);
+          }
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              if (upcoming.isNotEmpty)
+                RecordSection(
+                  title: 'À venir',
+                  tiles: [for (final visit in upcoming) tile(visit)],
+                  next: past.isEmpty ? null : 'Passés',
+                ),
+              for (final MapEntry(key: year, value: past) in past.entries) ...[
+                _Year(year, spent: spentIn(year, visits)),
+                TileCard(tiles: [for (final visit in past) tile(visit)]),
+                const SizedBox(height: 20),
+              ],
+            ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// A year, and what its visits cost.
+class _Year extends StatelessWidget {
+  const _Year(this.year, {required this.spent});
+
+  final int year;
+  final double? spent;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('$year', style: style),
+          if (spent case final spent?) Text('Total : ${priceLabel(spent)}', style: style),
+        ],
       ),
     );
   }

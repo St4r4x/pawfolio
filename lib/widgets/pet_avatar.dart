@@ -9,11 +9,14 @@ const _pawColor = Color(0xFF5B4738);
 Color speciesBackdrop(String species) => switch (species) {
   'dog' => const Color(0xFFE3B893),
   'cat' => const Color(0xFFAFC4B9),
+  'rabbit' => const Color(0xFFD8BFC0),
+  'rodent' => const Color(0xFFD9CBB0),
+  'bird' => const Color(0xFFB9CBD8),
   _ => const Color(0xFFDACDA8),
 };
 
 String? _drawingOf(String species) => switch (species) {
-  'dog' || 'cat' => 'assets/illustrations/pet_$species.svg',
+  'dog' || 'cat' || 'rabbit' || 'rodent' || 'bird' => 'assets/illustrations/pet_$species.svg',
   _ => null,
 };
 

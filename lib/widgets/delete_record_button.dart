@@ -14,6 +14,7 @@ class DeleteRecordButton extends StatefulWidget {
     required this.onDelete,
     required this.onRestore,
     required this.refreshes,
+    this.destructive = true,
     super.key,
   });
 
@@ -27,6 +28,9 @@ class DeleteRecordButton extends StatefulWidget {
 
   /// Providers to reload after deleting, and again after undoing.
   final List<ProviderOrFamily> refreshes;
+
+  /// Whether something is lost, which the color of the button says.
+  final bool destructive;
 
   @override
   State<DeleteRecordButton> createState() => _DeleteRecordButtonState();
@@ -96,9 +100,9 @@ class _DeleteRecordButtonState extends State<DeleteRecordButton> {
         if (_error != null) InlineError(_error!),
         TextButton(
           onPressed: _deleting ? null : _delete,
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
+          style: widget.destructive
+              ? TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error)
+              : null,
           child: Text(widget.label, textAlign: TextAlign.center),
         ),
       ],

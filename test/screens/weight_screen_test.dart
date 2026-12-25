@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
@@ -15,9 +16,10 @@ import '../due_item.dart';
 import '../fake_records.dart';
 
 class _FakePets implements PetsRepository {
-  _FakePets(this.target, this.birthDate);
+  _FakePets(this.target, this.birthDate, {this.weighing});
 
   WeightRange? target;
+  WeighingPlan? weighing;
   final DateTime? birthDate;
 
   @override
@@ -29,11 +31,15 @@ class _FakePets implements PetsRepository {
       species: 'dog',
       birthDate: birthDate,
       targetWeight: target,
+      weighing: weighing,
     ),
   ];
 
   @override
   Future<void> setTargetWeight(String petId, WeightRange? range) async => target = range;
+
+  @override
+  Future<void> setWeighing(String petId, WeighingPlan? plan) async => weighing = plan;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -48,8 +54,9 @@ void main() {
     List<(double, DateTime)> weights, {
     WeightRange? target,
     DateTime? birthDate,
+    WeighingPlan? weighing,
   }) async {
-    pets = _FakePets(target, birthDate);
+    pets = _FakePets(target, birthDate, weighing: weighing);
     tester.view
       ..physicalSize = const Size(400, 1200)
       ..devicePixelRatio = 1;
@@ -189,6 +196,42 @@ void main() {
       await tapAndSettle(tester, 'Annuler');
       expect(pets.target, (min: 32.0, max: 34.0));
       expect(find.text('Dans la cible'), findsOneWidget);
+    });
+  });
+
+  group('the weighing reminder', () {
+    Future<void> tapAndSettle(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is asked for, and stopped, from the weight page', (tester) async {
+      await pumpScreen(tester, [(13, inDays(-10))]);
+      await tapAndSettle(tester, 'Rappel de pesée');
+      expect(find.text('Pas de rappel'), findsOneWidget);
+
+      await tapAndSettle(tester, 'Chaque mois');
+      final next = addMonths(inDays(-10), 1);
+      expect(find.text('Prochaine pesée le ${shortDate(next)}'), findsOneWidget);
+      await tapAndSettle(tester, 'Enregistrer');
+      expect(pets.weighing, (every: WeighingRhythm.month, from: inDays(0)));
+      expect(find.text('Chaque mois, prochaine fois le ${shortDate(next)}'), findsOneWidget);
+
+      await tapAndSettle(tester, 'Rappel de pesée');
+      await tapAndSettle(tester, 'Jamais');
+      await tapAndSettle(tester, 'Enregistrer');
+      expect(pets.weighing, isNull);
+      expect(find.text('Pour ne pas oublier de le peser.'), findsOneWidget);
+    });
+
+    testWidgets('stays postponed when nothing is changed', (tester) async {
+      final plan = (every: WeighingRhythm.week, from: inDays(5));
+      await pumpScreen(tester, [(13, inDays(-10))], weighing: plan);
+      await tapAndSettle(tester, 'Rappel de pesée');
+      await tapAndSettle(tester, 'Enregistrer');
+      expect(pets.weighing, plan);
     });
   });
 

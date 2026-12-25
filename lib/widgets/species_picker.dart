@@ -15,9 +15,7 @@ class SpeciesPicker extends StatelessWidget {
   Widget build(BuildContext context) => LabeledField(
     label: 'Espèce',
     child: ChoiceChips<String>(
-      options: {
-        for (final species in const ['dog', 'cat', 'other']) species: speciesLabel(species),
-      },
+      options: speciesLabels,
       value: value,
       onChanged: onChanged,
     ),

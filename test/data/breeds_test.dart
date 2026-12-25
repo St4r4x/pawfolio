@@ -10,7 +10,10 @@ void main() {
     expect(breedsForSpecies('cat'), contains('Siamois'));
   });
 
-  test('breedsForSpecies returns an empty list for other', () {
-    expect(breedsForSpecies('other'), isEmpty);
+  test('the other species say which animal it is', () {
+    expect(breedsForSpecies('rabbit'), contains('Bélier'));
+    expect(breedsForSpecies('rodent'), contains('Cochon d\'Inde'));
+    expect(breedsForSpecies('bird'), contains('Calopsitte'));
+    expect(breedsForSpecies('other'), contains('Tortue'));
   });
 }

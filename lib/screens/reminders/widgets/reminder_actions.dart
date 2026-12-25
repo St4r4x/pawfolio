@@ -11,6 +11,7 @@ import '../../../formatting.dart';
 import '../../../models/treatment.dart';
 import '../../../models/vaccination.dart';
 import '../../../models/vet_visit.dart';
+import '../../../providers/pets_provider.dart';
 import '../../../providers/reminders_provider.dart';
 import '../../../providers/treatments_provider.dart';
 import '../../../providers/vaccinations_provider.dart';
@@ -19,10 +20,12 @@ import '../../../reminders.dart';
 import '../../records/treatment_form.dart';
 import '../../records/vaccination_form.dart';
 import '../../records/vet_visit_form.dart';
+import '../../records/weight_form.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/date_field.dart';
 
-/// The main action on a reminder. For a vaccination or a treatment, "Fait"
+/// The main action on a reminder. A weighing opens its form. For a vaccination or a
+/// treatment, "Fait"
 /// opens the new record already filled in: saving it is the second and last
 /// tap. A dose has nothing to fill in: one tap is enough. An appointment has
 /// nothing to renew, only details to change.
@@ -67,6 +70,7 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
         petId: item.petId,
         existing: await _find<VetVisit>(container, vetVisitsProvider, (record) => record.id),
       ),
+      ReminderSource.weighing => WeightForm(petId: item.petId),
     };
   }
 
@@ -141,6 +145,7 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
     final (icon, label, act) = switch (widget.item) {
       DueItem(:final course?, :final dose?) => (Icons.check, 'Donné', () => _give(course, dose)),
       DueItem(isAppointment: true) => (Icons.edit_outlined, 'Modifier', _open),
+      DueItem(source: ReminderSource.weighing) => (Icons.monitor_weight_outlined, 'Peser', _open),
       _ => (Icons.check, 'Fait', _open),
     };
     return _ReminderButton(
@@ -176,12 +181,18 @@ class ReminderPostponeButton extends StatelessWidget {
 
     Future<void> snooze(DateTime until) async {
       final DueItem(:petId, :recordId) = item;
-      if (item.source == ReminderSource.vaccination) {
-        await container.read(vaccinationsRepositoryProvider).snooze(recordId, until);
-        container.invalidate(vaccinationsProvider(petId));
-      } else {
-        await container.read(treatmentsRepositoryProvider).snooze(recordId, until);
-        container.invalidate(treatmentsProvider(petId));
+      switch (item.source) {
+        case ReminderSource.vaccination:
+          await container.read(vaccinationsRepositoryProvider).snooze(recordId, until);
+          container.invalidate(vaccinationsProvider(petId));
+        case ReminderSource.weighing:
+          await container.read(petsRepositoryProvider).postponeWeighing(petId, until);
+          container.invalidate(petsProvider);
+        case ReminderSource.treatment:
+        // Not offered for an appointment.
+        case ReminderSource.vetVisit:
+          await container.read(treatmentsRepositoryProvider).snooze(recordId, until);
+          container.invalidate(treatmentsProvider(petId));
       }
       container.invalidate(upcomingRemindersProvider);
     }

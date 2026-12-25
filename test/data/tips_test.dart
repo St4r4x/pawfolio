@@ -7,8 +7,11 @@ void main() {
     <String>{},
     {'dog'},
     {'cat'},
+    {'rabbit'},
+    {'rodent'},
+    {'bird'},
     {'other'},
-    {'dog', 'cat', 'other'},
+    {'dog', 'cat', 'rabbit', 'rodent', 'bird', 'other'},
   ];
 
   test('every day has a tip, about the right animals and the right season', () {

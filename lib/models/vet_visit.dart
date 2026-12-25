@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show TimeOfDay;
 
 import '../date_only.dart';
+import '../formatting.dart';
 
 class VetVisit {
   const VetVisit({
@@ -11,6 +12,7 @@ class VetVisit {
     this.time,
     this.notes,
     this.vetId,
+    this.price,
   });
 
   final String id;
@@ -25,6 +27,9 @@ class VetVisit {
   /// One of the user's favorite vets.
   final String? vetId;
 
+  /// In euros.
+  final double? price;
+
   factory VetVisit.fromJson(Map<String, dynamic> json) => VetVisit(
         id: json['id'] as String,
         petId: json['pet_id'] as String,
@@ -33,6 +38,7 @@ class VetVisit {
         reason: json['reason'] as String,
         notes: json['notes'] as String?,
         vetId: json['vet_id'] as String?,
+        price: (json['price'] as num?)?.toDouble(),
       );
 
   Map<String, dynamic> toInsertJson() => {
@@ -43,5 +49,17 @@ class VetVisit {
         'reason': reason,
         'notes': notes,
         'vet_id': vetId,
+        'price': price,
       };
+}
+
+/// What the visits of a [year] cost so far, or null when none has a price. An appointment
+/// to come isn't paid yet.
+double? spentIn(int year, Iterable<VetVisit> visits, {DateTime? now}) {
+  final prices = [
+    for (final visit in visits)
+      if (visit.visitDate.year == year && daysUntil(visit.visitDate, now: now) <= 0)
+        ?visit.price,
+  ];
+  return prices.isEmpty ? null : prices.reduce((a, b) => a + b);
 }

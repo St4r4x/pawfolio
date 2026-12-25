@@ -43,6 +43,7 @@ import 'package:pawfolio/screens/tips/tips_screen.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/theme.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
+import 'package:pawfolio/weights.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -66,6 +67,7 @@ final _pets = [
     microchip: '250269812345678',
     allergies: 'Poulet',
     targetWeight: (min: 30, max: 32),
+    weighing: (every: WeighingRhythm.month, from: DateTime(2026, 12, 2)),
     care: (
       meals: "Matin et soir, 180 g de croquettes. Le sac est sous l'évier.",
       habits: 'Trois promenades par jour. Il a peur des feux d\'artifice.',
@@ -80,7 +82,25 @@ final _pets = [
     breed: 'Maine Coon',
     birthDate: inDays(-6 * 365 - 90),
   ),
-  const Pet(id: 'noisette', ownerId: 'u1', name: 'Noisette', species: 'other'),
+  Pet(
+    id: 'noisette',
+    ownerId: 'u1',
+    name: 'Noisette',
+    species: 'rabbit',
+    breed: 'Bélier nain',
+    birthDate: inDays(-2 * 365 - 90),
+    birthDateApproximate: true,
+  ),
+  Pet(
+    id: 'oscar',
+    ownerId: 'u1',
+    name: 'Oscar',
+    species: 'bird',
+    breed: 'Canari',
+    birthDate: DateTime(2017, 5, 2),
+    sex: 'male',
+    diedOn: DateTime(2026, 3, 8),
+  ),
 ];
 
 // Dates shown as a number of days have to stay the same from day to day; the
@@ -120,7 +140,8 @@ final _vaccinations = [
     name: 'Rage',
     dateAdministered: DateTime(2025, 11, 19),
     nextDueDate: DateTime(2026, 11, 19),
-    notes: 'Clinique des Lilas, aucune réaction',
+    notes: 'Aucune réaction',
+    vetId: 'lilas',
   ),
   Vaccination(
     id: 'v2',
@@ -181,12 +202,22 @@ final _visits = [
     reason: 'Boiterie patte avant',
     notes: 'Repos 10 jours',
     vetId: 'lilas',
+    price: 143.5,
+  ),
+  VetVisit(
+    id: 'r0',
+    petId: 'rex',
+    visitDate: DateTime(2025, 11, 19),
+    reason: 'Visite annuelle',
+    vetId: 'lilas',
+    price: 62,
   ),
 ];
 
 const _vets = [
   FavoriteVet(
     id: 'lilas',
+    isMain: true,
     clinic: VetClinic(
       id: 'node/1',
       name: 'Clinique des Lilas',
@@ -298,6 +329,8 @@ Future<void> prepareSampleApp() async {
   for (final name in [
     'illustrations/pet_dog',
     'illustrations/pet_cat',
+    'illustrations/pet_rabbit',
+    'illustrations/pet_bird',
     'illustrations/app_icon',
     'logos/google',
   ]) {
@@ -443,6 +476,8 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'ajouter_rappel': ('/reminders', [find.byTooltip('Ajouter')]),
   'fiche': ('/', [_rex]),
   'fiche_chat': ('/', [find.text('Mia')]),
+  'en_souvenir': ('/', [find.text('Oscar')]),
+  'formulaire_souvenir': ('/', [find.text('Oscar'), find.text('En souvenir')]),
   'vaccins': ('/', [_rex, find.text('Vaccins').first]),
   'poids': ('/', [_rex, find.text('Poids').first]),
   'formulaire_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Leptospirose')]),
@@ -461,6 +496,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
     '/',
     [_rex, find.text('Rendez-vous').first, find.text('Contrôle annuel')],
   ),
+  'rappel_pesee': ('/', [_rex, find.text('Poids').first, find.text('Rappel de pesée')]),
   'cible': ('/', [_rex, find.text('Poids').first, find.text('Poids cible')]),
   'identite': ('/', [_rex, find.text('Allergies')]),
   'documents': ('/', [_rex, find.text('Documents')]),
@@ -471,6 +507,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'export': ('/', [_rex, find.byIcon(Icons.ios_share), find.text('Autres formats')]),
   'fiche_garde': ('/', [_rex, find.text('Faire garder Rex')]),
   'vetos': ('/vets', []),
+  'veto_principal': ('/vets', [find.text('Clinique des Lilas')]),
   'nouveau_veto': ('/vets', [find.text('Ajouter un vétérinaire à la main')]),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
   'profil': ('/profile', []),

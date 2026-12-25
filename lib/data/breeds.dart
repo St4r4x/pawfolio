@@ -71,8 +71,84 @@ const catBreeds = <String>[
   'Van Turc',
 ];
 
+const rabbitBreeds = <String>[
+  'Angora',
+  'Argenté de Champagne',
+  'Bélier',
+  'Bélier nain',
+  'Californien',
+  'Fauve de Bourgogne',
+  'Géant des Flandres',
+  'Géant Papillon Français',
+  'Hollandais',
+  'Hotot',
+  'Nain de couleur',
+  'Néo-Zélandais',
+  'Polonais',
+  'Rex',
+  'Rex nain',
+  'Tête de lion',
+];
+
+const rodentKinds = <String>[
+  'Chinchilla',
+  'Cochon d\'Inde',
+  'Gerbille',
+  'Hamster de Roborovski',
+  'Hamster doré',
+  'Hamster russe',
+  'Octodon',
+  'Rat',
+  'Souris',
+];
+
+const birdKinds = <String>[
+  'Amazone',
+  'Ara',
+  'Caille',
+  'Calopsitte',
+  'Canard',
+  'Canari',
+  'Colombe',
+  'Conure',
+  'Diamant mandarin',
+  'Gris du Gabon',
+  'Inséparable',
+  'Moineau du Japon',
+  'Perruche à collier',
+  'Perruche ondulée',
+  'Poule',
+];
+
+const otherKinds = <String>[
+  'Âne',
+  'Cheval',
+  'Chèvre',
+  'Cochon nain',
+  'Furet',
+  'Gecko',
+  'Lézard',
+  'Mouton',
+  'Poisson',
+  'Poney',
+  'Serpent',
+  'Tortue',
+];
+
+/// Breeds or, for the species that gather several animals, which one it is.
 List<String> breedsForSpecies(String species) => switch (species) {
   'dog' => dogBreeds,
   'cat' => catBreeds,
-  _ => const [],
+  'rabbit' => rabbitBreeds,
+  'rodent' => rodentKinds,
+  'bird' => birdKinds,
+  _ => otherKinds,
+};
+
+/// What [breedsForSpecies] answers.
+String breedQuestion(String species) => switch (species) {
+  'dog' || 'cat' || 'rabbit' => 'Race',
+  'rodent' => 'Quel rongeur ?',
+  'bird' => 'Quel oiseau ?',
+  _ => 'Quel animal ?',
 };

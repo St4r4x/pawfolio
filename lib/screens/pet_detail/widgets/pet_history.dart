@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../doses.dart';
 import '../../../formatting.dart';
+import '../../../models/pet.dart';
 import '../../../models/pet_document.dart';
 import '../../../models/treatment.dart';
 import '../../../providers/pet_records_provider.dart';
@@ -31,9 +32,9 @@ typedef _Entry = ({_Kind kind, DateTime date, String title, List<String> details
 /// Everything done for a pet so far, most recent first, grouped by year.
 /// Tapping a line opens it for editing.
 class PetHistory extends StatefulWidget {
-  const PetHistory({required this.petId, required this.records, super.key});
+  const PetHistory({required this.pet, required this.records, super.key});
 
-  final String petId;
+  final Pet pet;
   final PetRecords records;
 
   @override
@@ -44,7 +45,7 @@ class _PetHistoryState extends State<PetHistory> {
   /// The only kind of record shown, or null for all of them.
   _Kind? _kind;
 
-  String get petId => widget.petId;
+  String get petId => widget.pet.id;
   PetRecords get records => widget.records;
 
   String? _documentCount(ReminderSource source, String id) =>
@@ -78,7 +79,12 @@ class _PetHistoryState extends State<PetHistory> {
         kind: _Kind.visit,
         date: visit.visitDate,
         title: visit.reason,
-        details: ['Rendez-vous', ?visit.notes, ?_documentCount(ReminderSource.vetVisit, visit.id)],
+        details: [
+          'Rendez-vous',
+          if (visit.price case final price?) priceLabel(price),
+          ?visit.notes,
+          ?_documentCount(ReminderSource.vetVisit, visit.id),
+        ],
         form: VetVisitForm(petId: petId, existing: visit),
       ),
     for (final weight in records.weights)
@@ -124,7 +130,9 @@ class _PetHistoryState extends State<PetHistory> {
           ),
         if (byYear.isEmpty)
           Text(
-            "Rien pour l'instant. Commence par le dernier vaccin ou le poids du jour.",
+            widget.pet.isInMemory
+                ? 'Rien de noté.'
+                : "Rien pour l'instant. Commence par le dernier vaccin ou le poids du jour.",
             style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
         for (final MapEntry(key: year, value: entries) in byYear.entries) ...[

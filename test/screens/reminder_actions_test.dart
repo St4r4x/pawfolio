@@ -10,14 +10,24 @@ import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
 
 import '../due_item.dart';
 import '../fake_records.dart';
 
+class _FakePets extends Fake implements PetsRepository {
+  final postponed = <(String, DateTime)>[];
+
+  @override
+  Future<void> postponeWeighing(String petId, DateTime until) async =>
+      postponed.add((petId, until));
+}
+
 void main() {
   late FakeRecords records;
+  late _FakePets pets;
   late List<DueItem> reminders;
   late int reminderFetches;
 
@@ -50,12 +60,14 @@ void main() {
     );
     reminders = [dueItem('Rage', due)];
     reminderFetches = 0;
+    pets = _FakePets();
   });
 
   Future<void> pump(WidgetTester tester, Widget screen) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          petsRepositoryProvider.overrideWithValue(pets),
           petsProvider.overrideWith(
             (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
           ),
@@ -199,6 +211,39 @@ void main() {
 
     expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
     expect(find.textContaining('reporté'), findsNothing);
+  });
+
+  group('a weighing', () {
+    testWidgets('is done by noting the weight', (tester) async {
+      reminders = [
+        dueItem('Pesée', inDays(-2), source: ReminderSource.weighing, recordId: 'p1'),
+      ];
+      await pump(tester, const RemindersScreen());
+      expect(find.text('Fait'), findsNothing);
+
+      await tap(tester, 'Peser');
+      await tester.enterText(find.byType(TextField).first, '32,4');
+      reminders.clear();
+      await tap(tester, 'Enregistrer');
+
+      expect(records.weights.rows.single.weightKg, 32.4);
+      expect(find.text('Aucun rappel à venir'), findsOneWidget);
+    });
+
+    testWidgets('can be postponed, and put back', (tester) async {
+      reminders = [
+        dueItem('Pesée', inDays(-2), source: ReminderSource.weighing, recordId: 'p1'),
+      ];
+      await pump(tester, const RemindersScreen());
+
+      await tap(tester, 'Reporter');
+      await tap(tester, "D'une semaine");
+      expect(pets.postponed, [('p1', inDays(7))]);
+      expect(records.treatments.snoozes, isEmpty);
+
+      await tap(tester, 'Annuler');
+      expect(pets.postponed.last, ('p1', inDays(-2)));
+    });
   });
 
   testWidgets('an appointment is changed, not done nor postponed', (tester) async {

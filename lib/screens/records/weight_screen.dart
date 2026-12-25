@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../formatting.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/weight_entries_provider.dart';
+import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
@@ -36,6 +37,7 @@ class WeightScreen extends ConsumerWidget {
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              PendingReminders(petId: petId, source: ReminderSource.weighing, next: null),
               WeightSummary(petId: petId, entries: entries, pet: pet),
               const SizedBox(height: 28),
               Text('Pesées', style: Theme.of(context).textTheme.titleLarge),

@@ -81,35 +81,31 @@ void main() {
   final screens =
       <
         String,
-        ({Widget screen, List<Object> Function() rows, String shown, String delete, bool hasReminder})
+        ({Widget screen, List<Object> Function() rows, String shown, String delete})
       >{
     'Vaccin supprimé': (
       screen: const VaccinationsScreen(petId: 'p1'),
       rows: () => records.vaccinations.rows,
       shown: 'Rage',
       delete: 'Supprimer ce vaccin',
-      hasReminder: true,
     ),
     'Traitement supprimé': (
       screen: const TreatmentsScreen(petId: 'p1'),
       rows: () => records.treatments.rows,
       shown: 'Milbemax',
       delete: 'Supprimer ce traitement',
-      hasReminder: true,
     ),
     'Rendez-vous supprimé': (
       screen: const VetVisitsScreen(petId: 'p1'),
       rows: () => records.vetVisits.rows,
       shown: 'Contrôle',
       delete: 'Supprimer ce rendez-vous',
-      hasReminder: true,
     ),
     'Pesée supprimée': (
       screen: const WeightScreen(petId: 'p1'),
       rows: () => records.weights.rows,
       shown: '1er janv. 2024',
       delete: 'Supprimer cette pesée',
-      hasReminder: false,
     ),
   };
 
@@ -124,13 +120,13 @@ void main() {
       expect(record.rows(), isEmpty);
       expect(find.text(record.shown), findsNothing);
       expect(find.text(message), findsOneWidget);
-      expect(reminderFetches, record.hasReminder ? 2 : 1);
+      expect(reminderFetches, 2);
 
       await tapAndSettle(tester, find.text('Annuler'));
 
       expect(record.rows(), [original]);
       expect(find.text(record.shown), findsOneWidget);
-      expect(reminderFetches, record.hasReminder ? 3 : 1);
+      expect(reminderFetches, 3);
     });
   }
 

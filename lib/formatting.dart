@@ -64,15 +64,24 @@ int daysUntil(DateTime date, {DateTime? now}) {
   ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
 }
 
-/// "5 ans", "8 mois", or "moins d'un mois".
-String ageLabel(DateTime birthDate, {DateTime? now}) {
+/// Whole months from [birthDate] to today.
+int ageInMonths(DateTime birthDate, {DateTime? now}) {
   final today = now ?? DateTime.now();
-  var months = (today.year - birthDate.year) * 12 + today.month - birthDate.month;
-  if (today.day < birthDate.day) months--;
+  final months = (today.year - birthDate.year) * 12 + today.month - birthDate.month;
+  return today.day < birthDate.day ? months - 1 : months;
+}
+
+/// "5 ans", "8 mois", or "moins d'un mois". With [approximate], "environ 5 ans".
+String ageLabel(DateTime birthDate, {DateTime? now, bool approximate = false}) {
+  final months = ageInMonths(birthDate, now: now);
   if (months < 1) return "moins d'un mois";
-  if (months < 12) return '$months\u00a0mois';
   final years = months ~/ 12;
-  return years == 1 ? '1\u00a0an' : '$years\u00a0ans';
+  final age = switch (years) {
+    0 => '$months\u00a0mois',
+    1 => '1\u00a0an',
+    _ => '$years\u00a0ans',
+  };
+  return approximate ? 'environ $age' : age;
 }
 
 /// How old someone born on [birthDate] turns today, or null on any other day.
@@ -86,6 +95,23 @@ int? birthdayToday(DateTime birthDate, {DateTime? now}) {
 /// "32,4", without a unit: what the weight field shows and accepts.
 String decimal(double value) =>
     value.toString().replaceFirst(RegExp(r'\.0$'), '').replaceFirst('.', ',');
+
+/// "45 €", or "45,50 €". Without the [unit], what the price field shows.
+String priceLabel(double euros, {bool unit = true}) {
+  final amount = euros == euros.roundToDouble()
+      ? '${euros.round()}'
+      : euros.toStringAsFixed(2).replaceFirst('.', ',');
+  return unit ? '$amount\u00a0€' : amount;
+}
+
+/// The amount typed in a field, with a comma or a dot, and maybe "€". Null when it isn't
+/// one.
+double? parsePrice(String text) {
+  final euros = double.tryParse(text.replaceAll(RegExp(r'[\s€]'), '').replaceAll(',', '.'));
+  // More than any visit costs, and as much as the database can hold.
+  if (euros == null || !(euros >= 0 && euros < 999999.995)) return null;
+  return (euros * 100).round() / 100;
+}
 
 /// "32,4 kg"
 String weightLabel(double kilograms) => '${decimal(kilograms)} kg';

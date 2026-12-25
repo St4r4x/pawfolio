@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../error_message.dart';
 import '../../../models/favorite_vet.dart';
 import '../../../providers/favorite_vets_provider.dart';
+import '../../../providers/vaccinations_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
 import '../../../vets/opening_hours.dart';
 import '../../../vets/vet_clinic.dart';
@@ -20,14 +21,15 @@ Future<bool> removeFavoriteVet(BuildContext context, FavoriteVet vet) async {
     context,
     title: 'Retirer ce vétérinaire ?',
     message:
-        '« ${vet.clinic.name} » ne sera plus dans tes favoris. Les rendez-vous liés restent, '
-        'mais sans le nom du vétérinaire.',
+        '« ${vet.clinic.name} » ne sera plus dans tes favoris. Les rendez-vous et les vaccins '
+        'liés restent, mais sans le nom du vétérinaire.',
     action: 'Retirer',
   );
   if (!confirmed) return false;
   await container.read(favoriteVetsRepositoryProvider).remove(vet);
   container.invalidate(favoriteVetsProvider);
   container.invalidate(vetVisitsProvider);
+  container.invalidate(vaccinationsProvider);
   return true;
 }
 
@@ -85,7 +87,11 @@ class _VetCardState extends ConsumerState<VetCard> {
   Widget build(BuildContext context) {
     final VetCard(:clinic, :favorite, :found, :distance, :selected, :onTap) = widget;
     final colors = Theme.of(context).colorScheme;
-    final details = [?clinic.address, ?distance].join(' · ');
+    final details = [
+      if (favorite?.isMain ?? false) 'Vétérinaire principal',
+      ?clinic.address,
+      ?distance,
+    ].join(' · ');
     final hours = [
       ...?openingHoursLines(found?.hours),
       if (found?.takesEmergencies ?? false) 'Prend les urgences',

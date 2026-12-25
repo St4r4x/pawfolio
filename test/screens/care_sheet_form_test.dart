@@ -13,6 +13,7 @@ import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/pet_detail/care_sheet_form.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
+import 'package:pawfolio/weights.dart';
 
 import '../due_item.dart';
 import '../fake_records.dart';
@@ -20,6 +21,15 @@ import '../fake_records.dart';
 class _FakePets implements PetsRepository {
   final cares = <(String, PetCare)>[];
   Object? failure;
+
+  @override
+  Future<void> setWeighing(String petId, WeighingPlan? plan) async {}
+
+  @override
+  Future<void> postponeWeighing(String petId, DateTime until) async {}
+
+  @override
+  Future<void> setDiedOn(String petId, DateTime? date) async {}
 
   @override
   Future<void> setCare(String petId, PetCare care) async {

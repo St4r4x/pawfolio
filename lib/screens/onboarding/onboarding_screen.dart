@@ -9,9 +9,9 @@ import '../../providers/account_provider.dart';
 import '../../providers/current_user_id_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../widgets/app_form_sheet.dart';
+import '../../widgets/birth_field.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/breed_field.dart';
-import '../../widgets/date_field.dart';
 import '../../widgets/inline_error.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/pet_avatar.dart';
@@ -39,7 +39,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _petName = TextEditingController();
   final _breed = TextEditingController();
   String _species = 'dog';
-  DateTime? _birthDate;
+  Birth? _birth;
   String? _photoUrl;
 
   /// Once it is created: there is no going back to the previous steps then.
@@ -118,7 +118,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               name: name,
               species: _species,
               breed: breed.isEmpty ? null : breed,
-              birthDate: _birthDate,
+              birthDate: _birth?.date,
+              birthDateApproximate: _birth?.approximate ?? false,
               photoUrl: _photoUrl,
             ),
           );
@@ -233,12 +234,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       const SizedBox(height: 18),
       BreedField(controller: _breed, species: _species),
       const SizedBox(height: 18),
-      DateField(
-        label: 'Date de naissance (facultatif)',
-        date: _birthDate,
-        lastDate: DateTime.now(),
-        onChanged: (date) => setState(() => _birthDate = date),
-      ),
+      BirthField(birth: _birth, onChanged: (birth) => setState(() => _birth = birth)),
       if (_error != null) InlineError(_error!),
       const SizedBox(height: 24),
       SubmitButton(label: 'Ajouter', busy: _busy, onPressed: _createPet),

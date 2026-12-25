@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../models/pet.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/record_tile.dart';
+import '../../home/widgets/memory_form.dart';
 import '../../home/widgets/pet_form.dart';
 import '../care_sheet_form.dart';
 
@@ -43,6 +44,15 @@ class PetIdentityCard extends StatelessWidget {
     final Pet(:allergies, :microchip) = pet;
     return TileCard(
       tiles: [
+        if (pet.isInMemory)
+          tile(
+            Icons.favorite_outline,
+            'En souvenir',
+            'Changer la date, ou reprendre ses rappels',
+            trailing: Icons.edit_outlined,
+            trailingLabel: 'Modifier',
+            onTap: () => showFormSheet(context, MemoryForm(pet: pet)),
+          ),
         if (allergies != null) tile(Icons.warning_amber_outlined, allergies, 'Allergies'),
         if (sex != null) tile(Icons.pets_outlined, sex, 'Sexe'),
         if (microchip != null)
@@ -58,7 +68,7 @@ class PetIdentityCard extends StatelessWidget {
               messenger.showSnackBar(const SnackBar(content: Text('Numéro de puce copié')));
             },
           ),
-        if (allergies == null && sex == null && microchip == null)
+        if (allergies == null && sex == null && microchip == null && !pet.isInMemory)
           tile(
             Icons.badge_outlined,
             "Compléter l'identité",
@@ -77,13 +87,14 @@ class PetIdentityCard extends StatelessWidget {
           trailing: Icons.chevron_right,
           onTap: () => context.push('/pets/${pet.id}/documents'),
         ),
-        tile(
-          Icons.house_outlined,
-          'Faire garder ${pet.name}',
-          'Repas, traitements, véto en une fiche',
-          trailing: Icons.chevron_right,
-          onTap: () => showFormSheet(context, CareSheetForm(pet: pet)),
-        ),
+        if (!pet.isInMemory)
+          tile(
+            Icons.house_outlined,
+            'Faire garder ${pet.name}',
+            'Repas, traitements, véto en une fiche',
+            trailing: Icons.chevron_right,
+            onTap: () => showFormSheet(context, CareSheetForm(pet: pet)),
+          ),
       ],
     );
   }

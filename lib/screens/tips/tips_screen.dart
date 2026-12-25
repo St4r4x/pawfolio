@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/tips.dart';
+import '../../models/pet.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/favorite_tips_provider.dart';
 import '../../providers/pets_provider.dart';
@@ -19,9 +20,7 @@ class _TipsScreenState extends ConsumerState<TipsScreen> {
   /// Null for the favorites.
   late TipTheme? _theme = _today.theme;
 
-  Set<String> get _species => {
-    for (final pet in ref.read(petsProvider).value ?? const []) pet.species,
-  };
+  Set<String> get _species => livingSpecies(ref.read(petsProvider).value ?? const []);
 
   Tip get _today => tipOfTheDay(ref.read(clockProvider)(), _species);
 

@@ -4,21 +4,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/providers/link_opener_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/providers/vet_search_providers.dart';
 import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/screens/records/vaccination_form.dart';
+import 'package:pawfolio/screens/records/vaccinations_screen.dart';
 import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/vets/geocoding_service.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
 import 'package:pawfolio/vets/vet_search_service.dart';
+import 'package:pawfolio/widgets/labeled_field.dart';
 
 import '../fake_records.dart';
 
-FavoriteVet _vet(String id, String name, {String? phone}) => FavoriteVet(
+FavoriteVet _vet(String id, String name, {String? phone, bool isMain = false}) => FavoriteVet(
   id: id,
+  isMain: isMain,
   clinic: VetClinic(id: 'node/$id', name: name, latitude: 48.5, longitude: 2.25, phone: phone),
 );
 
@@ -174,6 +179,28 @@ void main() {
       expect(find.text('Clinique du Parc'), findsNothing);
     });
 
+    testWidgets('has one main vet at a time, shown first', (tester) async {
+      records = FakeRecords(
+        favoriteVets: [_vet('1', 'Clinique du Parc', isMain: true), _vet('2', 'Clinique des Lilas')],
+      );
+      await pumpScreen(tester, const VetsScreen());
+      double top(String name) => tester.getTopLeft(find.text(name)).dy;
+      expect(top('Clinique du Parc'), lessThan(top('Clinique des Lilas')));
+
+      await tapAndSettle(tester, find.text('Clinique des Lilas'));
+      await tapAndSettle(tester, find.byType(Switch));
+      await tapAndSettle(tester, find.text('Enregistrer'));
+
+      expect(records.favoriteVets.rows.map((vet) => vet.isMain), [false, true]);
+      expect(find.textContaining('Vétérinaire principal'), findsOneWidget);
+      expect(top('Clinique des Lilas'), lessThan(top('Clinique du Parc')));
+
+      await tapAndSettle(tester, find.text('Clinique des Lilas'));
+      await tapAndSettle(tester, find.byType(Switch));
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.textContaining('Vétérinaire principal'), findsNothing);
+    });
+
     testWidgets('removes a favorite only once confirmed', (tester) async {
       records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc')]);
       await pumpScreen(tester, const VetsScreen());
@@ -215,6 +242,14 @@ void main() {
       expect(visit.vetId, isNull);
     });
 
+    testWidgets('is with the main vet, unless told otherwise', (tester) async {
+      records = FakeRecords(favoriteVets: [parc, _vet('2', 'Clinique des Lilas', isMain: true)]);
+      expect((await addVisit(tester)).vetId, '2');
+
+      final other = await addVisit(tester, choose: find.text('Clinique du Parc'));
+      expect(other.vetId, '1');
+    });
+
     testWidgets('assumes nothing with several vets', (tester) async {
       records = FakeRecords(favoriteVets: [parc, lilas]);
       expect((await addVisit(tester)).vetId, isNull);
@@ -237,6 +272,86 @@ void main() {
       await tapAndSettle(tester, find.text('Bilan'));
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(records.vetVisits.rows.single.vetId, '2');
+    });
+
+    testWidgets('can have a price, added up by year', (tester) async {
+      records = FakeRecords(
+        vetVisits: [
+          VetVisit(id: 'r3', petId: 'p1', visitDate: DateTime(2024, 9), reason: 'Bilan'),
+          VetVisit(id: 'r2', petId: 'p1', visitDate: DateTime(2024, 3), reason: 'Boiterie', price: 60),
+          VetVisit(id: 'r1', petId: 'p1', visitDate: DateTime(2023, 3), reason: 'Puce'),
+        ],
+      );
+      await pumpScreen(tester, screen);
+      expect(find.text('Total : 60\u00a0€'), findsOneWidget);
+
+      await tapAndSettle(tester, find.text('Bilan'));
+      final price = find.descendant(
+        of: find.widgetWithText(LabeledField, 'Prix (facultatif)'),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(price, 'cher');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.text('Vérifie le prix, par exemple 45,50.'), findsOneWidget);
+
+      await tester.enterText(price, '45,5');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.vetVisits.rows.first.price, 45.5);
+      expect(find.text('Total : 105,50\u00a0€'), findsOneWidget);
+      // Nothing to add up in 2023.
+      expect(find.text('2023'), findsOneWidget);
+      expect(find.textContaining('Total'), findsOneWidget);
+
+      await tapAndSettle(tester, find.text('Bilan'));
+      expect(find.text('45,50'), findsOneWidget);
+      await tester.enterText(price, '');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.vetVisits.rows.first.price, isNull);
+    });
+  });
+
+  group('a vaccine', () {
+    const screen = VaccinationsScreen(petId: 'p1');
+    final parc = _vet('1', 'Clinique du Parc', isMain: true);
+    final lilas = _vet('2', 'Clinique des Lilas');
+    Vaccination rabies({String? vetId}) => Vaccination(
+      id: 'v1',
+      petId: 'p1',
+      name: 'Rage',
+      dateAdministered: DateTime(2024, 3),
+      vetId: vetId,
+    );
+
+    testWidgets('says who gave it', (tester) async {
+      records = FakeRecords(favoriteVets: [parc, lilas], vaccinations: [rabies()]);
+      await pumpScreen(tester, screen);
+
+      await tapAndSettle(tester, find.text('Rage'));
+      // Unknown so far: the main vet isn't assumed after the fact.
+      await tapAndSettle(tester, find.text('Clinique des Lilas'));
+      await tapAndSettle(tester, find.text('Enregistrer'));
+
+      expect(records.vaccinations.rows.single.vetId, '2');
+      expect(find.textContaining('Clinique des Lilas'), findsOneWidget);
+    });
+
+    testWidgets('is renewed by the same vet, most often', (tester) async {
+      records = FakeRecords(favoriteVets: [parc, lilas], vaccinations: [rabies(vetId: '2')]);
+      await pumpScreen(
+        tester,
+        Scaffold(body: VaccinationForm(petId: 'p1', renews: rabies(vetId: '2'))),
+      );
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.vaccinations.rows.last.vetId, '2');
+    });
+
+    testWidgets('keeps its vet when the favorites cannot be loaded', (tester) async {
+      records = FakeRecords(vaccinations: [rabies(vetId: '2')]);
+      records.favoriteVets.failure = StateError('down');
+      await pumpScreen(tester, screen);
+      await tapAndSettle(tester, find.text('Rage'));
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.vaccinations.rows.single.vetId, '2');
     });
   });
 }

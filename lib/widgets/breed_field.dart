@@ -26,7 +26,7 @@ class _BreedFieldState extends State<BreedField> {
 
   @override
   Widget build(BuildContext context) => LabeledField(
-    label: 'Race (facultatif)',
+    label: '${breedQuestion(widget.species)} (facultatif)',
     child: Autocomplete<String>(
       textEditingController: widget.controller,
       focusNode: _focus,

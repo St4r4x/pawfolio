@@ -185,8 +185,10 @@ class FakeFavoriteVets implements FavoriteVetsRepository {
 
   final List<FavoriteVet> rows;
 
+  Object? failure;
+
   @override
-  Future<List<FavoriteVet>> fetchAll() async => [...rows];
+  Future<List<FavoriteVet>> fetchAll() async => failure == null ? [...rows] : throw failure!;
 
   @override
   Future<void> add(VetClinic clinic) async =>
@@ -195,6 +197,17 @@ class FakeFavoriteVets implements FavoriteVetsRepository {
   @override
   Future<void> update(FavoriteVet vet) async =>
       rows[rows.indexWhere((row) => row.id == vet.id)] = vet;
+
+  @override
+  Future<void> setMain(String? placeId) async {
+    for (final (index, row) in rows.indexed) {
+      rows[index] = FavoriteVet(
+        id: row.id,
+        clinic: row.clinic,
+        isMain: row.clinic.id == placeId,
+      );
+    }
+  }
 
   @override
   Future<void> remove(FavoriteVet vet) async =>

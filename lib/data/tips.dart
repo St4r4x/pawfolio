@@ -62,7 +62,14 @@ Tip tipOfTheDay(DateTime day, Set<String> species) {
 
 const _dog = {'dog'};
 const _cat = {'cat'};
+const _rabbit = {'rabbit'};
+const _rodent = {'rodent'};
+const _bird = {'bird'};
 const _other = {'other'};
+const _rabbitOrRodent = {'rabbit', 'rodent'};
+
+/// Those that vets call "NAC". A pet of any of them has something to read every day.
+const _small = {'rabbit', 'rodent', 'bird', 'other'};
 const _dogOrCat = {'dog', 'cat'};
 const _warmMonths = {5, 6, 7, 8, 9};
 
@@ -162,7 +169,7 @@ const tips = [
         'l\'abri du soleil et du bruit.',
     theme: TipTheme.travel,
     icon: Icons.inventory_2_outlined,
-    species: _other,
+    species: _small,
   ),
 
   // Alimentation
@@ -260,7 +267,7 @@ const tips = [
         'poussent sans cesse, et fait travailler leur ventre.',
     theme: TipTheme.food,
     icon: Icons.grass_outlined,
-    species: _other,
+    species: _rabbitOrRodent,
   ),
   Tip(
     'Un cochon d\'Inde ? Vitamine C',
@@ -268,6 +275,38 @@ const tips = [
         'comme le poivron.',
     theme: TipTheme.food,
     icon: Icons.eco_outlined,
+    species: _rodent,
+  ),
+  Tip(
+    'Une eau toujours fraîche',
+    'Change-la chaque jour, et rince bien la gamelle ou le biberon. Vérifie aussi que la '
+        'bille du biberon ne se bloque pas.',
+    theme: TipTheme.food,
+    icon: Icons.water_drop_outlined,
+    species: _small,
+  ),
+  Tip(
+    'Plus que des graines',
+    'Rien que des graines, c\'est trop gras, et il y manque des vitamines. Habitue-le peu à '
+        'peu aux granulés, avec un peu de légumes frais.',
+    theme: TipTheme.food,
+    icon: Icons.eco_outlined,
+    species: _bird,
+  ),
+  Tip(
+    'Jamais d\'avocat',
+    'Il est toxique pour les oiseaux, tout comme le chocolat. Avant de partager ton assiette, '
+        'vérifie que l\'aliment est sans danger.',
+    theme: TipTheme.food,
+    icon: Icons.no_food_outlined,
+    species: _bird,
+  ),
+  Tip(
+    'À chacun son menu',
+    'Un furet, une tortue et un gecko n\'ont rien en commun à table. Demande à un véto qui '
+        'connaît son espèce quoi lui donner, et combien.',
+    theme: TipTheme.food,
+    icon: Icons.restaurant_menu_outlined,
     species: _other,
   ),
 
@@ -310,7 +349,7 @@ const tips = [
         'chaleur dès 25 °C environ.',
     theme: TipTheme.wellbeing,
     icon: Icons.wb_sunny_outlined,
-    species: _other,
+    species: _rabbitOrRodent,
   ),
   Tip(
     'Seul à la maison',
@@ -339,10 +378,10 @@ const tips = [
   Tip(
     'À deux, c\'est mieux',
     'Lapins et cochons d\'Inde sont faits pour vivre à plusieurs. Renseigne-toi sur les bonnes '
-        'associations avant de lui trouver un compagnon.',
+        'associations avant de lui trouver un compagnon. Un hamster, lui, vit seul.',
     theme: TipTheme.wellbeing,
     icon: Icons.favorite_outline,
-    species: _other,
+    species: _rabbitOrRodent,
   ),
   Tip(
     'Dehors tous les jours',
@@ -350,7 +389,39 @@ const tips = [
         'plante toxique à portée de dents.',
     theme: TipTheme.wellbeing,
     icon: Icons.open_in_full,
-    species: _other,
+    species: _rabbitOrRodent,
+  ),
+  Tip(
+    'Une cachette rien qu\'à lui',
+    'Un petit animal qui peut se cacher se sent en sécurité. Prévois-lui un abri loin du '
+        'bruit, et laisse-le en sortir quand il veut.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.cottage_outlined,
+    species: {'rabbit', 'rodent', 'other'},
+  ),
+  Tip(
+    'De quoi s\'occuper',
+    'Un oiseau s\'ennuie vite. Change ses jouets, donne-lui du bois ou du carton à '
+        'déchiqueter, et cache un peu de sa nourriture.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.toys_outlined,
+    species: _bird,
+  ),
+  Tip(
+    'Des nuits complètes',
+    'Il lui faut dix à douze heures de calme dans le noir. Un voile posé sur la cage peut '
+        'aider, à condition de laisser passer l\'air.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.bedtime_outlined,
+    species: _bird,
+  ),
+  Tip(
+    'L\'heure du bain',
+    'Propose-lui une coupelle d\'eau tiède, ou une brume légère : se baigner entretient ses '
+        'plumes.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.bathtub_outlined,
+    species: _bird,
   ),
 
   // Santé
@@ -392,7 +463,7 @@ const tips = [
         'les suit avant d\'en avoir besoin en urgence.',
     theme: TipTheme.health,
     icon: Icons.medical_services_outlined,
-    species: _other,
+    species: _small,
   ),
   Tip(
     'Le véto, même en pleine forme',
@@ -455,7 +526,7 @@ const tips = [
         'voir un véto dans la journée.',
     theme: TipTheme.health,
     icon: Icons.visibility_outlined,
-    species: _other,
+    species: _rabbitOrRodent,
   ),
   Tip(
     'Surveille ses dents',
@@ -463,7 +534,23 @@ const tips = [
         'ou maigrit, fais vérifier sa bouche.',
     theme: TipTheme.health,
     icon: Icons.monitor_heart_outlined,
-    species: _other,
+    species: _rabbitOrRodent,
+  ),
+  Tip(
+    'Plumes gonflées, prudence',
+    'Un oiseau malade le cache longtemps. S\'il reste en boule au fond de sa cage, ne mange '
+        'plus ou respire mal, appelle un véto le jour même.',
+    theme: TipTheme.health,
+    icon: Icons.sick_outlined,
+    species: _bird,
+  ),
+  Tip(
+    'Loin des poêles antiadhésives',
+    'Trop chauffées, elles dégagent des vapeurs qui peuvent tuer un oiseau en quelques '
+        'minutes. Garde-le loin de la cuisine, et aère.',
+    theme: TipTheme.health,
+    icon: Icons.soup_kitchen_outlined,
+    species: _bird,
   ),
 
   // Saison
@@ -591,7 +678,7 @@ const tips = [
         'arrière-train chaque jour et garde sa litière propre.',
     theme: TipTheme.season,
     icon: Icons.bug_report_outlined,
-    species: _other,
+    species: _rabbit,
     months: {5, 6, 7, 8, 9},
   ),
   Tip(
@@ -600,7 +687,7 @@ const tips = [
         'avale. Du foin à volonté aide à les évacuer.',
     theme: TipTheme.season,
     icon: Icons.brush_outlined,
-    species: _other,
+    species: _rabbit,
     months: {3, 4, 5, 9, 10, 11},
   ),
   Tip(
@@ -609,7 +696,34 @@ const tips = [
         'paille et vérifie que son eau n\'a pas gelé.',
     theme: TipTheme.season,
     icon: Icons.ac_unit_outlined,
-    species: _other,
+    species: _rabbit,
     months: {11, 12, 1, 2},
+  ),
+  Tip(
+    'De l\'ombre toute la journée',
+    'Le soleil tourne, et une cage en plein soleil devient vite un four. Vérifie qu\'il lui '
+        'reste toujours de l\'ombre et de l\'eau.',
+    theme: TipTheme.season,
+    icon: Icons.wb_sunny_outlined,
+    species: _small,
+    months: _warmMonths,
+  ),
+  Tip(
+    'À l\'abri des courants d\'air',
+    'Quand le chauffage reprend, éloigne sa cage des fenêtres, des portes et des radiateurs : '
+        'les écarts de température le fatiguent.',
+    theme: TipTheme.season,
+    icon: Icons.air_outlined,
+    species: _small,
+    months: {10, 11, 12, 1, 2, 3, 4},
+  ),
+  Tip(
+    'Une tortue qui hiberne',
+    'Fais-la examiner à l\'automne : une tortue malade ou trop maigre ne doit pas hiberner. '
+        'Le véto te dira aussi quand arrêter de la nourrir.',
+    theme: TipTheme.season,
+    icon: Icons.nights_stay_outlined,
+    species: _other,
+    months: {9, 10, 11},
   ),
 ];

@@ -60,6 +60,51 @@ void main() {
     expect(json['pet'].containsKey('birthDate'), isFalse);
   });
 
+  test('the vets, the prices and the dates of a pet that died are in it', () {
+    final json = jsonDecode(
+      buildPetExportJson(
+        PetExportData(
+          pet: Pet(
+            id: 'p1',
+            ownerId: 'u1',
+            name: 'Rex',
+            species: 'dog',
+            birthDate: DateTime(2014, 6),
+            birthDateApproximate: true,
+            diedOn: DateTime(2026, 12, 3),
+          ),
+          vaccinations: [
+            Vaccination(
+              id: 'v1',
+              petId: 'p1',
+              name: 'Rage',
+              dateAdministered: DateTime(2024, 4, 10),
+              vetId: 'lilas',
+            ),
+          ],
+          treatments: const [],
+          weightEntries: const [],
+          vetVisits: [
+            VetVisit(
+              id: 'vv1',
+              petId: 'p1',
+              visitDate: DateTime(2024, 7),
+              reason: 'Contrôle',
+              vetId: 'gone',
+              price: 45.5,
+            ),
+          ],
+          vetNames: const {'lilas': 'Clinique des Lilas'},
+        ),
+      ),
+    );
+    expect(json['pet']['birthDateApproximate'], isTrue);
+    expect(json['pet']['diedOn'], '2026-12-03');
+    expect(json['vaccinations'][0]['vet'], 'Clinique des Lilas');
+    expect(json['vetVisits'][0]['price'], 45.5);
+    expect(json['vetVisits'][0].containsKey('vet'), isFalse);
+  });
+
   test('every pet fits in one file', () {
     PetExportData data(String name) => PetExportData(
       pet: Pet(id: name, ownerId: 'u1', name: name, species: 'dog', targetWeight: (min: 30, max: 33)),
