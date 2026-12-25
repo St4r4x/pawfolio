@@ -18,6 +18,7 @@ void main() {
     userId: () => user,
     onLoaded: reports.add,
     onNewer: () => newer++,
+    longest: const Duration(milliseconds: 80),
     patience: const Duration(milliseconds: 40),
     impatience: const Duration(milliseconds: 5),
   );
@@ -45,6 +46,19 @@ void main() {
   test('without a copy, says what went wrong', () async {
     await expectLater(copies().load('pets', unreachable), throwsA(isA<ClientException>()));
     expect(reports, isEmpty);
+  });
+
+  test('without a copy, does not wait forever, and catches up later', () async {
+    final answer = Completer<Rows>();
+    await expectLater(
+      copies().load('pets', () => answer.future),
+      throwsA(isA<TimeoutException>()),
+    );
+    expect(newer, 0);
+
+    answer.complete([rex]);
+    await pumpEventQueue();
+    expect(newer, 1);
   });
 
   test('an answer that refuses is not hidden behind a copy', () async {

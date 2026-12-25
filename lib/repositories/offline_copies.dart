@@ -26,6 +26,7 @@ class OfflineCopies {
     required this.userId,
     required this.onLoaded,
     required this.onNewer,
+    this.longest = const Duration(seconds: 15),
     this.patience = const Duration(seconds: 3),
     this.impatience = const Duration(milliseconds: 500),
   });
@@ -37,12 +38,15 @@ class OfflineCopies {
   /// answered.
   final void Function(DateTime? copiedAt) onLoaded;
 
-  /// Called when the server ends up answering something else than the copy
-  /// already shown.
+  /// Called when the server ends up answering, after all, something else than what
+  /// is already shown.
   final VoidCallback onNewer;
 
-  /// How long the server has to answer when there is a copy to show instead: the
-  /// Supabase client itself insists for about ten seconds without a connection.
+  /// How long to wait before saying that the server can't be reached. The
+  /// Supabase client itself insists for up to 45 seconds without a connection.
+  final Duration longest;
+
+  /// The same, when there is a copy to show instead.
   final Duration patience;
 
   /// The same, once the server is known to be out of reach. A page needs up to
@@ -58,7 +62,7 @@ class OfflineCopies {
     final key = '$_prefix$user/$name';
     final copy = _Copy.decode(prefs.getString(key));
 
-    var copyShown = false;
+    var gaveUp = false;
     final answer = fetch().then((rows) {
       // Signed out in the meantime: nothing may be left behind.
       if (userId() == user) {
@@ -66,16 +70,20 @@ class OfflineCopies {
       }
       _offline = false;
       onLoaded(null);
-      if (copyShown && jsonEncode(rows) != jsonEncode(copy!.rows)) onNewer();
+      if (gaveUp && jsonEncode(rows) != jsonEncode(copy?.rows)) onNewer();
       return rows;
     });
-    if (copy == null) return answer;
-
     try {
-      return await answer.timeout(_offline ? impatience : patience);
+      return await answer.timeout(
+        copy == null
+            ? longest
+            : _offline
+            ? impatience
+            : patience,
+      );
     } catch (error) {
-      if (!isUnreachable(error)) rethrow;
-      copyShown = true;
+      gaveUp = true;
+      if (copy == null || !isUnreachable(error)) rethrow;
       _offline = true;
       onLoaded(copy.savedAt);
       return copy.rows;

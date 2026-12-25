@@ -28,8 +28,13 @@ Future<void> main() async {
   await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
   final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
   await scheduler.init();
-  runApp(const ProviderScope(child: PawfolioApp()));
+  runApp(pawfolio());
 }
+
+/// The app and what it holds. When something can't be loaded, the page says so
+/// and offers to try again. Riverpod would first try ten more times by itself,
+/// after Supabase's own attempts: minutes of loading without a connection.
+Widget pawfolio() => ProviderScope(retry: (_, _) => null, child: const PawfolioApp());
 
 class PawfolioApp extends ConsumerWidget {
   const PawfolioApp({super.key});
