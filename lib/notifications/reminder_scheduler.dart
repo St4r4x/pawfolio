@@ -13,9 +13,10 @@ final reminderSchedulerProvider =
     Provider((ref) => ReminderScheduler(FlutterLocalNotificationsPlugin()));
 
 class ReminderScheduler {
-  ReminderScheduler(this._plugin);
+  ReminderScheduler(this._plugin, {this.now = DateTime.now});
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final DateTime Function() now;
 
   /// The latest [scheduleAll] call, so the next one waits for it.
   Future<void> _lastRun = Future.value();
@@ -63,10 +64,13 @@ class ReminderScheduler {
 
   Future<bool> _replaceAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
     await _plugin.cancelAll();
-    final now = DateTime.now();
+    final now = this.now();
     final canBeExact = await _android?.canScheduleExactNotifications() ?? false;
     var scheduled = 0;
     for (final notice in noticesOf(items, notices, now: now)) {
+      // Its time came while the others were being scheduled. The plugin refuses it, and the
+      // next ones would be lost with it.
+      if (!notice.at.isAfter(this.now())) continue;
       await _schedule(
         scheduled++,
         notice.at,

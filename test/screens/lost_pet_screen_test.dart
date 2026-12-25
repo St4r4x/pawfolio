@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -30,6 +32,35 @@ const _noisette = Pet(
   species: 'rabbit',
   care: (meals: null, habits: null, contact: 'Camille, 06 12 34 56 78'),
 );
+const _mia = Pet(
+  id: 'mia',
+  ownerId: 'u1',
+  name: 'Mia',
+  species: 'cat',
+  photoUrl: 'https://example.com/mia.jpg',
+  care: (meals: null, habits: null, contact: 'Camille, 06 12 34 56 78'),
+);
+
+class _SlowClient extends Fake implements HttpClient {
+  _SlowClient(this.answer);
+
+  final Future<HttpClientResponse> answer;
+
+  @override
+  bool autoUncompress = true;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _SlowRequest(answer);
+}
+
+class _SlowRequest extends Fake implements HttpClientRequest {
+  _SlowRequest(this.answer);
+
+  final Future<HttpClientResponse> answer;
+
+  @override
+  Future<HttpClientResponse> close() => answer;
+}
 
 void main() {
   late List<(Uint8List, String)> shared;
@@ -113,6 +144,33 @@ void main() {
     final picture = ByteData.sublistView(png);
     // A PNG says how large it is right after its signature: twice an A4 sheet in points.
     expect((picture.getUint32(16), picture.getUint32(20)), (1190, 1684));
+  });
+
+  testWidgets('says so when the photo does not load', (tester) async {
+    // Tests have no network.
+    await open(tester, id: 'mia', pets: const [_mia]);
+    expect(find.text('Ajoute sa photo'), findsNothing);
+    await tester.tap(find.text("Sa photo ne s'est pas chargée"));
+    await tester.pumpAndSettle();
+    expect(find.text("Sa photo ne s'est pas chargée"), findsOneWidget);
+
+    // It is not worth keeping the poster from leaving.
+    await share(tester);
+    expect(shared, hasLength(1));
+  });
+
+  testWidgets('does not leave without the photo unannounced', (tester) async {
+    final answer = Completer<HttpClientResponse>();
+    debugNetworkImageHttpClientProvider = () => _SlowClient(answer.future);
+    await open(tester, id: 'mia', pets: const [_mia]);
+    debugNetworkImageHttpClientProvider = null;
+    expect(find.text("Sa photo ne s'est pas chargée"), findsNothing);
+    await tester.tap(find.text("Partager l'affiche"));
+    await tester.pump();
+    answer.completeError(const SocketException('gone'));
+    await tester.pumpAndSettle();
+    expect(shared, isEmpty);
+    expect(find.textContaining('partage sans elle'), findsOneWidget);
   });
 
   testWidgets('needs a number to call', (tester) async {

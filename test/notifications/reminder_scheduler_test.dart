@@ -41,6 +41,29 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+  test('goes on when a time comes while scheduling', () async {
+    final year = DateTime.now().year + 1;
+    // A second before nine, then right after.
+    final times = [DateTime(year, 1, 15, 8, 59, 59)];
+    await ReminderScheduler(
+      FlutterLocalNotificationsPlugin(),
+      now: () => times.length > 1 ? times.removeAt(0) : times.single,
+    ).scheduleAll([dueItem('Rage', DateTime(year, 1, 15))], const {});
+    expect(calls.where((call) => call.method == 'zonedSchedule'), hasLength(2));
+
+    calls.clear();
+    times.add(DateTime(year, 1, 15, 9, 0, 1));
+    await ReminderScheduler(
+      FlutterLocalNotificationsPlugin(),
+      now: () => times.length > 1 ? times.removeAt(0) : times.single,
+    ).scheduleAll([dueItem('Rage', DateTime(year, 1, 15))], const {});
+    final left = calls.where((call) => call.method == 'zonedSchedule').single;
+    expect(
+      DateTime.parse('${(left.arguments as Map)['scheduledDateTime']}Z').toLocal(),
+      DateTime(year, 1, 18, 9),
+    );
+  });
+
   test('schedules at 9:00 device time and skips dates already past', () async {
     final year = DateTime.now().year + 1;
     await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll([

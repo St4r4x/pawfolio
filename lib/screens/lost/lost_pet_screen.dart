@@ -75,6 +75,7 @@ class _LostPetState extends ConsumerState<_LostPet> {
 
   /// Once the photo is on the poster, or will never be.
   Future<void> _photoReady = Future.value();
+  bool _photoFailed = false;
   bool _busy = false;
   String? _error;
 
@@ -95,15 +96,26 @@ class _LostPetState extends ConsumerState<_LostPet> {
     final photo = url == null ? null : NetworkImage(url);
     if (photo == _photo) return;
     _photo = photo;
+    _photoFailed = false;
     if (photo == null) return;
     _photoReady = precacheImage(
       photo,
       context,
       onError: (error, _) {
         debugPrint('Could not load the photo: $error');
-        if (mounted) setState(() => _photo = null);
+        if (!mounted) return;
+        setState(() {
+          _photo = null;
+          _photoFailed = true;
+        });
       },
     );
+  }
+
+  Future<void> _retryPhoto() async {
+    // One that arrived but can't be read stays in memory, and would fail again at once.
+    await NetworkImage(widget.pet.photoUrl!).evict();
+    if (mounted) setState(_loadPhoto);
   }
 
   @override
@@ -125,8 +137,18 @@ class _LostPetState extends ConsumerState<_LostPet> {
       _busy = true;
     });
     final share = ref.read(posterSharerProvider);
+    final awaited = _photo;
     try {
       await _photoReady;
+      // Not without a word: a poster is hardly worth it without the photo.
+      if (awaited != null && _photo == null) {
+        if (mounted) {
+          setState(
+            () => _error = "Sa photo ne s'est pas chargée. Réessaie, ou partage sans elle.",
+          );
+        }
+        return;
+      }
       // With the last letters typed.
       await WidgetsBinding.instance.endOfFrame;
       final poster = _posterKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
@@ -207,6 +229,17 @@ class _LostPetState extends ConsumerState<_LostPet> {
                     subtitle: const Text("C'est elle qu'on regarde en premier."),
                     trailing: const Icon(Icons.chevron_right, size: 20),
                     onTap: () => showFormSheet(context, PetForm(existing: pet)),
+                  ),
+                ],
+              )
+            else if (_photoFailed)
+              TileCard(
+                tiles: [
+                  ListTile(
+                    leading: const Icon(Icons.refresh),
+                    title: const Text("Sa photo ne s'est pas chargée"),
+                    subtitle: const Text("Touche pour réessayer : c'est elle qu'on regarde."),
+                    onTap: _retryPhoto,
                   ),
                 ],
               ),
