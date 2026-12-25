@@ -1,5 +1,9 @@
 import 'package:latlong2/latlong.dart';
 
+/// Opens the dialer on [phone], without calling.
+Uri phoneLink(String phone) =>
+    Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^\d+]'), ''));
+
 class VetClinic {
   const VetClinic({
     required this.id,
@@ -68,10 +72,8 @@ class VetClinic {
     );
   }
 
-  /// Opens the dialer, without calling. Null without a phone number.
-  Uri? get callLink => phone == null
-      ? null
-      : Uri(scheme: 'tel', path: phone!.replaceAll(RegExp(r'[^\d+]'), ''));
+  /// Null without a phone number.
+  Uri? get callLink => phone == null ? null : phoneLink(phone!);
 
   LatLng? get position => switch ((latitude, longitude)) {
     (final latitude?, final longitude?) => LatLng(latitude, longitude),

@@ -75,13 +75,15 @@ base. Rien ici ne coûte d'argent.
 ## Vétérinaires
 
 - ⭐ 🟡 **Urgence** : une page avec le véto principal, les cliniques qui prennent les urgences et les
-  centres antipoison vétérinaires (numéros à vérifier au moment de coder).
+  centres antipoison vétérinaires. **Fait**, avec le 3115 pour trouver le véto de garde.
+- 🟢 🗄️ Un « numéro de garde » pour un véto favori, à noter une fois et à retrouver dans Urgence.
 - 🟢 « Ouvert maintenant », à partir des horaires déjà récupérés.
 - 🟡 🗄️ Garder les horaires des favoris.
 
 ## Conseils
 
 - ⭐ 🟡 « Peut-il en manger ? » : chercher un aliment ou une plante, avec la réponse par espèce.
+  **Fait.** À comparer de nouveau avec les sources une fois par an (`lib/data/foods.dart`).
 - 🟢 Des conseils selon l'âge : chiot, chaton, animal âgé.
 
 ## Profil

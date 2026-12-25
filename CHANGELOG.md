@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   a weighing. They open the app at the right place.
 - "Partager" for a document, from its menu or from the page of a photo.
 - "Aussi pour": the same treatment for several pets of the same species, written once.
+- "Urgence", from the home screen and the vets: the user's own vet, the number that finds
+  the vet on duty, the clinics around that take emergencies, the two animal poison centers,
+  and what to tell them about the pet.
+- "Peut-il en manger ?": foods and plants, with an answer for each species and its source.
 
 ### Changed
 - Birds and rodents are weighed in grams.

@@ -15,7 +15,9 @@ import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
+import '../../widgets/emergency_button.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/foods_tile.dart';
 import '../../widgets/large_text.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
@@ -88,6 +90,8 @@ class HomeScreen extends ConsumerWidget {
                       _Pets(pets),
                       const SizedBox(height: 20),
                       Padding(padding: _sidePadding, child: _TipOfTheDay(pets)),
+                      const SizedBox(height: 14),
+                      const Padding(padding: _sidePadding, child: FoodsTile()),
                     ],
                     if (inMemory.isNotEmpty)
                       Padding(
@@ -112,21 +116,30 @@ class _Greeting extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final firstName = ref.watch(firstNameProvider).value;
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            firstName == null ? 'Bonjour' : 'Bonjour $firstName',
-            style: theme.textTheme.headlineMedium,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  firstName == null ? 'Bonjour' : 'Bonjour $firstName',
+                  style: theme.textTheme.headlineMedium,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                capitalized(weekdayDate(ref.watch(clockProvider)())),
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          capitalized(weekdayDate(ref.watch(clockProvider)())),
-          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-        ),
+        const EmergencyButton(),
       ],
     );
   }
