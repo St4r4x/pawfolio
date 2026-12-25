@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../barcode/barcode_prefill.dart';
 import '../../barcode/barcode_scanner_page.dart';
+import '../../formatting.dart';
 import '../../models/treatment.dart';
 import '../../providers/barcode_providers.dart';
 import '../../providers/reminders_provider.dart';
@@ -16,6 +17,7 @@ import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
+import 'widgets/course_fields.dart';
 
 const treatmentTypeLabels = {
   'dewormer': 'Vermifuge',
@@ -54,6 +56,13 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
   late String _type = (widget.existing ?? widget.renews)?.type ?? 'dewormer';
   late DateTime _date = widget.existing?.dateGiven ?? DateTime.now();
   late DateTime? _dueDate = widget.existing?.nextDueDate ?? _renewedDueDate();
+  late List<TimeOfDay> _times = (widget.existing ?? widget.renews)?.doseTimes ?? const [];
+  late DateTime? _lastDay = widget.existing?.lastDay ?? _renewedLastDay();
+
+  bool get _isCourse => _times.isNotEmpty;
+
+  /// Nothing to start over while there is no end to it.
+  bool get _isEndless => _isCourse && _lastDay == null;
 
   DateTime? _renewedDueDate() => switch (widget.renews) {
     Treatment(:final dateGiven, :final nextDueDate?) => renewedDueDate(
@@ -63,6 +72,15 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     ),
     _ => null,
   };
+
+  /// As long as the last time.
+  DateTime? _renewedLastDay() => switch (widget.renews) {
+    Treatment(:final dateGiven, :final lastDay?) => _moved(lastDay, from: dateGiven, to: _date),
+    _ => null,
+  };
+
+  static DateTime _moved(DateTime date, {required DateTime from, required DateTime to}) =>
+      DateTime(date.year, date.month, date.day + daysUntil(to, now: from));
 
   @override
   void dispose() {
@@ -89,17 +107,20 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
   Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
     final reference = _reference.text.trim();
+    final dueDate = _isEndless ? null : _dueDate;
     final treatment = Treatment(
       id: _id,
       petId: widget.petId,
       type: _type,
       name: _name.text.trim(),
       dateGiven: _date,
-      nextDueDate: _dueDate,
+      nextDueDate: dueDate,
       // Postponed from one due date, not from the next one chosen.
-      snoozedUntil: _dueDate == existing?.nextDueDate ? existing?.snoozedUntil : null,
+      snoozedUntil: dueDate == existing?.nextDueDate ? existing?.snoozedUntil : null,
       notes: notesOrNull(_notes),
       reference: reference.isEmpty ? null : reference,
+      doseTimes: _times,
+      lastDay: _lastDay,
     );
     // Documents first: if one can't be sent, nothing is saved, and trying again
     // picks up where it stopped.
@@ -120,7 +141,11 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     return AppFormSheet(
       title: existing == null ? 'Nouveau traitement' : 'Modifier le traitement',
       petId: widget.petId,
-      validate: () => _name.text.trim().isEmpty ? 'Indique le nom du traitement.' : null,
+      validate: () {
+        if (_name.text.trim().isEmpty) return 'Indique le nom du traitement.';
+        if ({..._times}.length < _times.length) return 'Deux prises sont à la même heure.';
+        return null;
+      },
       onSave: _save,
       footer: existing == null
           ? null
@@ -164,18 +189,36 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
           ),
         ),
         DateField(
-          label: 'Donné le',
+          label: _isCourse ? 'Premier jour' : 'Donné le',
           date: _date,
           onChanged: (date) => setState(() {
             _dueDate = shiftDueDate(_dueDate, from: _date, to: date);
+            if (_lastDay case final lastDay?) _lastDay = _moved(lastDay, from: _date, to: date);
             _date = date;
           }),
         ),
-        DueDateField(
+        LengthField(
           from: _date,
-          dueDate: _dueDate,
-          onChanged: (date) => setState(() => _dueDate = date),
+          several: _isCourse,
+          lastDay: _lastDay,
+          onChanged: ({required several, lastDay}) => setState(() {
+            _lastDay = lastDay;
+            if (several != _isCourse) _times = several ? usualDoseTimes[2]! : const [];
+          }),
         ),
+        if (_isCourse)
+          DoseTimesField(
+            times: _times,
+            announced: _lastDay == null || daysUntil(_lastDay!) >= 0,
+            onChanged: (times) => setState(() => _times = times),
+          ),
+        if (!_isEndless)
+          DueDateField(
+            label: _isCourse ? 'À refaire' : 'Prochain rappel',
+            from: _date,
+            dueDate: _dueDate,
+            onChanged: (date) => setState(() => _dueDate = date),
+          ),
         NotesField(controller: _notes, hint: 'Dose, réaction…'),
         DocumentsField(_documents),
       ],

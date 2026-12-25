@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart' show TimeOfDay;
-
+import 'doses.dart';
 import 'formatting.dart';
 import 'models/pet.dart';
 import 'models/treatment.dart';
@@ -26,7 +25,8 @@ class CareSheet {
 }
 
 /// Something planned during the stay: a treatment to give, or a visit to the vet.
-typedef CareTask = ({String label, DateTime date, TimeOfDay? time, String? notes});
+/// Its time is written out: "Lundi 28 décembre", or "Chaque jour à 8 h et 20 h".
+typedef CareTask = ({String label, String when, String? notes});
 
 /// How far to look ahead when nobody said when the stay ends.
 const _defaultStay = 30;
@@ -44,14 +44,28 @@ List<CareTask> careTasks({
   final last = until ?? DateTime(start.year, start.month, start.day + _defaultStay);
   final notes = {for (final treatment in treatments) treatment.id: treatment.notes};
   return [
+    // Every day comes first: there is no missing it.
+    for (final treatment in treatments)
+      if (treatment.isUnderWay(now: start) && daysUntil(treatment.dateGiven, now: last) <= 0)
+        (
+          label: treatment.name,
+          when: [
+            treatment.dailyLabel,
+            if (daysUntil(treatment.dateGiven, now: start) > 0)
+              'à partir du ${weekdayDate(treatment.dateGiven)}',
+            if (treatment.lastDay case final lastDay? when daysUntil(lastDay, now: last) <= 0)
+              "jusqu'au ${weekdayDate(lastDay)} inclus",
+          ].join(', '),
+          notes: treatment.notes,
+        ),
     for (final item in reminders)
       if (item.source != ReminderSource.vaccination &&
+          item.dose == null &&
           daysUntil(item.dueDate, now: start) >= 0 &&
           daysUntil(item.dueDate, now: last) <= 0)
         (
           label: item.isAppointment ? 'Rendez-vous véto : ${item.label}' : item.label,
-          date: item.dueDate,
-          time: item.time,
+          when: capitalized(withTime(weekdayDate(item.dueDate), item.time)),
           notes: notes[item.recordId],
         ),
   ];

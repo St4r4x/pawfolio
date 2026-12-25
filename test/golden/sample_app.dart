@@ -33,6 +33,7 @@ import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:pawfolio/screens/records/documents_screen.dart';
+import 'package:pawfolio/screens/records/treatments_screen.dart';
 import 'package:pawfolio/screens/records/vaccinations_screen.dart';
 import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
@@ -92,6 +93,8 @@ final _reminders = [
     source: ReminderSource.treatment,
     recordId: 't1',
   ),
+  // Seven in the evening, whatever time the picture is taken.
+  DueItem.nextDose(_heart, petName: 'Rex', now: inDays(0).add(const Duration(hours: 19)))!,
   dueItem('Typhus-coryza', inDays(4), petId: 'mia', petName: 'Mia'),
   dueItem(
     'Contrôle annuel',
@@ -126,6 +129,18 @@ final _vaccinations = [
   ),
 ];
 
+/// Given for life. This morning's dose was.
+final _heart = Treatment(
+  id: 't2',
+  petId: 'rex',
+  type: 'other',
+  name: 'Cardalis',
+  dateGiven: DateTime(2026, 3, 2),
+  notes: 'Un demi-comprimé, avec le repas',
+  doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+  given: {(day: inDays(0), number: 0)},
+);
+
 final _treatments = [
   Treatment(
     id: 't1',
@@ -135,6 +150,16 @@ final _treatments = [
     dateGiven: DateTime(2026, 9, 24),
     nextDueDate: DateTime(2026, 12, 24),
   ),
+  Treatment(
+    id: 't3',
+    petId: 'rex',
+    type: 'other',
+    name: 'Amoxicilline',
+    dateGiven: DateTime(2026, 9, 3),
+    lastDay: DateTime(2026, 9, 9),
+    doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+  ),
+  _heart,
 ];
 
 final _visits = [
@@ -230,6 +255,10 @@ GoRouter _router(String location) => GoRouter(
     GoRoute(
       path: '/pets/:id/vaccins',
       builder: (_, state) => VaccinationsScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/traitements',
+      builder: (_, state) => TreatmentsScreen(petId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/pets/:id/poids',
@@ -367,6 +396,16 @@ const _offline = '/?hors-ligne';
 /// Those that show today's date: no picture can be compared with them.
 final datedScreens = <String, (String, List<Finder>)>{
   'nouveau_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Ajouter')]),
+  'nouveau_traitement': (
+    '/',
+    [
+      _rex,
+      find.text('Traitements').first,
+      find.text('Ajouter'),
+      find.text('7 jours'),
+      find.text('3 fois'),
+    ],
+  ),
 };
 
 /// Every other screen worth a look: where it is, and what to tap from there.
@@ -379,6 +418,11 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'vaccins': ('/', [_rex, find.text('Vaccins').first]),
   'poids': ('/', [_rex, find.text('Poids').first]),
   'formulaire_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Leptospirose')]),
+  'traitements': ('/', [_rex, find.text('Traitements').first]),
+  'formulaire_traitement': (
+    '/',
+    [_rex, find.text('Traitements').first, find.text('Amoxicilline')],
+  ),
   'formulaire_animal': ('/', [find.text('Noisette'), find.byTooltip('Modifier Noisette')]),
   'formulaire_visite': (
     '/',

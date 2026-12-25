@@ -17,12 +17,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - "Notifications", in Profil: when the phone announces vaccines and treatments, and
   when it announces visits. Each has a time for the day before and one for the day
   itself, and either can be left out. It says so when Android blocks notifications.
+- A treatment can last several days, or go on without an end: up to three doses a
+  day, each announced at its own time.
+- "Donné", on a dose, takes one tap and can be undone. The household shares it, so
+  that nobody gives the same dose twice. A missed dose makes way for the next one.
+- The Traitements page starts with those under way, and today's doses to tick.
+- The pet-sitter's sheet lists treatments given every day, with their times.
 
 ### Changed
 - Touching a notification opens the Rappels tab instead of the home screen.
 - Visits to come are listed apart from past ones, the next one first.
 
 ### Fixed
+- Without a connection, what has never been opened says so after 3 seconds instead
+  of 15.
 - On a phone set to 12 hours, typing the time of a visit refused "20", and could
   take "9" for 21:00.
 

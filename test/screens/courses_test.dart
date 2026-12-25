@@ -1,0 +1,278 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/formatting.dart';
+import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/screens/records/treatment_form.dart';
+import 'package:pawfolio/screens/records/treatments_screen.dart';
+import 'package:pawfolio/screens/reminders/reminders_screen.dart';
+
+import '../due_item.dart';
+import '../fake_records.dart';
+
+const _morning = TimeOfDay(hour: 8, minute: 0);
+const _evening = TimeOfDay(hour: 20, minute: 0);
+
+/// Treatments given over several days, from the form to the last dose.
+void main() {
+  late FakeRecords records;
+
+  /// The time it is for the reminders.
+  late DateTime now;
+
+  Treatment course({
+    String id = 't1',
+    String name = 'Amoxicilline',
+    int from = -1,
+    int? last = 5,
+    DateTime? nextDueDate,
+  }) => Treatment(
+    id: id,
+    petId: 'p1',
+    type: 'other',
+    name: name,
+    dateGiven: inDays(from),
+    nextDueDate: nextDueDate,
+    doseTimes: const [_morning, _evening],
+    lastDay: last == null ? null : inDays(last),
+  );
+
+  setUp(() {
+    records = FakeRecords();
+    now = inDays(0).add(const Duration(hours: 9));
+  });
+
+  Future<void> pump(WidgetTester tester, Widget screen) async {
+    tester.view
+      ..physicalSize = const Size(390, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          petsProvider.overrideWith(
+            (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
+          ),
+          upcomingRemindersProvider.overrideWith(
+            (ref) async => [
+              for (final row in records.treatments.rows)
+                ?DueItem.nextDose(row, petName: 'Rex', now: now),
+            ],
+          ),
+          ...records.overrides,
+        ],
+        child: MaterialApp(
+          home: screen,
+          locale: const Locale('fr'),
+          supportedLocales: const [Locale('fr')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  group('the form', () {
+    Future<void> open(WidgetTester tester, {Treatment? existing, Treatment? renews}) => pump(
+      tester,
+      Scaffold(body: TreatmentForm(petId: 'p1', existing: existing, renews: renews)),
+    );
+
+    testWidgets('a week, morning and evening, in a few taps', (tester) async {
+      await open(tester);
+      expect(find.text('Prises par jour'), findsNothing);
+
+      await tester.enterText(find.byType(TextField).first, 'Amoxicilline');
+      await tap(tester, '7 jours');
+      expect(find.text("Jusqu'au ${shortDate(inDays(6))} inclus"), findsOneWidget);
+      expect(find.text('Rappel vers 8 h et 20 h'), findsOneWidget);
+      expect(find.text('Premier jour'), findsOneWidget);
+      await tap(tester, 'Enregistrer');
+
+      final saved = records.treatments.rows.single;
+      expect(saved.doseTimes, const [_morning, _evening]);
+      expect(DateUtils.dateOnly(saved.lastDay!), inDays(6));
+      expect(saved.nextDueDate, isNull);
+    });
+
+    testWidgets('the number of doses and their times can change', (tester) async {
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, 'Collyre');
+      await tap(tester, '5 jours');
+      await tap(tester, '3 fois');
+      expect(find.text('Rappel vers 8 h, 14 h et 20 h'), findsOneWidget);
+
+      // Later than the last one: they stay in order.
+      await tap(tester, '14 h');
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(find.byType(TextField).evaluate().length - 2), '22');
+      await tap(tester, 'OK');
+      expect(find.text('Rappel vers 8 h, 20 h et 22 h'), findsOneWidget);
+
+      await tap(tester, 'Enregistrer');
+      expect(records.treatments.rows.single.doseTimes, const [
+        _morning,
+        _evening,
+        TimeOfDay(hour: 22, minute: 0),
+      ]);
+    });
+
+    testWidgets('without an end, there is nothing to start over', (tester) async {
+      records.treatments.rows.add(course());
+      await open(tester, existing: course(nextDueDate: inDays(90)));
+      expect(find.text('À refaire'), findsOneWidget);
+      await tap(tester, 'Sans fin');
+      expect(find.text('À refaire'), findsNothing);
+      await tap(tester, 'Enregistrer');
+
+      final saved = records.treatments.rows.single;
+      expect((saved.lastDay, saved.nextDueDate), (null, null));
+      expect(saved.doseTimes, const [_morning, _evening]);
+    });
+
+    testWidgets('back to a single day, nothing of it is left', (tester) async {
+      records.treatments.rows.add(course());
+      await open(tester, existing: course());
+      await tap(tester, 'Une fois');
+      await tap(tester, 'Enregistrer');
+
+      final saved = records.treatments.rows.single;
+      expect(saved.doseTimes, isEmpty);
+      expect(saved.lastDay, isNull);
+    });
+
+    testWidgets('done again, it is as long as the last time', (tester) async {
+      final last = course(from: -90, last: -86, nextDueDate: inDays(0));
+      await open(tester, renews: last);
+      expect(find.text("Jusqu'au ${shortDate(inDays(4))} inclus"), findsOneWidget);
+      await tap(tester, 'Enregistrer');
+
+      final saved = records.treatments.rows.single;
+      expect(DateUtils.dateOnly(saved.lastDay!), inDays(4));
+      expect(saved.doseTimes, const [_morning, _evening]);
+    });
+
+    testWidgets('two doses at the same time are one too many', (tester) async {
+      final twice = Treatment(
+        id: 't1',
+        petId: 'p1',
+        type: 'other',
+        name: 'Amoxicilline',
+        dateGiven: inDays(0),
+        doseTimes: const [_morning, _morning],
+      );
+      records.treatments.rows.add(twice);
+      await open(tester, existing: twice);
+      await tap(tester, 'Enregistrer');
+      expect(find.text('Deux prises sont à la même heure.'), findsOneWidget);
+    });
+  });
+
+  group('the page', () {
+    testWidgets('sets apart what is under way, and ticks today\'s doses', (tester) async {
+      records.treatments.rows.addAll([
+        course(),
+        course(id: 't2', name: 'Panacur', from: -90, last: -86),
+        Treatment(
+          id: 't3',
+          petId: 'p1',
+          type: 'dewormer',
+          name: 'Milbemax',
+          dateGiven: inDays(-30),
+        ),
+      ]);
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+
+      double y(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(
+        [y('En cours'), y('Amoxicilline'), y('Historique'), y('Panacur'), y('Milbemax')],
+        [...[y('En cours'), y('Amoxicilline'), y('Historique'), y('Panacur'), y('Milbemax')]]
+          ..sort(),
+      );
+      expect(find.textContaining('2 fois par jour · du '), findsOneWidget);
+      expect(find.textContaining('jour 2 sur 7'), findsOneWidget);
+      // The next dose is right there: no need for a reminder above it.
+      expect(find.text('À faire'), findsNothing);
+
+      bool ticked(String time) =>
+          tester.widget<FilterChip>(find.widgetWithText(FilterChip, time)).selected;
+      expect((ticked('8 h'), ticked('20 h')), (false, false));
+
+      await tap(tester, '20 h');
+      expect((ticked('8 h'), ticked('20 h')), (false, true));
+      expect(records.treatments.rows.first.given, {(day: inDays(0), number: 1)});
+
+      await tap(tester, '20 h');
+      expect((ticked('8 h'), ticked('20 h')), (false, false));
+    });
+
+    testWidgets('says so when a dose could not be noted', (tester) async {
+      records.treatments.rows.add(course());
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      records.treatments.failure = Exception('boom');
+
+      await tap(tester, '8 h');
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, '8 h')).selected, isFalse);
+    });
+
+    testWidgets('one that has not started has nothing to tick', (tester) async {
+      records.treatments.rows.add(course(from: 1));
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      expect(find.textContaining('commence demain'), findsOneWidget);
+      expect(find.byType(FilterChip), findsNothing);
+    });
+  });
+
+  group('the reminder', () {
+    testWidgets('takes one tap, and can be taken back', (tester) async {
+      records.treatments.rows.add(course());
+      await pump(tester, const RemindersScreen());
+      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+      // Nothing to put off: the next one comes anyway.
+      expect(find.text('Reporter'), findsNothing);
+
+      await tap(tester, 'Donné');
+      expect(records.treatments.rows.single.given, {(day: inDays(0), number: 0)});
+      expect(find.text("Amoxicilline : c'est noté pour Rex."), findsOneWidget);
+      // It is 9 o'clock: too early for this evening's.
+      expect(find.text("Rex · aujourd'hui à 20\u00a0h"), findsOneWidget);
+      expect(find.text('Donné'), findsNothing);
+
+      await tap(tester, 'Annuler');
+      expect(records.treatments.rows.single.given, isEmpty);
+      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+    });
+
+    testWidgets('of last night is late until this morning\'s', (tester) async {
+      now = inDays(0).add(const Duration(hours: 1));
+      records.treatments.rows.add(course());
+      await pump(tester, const RemindersScreen());
+      expect(find.text('En retard'), findsOneWidget);
+      expect(find.text('Rex · hier à 20\u00a0h'), findsOneWidget);
+      expect(find.text('Donné'), findsOneWidget);
+    });
+
+    testWidgets('stays when it could not be noted', (tester) async {
+      records.treatments.rows.add(course());
+      await pump(tester, const RemindersScreen());
+      records.treatments.failure = Exception('boom');
+
+      await tap(tester, 'Donné');
+      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+      expect(find.text("Amoxicilline : c'est noté pour Rex."), findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+  });
+}

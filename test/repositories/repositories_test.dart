@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
 import 'package:pawfolio/documents.dart';
+import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -16,26 +18,110 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException,
 
 void main() {
   test('fetchUpcoming tells what each reminder comes from', () async {
+    final requests = <Uri>[];
     final client = SupabaseClient(
       'http://localhost',
       'key',
-      httpClient: MockClient(
-        (request) async => Response(
-          '[{"pet_id":"p1","label":"Rage","due_date":"2024-06-14","source":"vaccination","record_id":"v1"},'
-          '{"pet_id":"p1","label":"Contrôle","due_date":"2024-06-20","source":"vet_visit","record_id":"r1"}]',
+      httpClient: MockClient((request) async {
+        requests.add(request.url);
+        return Response(
+          request.url.path.endsWith('/upcoming_reminders')
+              ? '[{"pet_id":"p1","label":"Rage","due_date":"2024-06-14","source":"vaccination","record_id":"v1"},'
+                    '{"pet_id":"p1","label":"Contrôle","due_date":"2024-06-20","source":"vet_visit","record_id":"r1"}]'
+              : '[{"id":"t1","pet_id":"p1","type":"other","name":"Amoxicilline","date_given":"2024-06-10",'
+                    '"dose_times":["08:00:00","20:00:00"],"last_day":"2024-06-16",'
+                    '"treatment_doses":[{"day":"2024-06-12","number":0}]},'
+                    '{"id":"t2","pet_id":"p1","type":"other","name":"Fini","date_given":"2024-06-10",'
+                    '"dose_times":["08:00:00"],"last_day":"2024-06-11","treatment_doses":[]}]',
           200,
           request: request,
           headers: {'content-type': 'application/json; charset=utf-8'},
-        ),
-      ),
+        );
+      }),
     );
     addTearDown(client.dispose);
 
-    final items = await RemindersRepository(client).fetchUpcoming({'p1': 'Rex'});
+    final items = await RemindersRepository(
+      client,
+    ).fetchUpcoming({'p1': 'Rex'}, now: DateTime(2024, 6, 12, 9));
 
     expect(items.map((item) => (item.label, item.source, item.recordId)), [
       ('Rage', ReminderSource.vaccination, 'v1'),
       ('Contrôle', ReminderSource.vetVisit, 'r1'),
+      ('Amoxicilline', ReminderSource.treatment, 't1'),
+    ]);
+    expect(items.last.dose?.at, DateTime(2024, 6, 12, 20));
+    expect(items.last.petName, 'Rex');
+    // Those that are over, and doses nothing shows, stay on the server.
+    expect(
+      requests.singleWhere((url) => url.path.endsWith('/treatments')).queryParameters,
+      {
+        'select': '*,treatment_doses(day,number)',
+        'dose_times': 'not.is.null',
+        'or': '(last_day.is.null,last_day.gte.2024-06-11)',
+        'treatment_doses.day': 'gte.2024-06-11',
+      },
+    );
+  });
+
+  test('ticking a dose twice counts once, and can be taken back', () async {
+    final requests = <String>[];
+    final bodies = <String>[];
+    final preferences = <String?>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}?${request.url.query}');
+        bodies.add(request.body);
+        preferences.add(request.headers['Prefer'] ?? request.headers['prefer']);
+        return Response('', 204, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = TreatmentsRepository(client);
+    final dose = Dose(DateTime(2026, 12, 24), 1, const TimeOfDay(hour: 20, minute: 0));
+
+    await repository.give('t1', dose);
+    await repository.takeBack('t1', dose);
+
+    expect(requests, [
+      startsWith('POST /rest/v1/treatment_doses?'),
+      'DELETE /rest/v1/treatment_doses?treatment_id=eq.t1&day=eq.2026-12-24&number=eq.1',
+    ]);
+    expect(jsonDecode(bodies.first), [
+      {'treatment_id': 't1', 'day': '2026-12-24', 'number': 1},
+    ]);
+    expect(preferences.first, contains('resolution=ignore-duplicates'));
+  });
+
+  test('a deleted treatment comes back with its doses', () async {
+    final bodies = <String, Object?>{};
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        bodies[request.url.pathSegments.last] = jsonDecode(request.body);
+        return Response('', 201, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+
+    await TreatmentsRepository(client).create(
+      Treatment(
+        id: 't1',
+        petId: 'p1',
+        type: 'other',
+        name: 'Amoxicilline',
+        dateGiven: DateTime(2026, 12, 24),
+        doseTimes: const [TimeOfDay(hour: 8, minute: 0)],
+        given: {(day: DateTime(2026, 12, 24), number: 0)},
+      ),
+    );
+
+    expect(bodies.keys, ['treatments', 'treatment_doses']);
+    expect(bodies['treatment_doses'], [
+      {'treatment_id': 't1', 'day': '2026-12-24', 'number': 0},
     ]);
   });
 
@@ -119,6 +205,8 @@ void main() {
           'snoozed_until': null,
           'notes': null,
           'reference': null,
+          'dose_times': null,
+          'last_day': null,
         },
       },
       {'snoozed_until': '2026-12-25'},

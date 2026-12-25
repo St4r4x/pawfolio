@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart' show TimeOfDay;
 
+import 'doses.dart';
 import 'formatting.dart';
+import 'models/treatment.dart';
 
 /// The kinds of health records, by their name in the database.
 enum ReminderSource {
@@ -25,14 +27,35 @@ class DueItem {
     required this.source,
     required this.recordId,
     this.time,
+    this.course,
+    this.dose,
+    this.isReady = true,
   });
+
+  /// The next dose of a treatment over several days. Null when none is left.
+  static DueItem? nextDose(Treatment course, {required String petName, DateTime? now}) {
+    final dose = course.dosesToCome(now: now).firstOrNull;
+    if (dose == null) return null;
+    return DueItem(
+      petId: course.petId,
+      petName: petName,
+      label: course.name,
+      dueDate: dose.day,
+      time: dose.time,
+      source: ReminderSource.treatment,
+      recordId: course.id,
+      course: course,
+      dose: dose,
+      isReady: dose.isReady(now: now),
+    );
+  }
 
   final String petId;
   final String petName;
   final String label;
   final DateTime dueDate;
 
-  /// When an appointment has one.
+  /// When an appointment has one, or that of a dose.
   final TimeOfDay? time;
   final ReminderSource source;
 
@@ -43,11 +66,21 @@ class DueItem {
   /// date has passed it is over, not late.
   bool get isAppointment => source == ReminderSource.vetVisit;
 
+  /// The treatment over several days that [dose] is part of.
+  final Treatment? course;
+
+  /// What to give next, as opposed to a vaccination or treatment to renew.
+  final Dose? dose;
+
+  /// Whether it can be dealt with already. Only a dose can be too far away.
+  final bool isReady;
+
   ReminderUrgency get urgency => reminderUrgency(dueDate);
 
   /// What its color should say. An appointment is booked: however close, there
-  /// is nothing left to do about it.
-  ReminderUrgency get status => isAppointment ? ReminderUrgency.later : urgency;
+  /// is nothing left to do about it. Nor is there about this evening's dose, this
+  /// morning.
+  ReminderUrgency get status => isAppointment || !isReady ? ReminderUrgency.later : urgency;
 }
 
 /// Sorts reminders by due date, overdue ones first, leaving out past
@@ -82,6 +115,7 @@ ReminderUrgency reminderUrgency(DateTime dueDate, {DateTime? now}) {
 /// 8 h 30", "Dans 4 jours", and the date itself once it is more than a month away.
 String dueLabel(DueItem item, {DateTime? now}) => withTime(
   switch (daysUntil(item.dueDate, now: now)) {
+    -1 when item.dose != null => 'Hier',
     -1 => '1 jour de retard',
     < 0 && final days => '${-days} jours de retard',
     0 => "Aujourd'hui",
@@ -95,7 +129,7 @@ String dueLabel(DueItem item, {DateTime? now}) => withTime(
 /// The same, short enough for a pill: "35 j de retard", "Prévu le 12 janv.".
 String shortDueLabel(DueItem item, {DateTime? now}) {
   final days = daysUntil(item.dueDate, now: now);
-  if (days < 0) return '${-days} j de retard';
+  if (days < 0 && item.dose == null) return '${-days} j de retard';
   if (item.isAppointment && days > 1) return 'Prévu le ${dayMonth(item.dueDate)}';
   return dueLabel(item, now: now);
 }

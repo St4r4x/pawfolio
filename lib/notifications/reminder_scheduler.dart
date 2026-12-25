@@ -67,38 +67,61 @@ class ReminderScheduler {
     return run;
   }
 
-  // Uses inexact scheduling (not "exact alarm") so no separate
-  // SCHEDULE_EXACT_ALARM permission dance is needed — a health reminder a
-  // few minutes/within a maintenance window off is fine; only
-  // POST_NOTIFICATIONS (Android 13+) is actually required.
   Future<void> _replaceAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
     await _plugin.cancelAll();
     final now = DateTime.now();
     var scheduled = 0;
-    for (final item in items) {
+    Future<void> announce(DateTime at, {required String title, required String body}) async {
+      if (at.isBefore(now)) return;
+      await _schedule(scheduled++, at, title: title, body: body);
+    }
+
+    for (final item in items.where((item) => item.dose == null)) {
       final kind = item.isAppointment ? NoticeKind.appointment : NoticeKind.care;
       for (final at in (notices[kind] ?? kind.usual).on(item.dueDate, time: item.time)) {
-        if (at.isBefore(now)) continue;
-        await _plugin.zonedSchedule(
-          id: scheduled++,
+        await announce(
+          at,
           title: item.petName,
           // An appointment is only useful with its day and time. The rest is to be
           // done today, unless it says otherwise.
           body: item.isAppointment || daysUntil(item.dueDate, now: at) > 0
               ? '${dueLabel(item, now: at)} : ${item.label}'
               : item.label,
-          // DateTime resolved it in the device's own timezone, clock changes
-          // included. It is then handed over in UTC, which names the same instant
-          // without needing the device timezone's name.
-          scheduledDate: tz.TZDateTime.from(at, tz.UTC),
-          notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails('reminders', 'Rappels'),
-          ),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
       }
+    }
+    final doses = dosesToAnnounce(items, now: now);
+    for (final (item, dose) in doses.announced) {
+      await announce(dose.at, title: item.petName, body: 'À donner : ${item.label}');
+    }
+    // Better than falling silent on a treatment for life.
+    if (doses.next case final next?) {
+      await announce(
+        next.at,
+        title: 'Un traitement est en cours',
+        body: 'Ouvre Pawfolio pour continuer à recevoir ses rappels.',
+      );
     }
     // Not waited for: the next run must not hang on the user's answer.
     if (scheduled > 0) unawaited(_askForPermission());
   }
+
+  // Uses inexact scheduling (not "exact alarm") so no separate
+  // SCHEDULE_EXACT_ALARM permission dance is needed — a health reminder a
+  // few minutes/within a maintenance window off is fine; only
+  // POST_NOTIFICATIONS (Android 13+) is actually required.
+  Future<void> _schedule(int id, DateTime at, {required String title, required String body}) =>
+      _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        // DateTime resolved it in the device's own timezone, clock changes
+        // included. It is then handed over in UTC, which names the same instant
+        // without needing the device timezone's name.
+        scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails('reminders', 'Rappels'),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
 }

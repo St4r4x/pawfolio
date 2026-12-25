@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 
+import '../../../doses.dart';
 import '../../../error_message.dart';
 import '../../../formatting.dart';
 import '../../../models/treatment.dart';
@@ -22,7 +23,8 @@ import '../../../widgets/app_form_sheet.dart';
 
 /// The main action on a reminder. For a vaccination or a treatment, "Fait"
 /// opens the new record already filled in: saving it is the second and last
-/// tap. An appointment has nothing to renew, only details to change.
+/// tap. A dose has nothing to fill in: one tap is enough. An appointment has
+/// nothing to renew, only details to change.
 class ReminderDoneButton extends StatefulWidget {
   const ReminderDoneButton(this.item, {super.key});
 
@@ -67,6 +69,38 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
     };
   }
 
+  /// Ticks a dose. Once it goes wrong or is taken back, the reminder is there again.
+  Future<void> _give(Treatment course, Dose dose) async {
+    final item = widget.item;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    Future<bool> attempt({required bool given}) async {
+      try {
+        await setGiven(container, course, dose, given: given);
+        return true;
+      } catch (error) {
+        messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+        return false;
+      }
+    }
+
+    setState(() => _loading = true);
+    final noted = await attempt(given: true);
+    if (mounted) setState(() => _loading = false);
+    if (!noted) return;
+    unawaited(HapticFeedback.mediumImpact());
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text("${item.label} : c'est noté pour ${item.petName}."),
+          duration: const Duration(seconds: 6),
+          persist: false,
+          action: SnackBarAction(label: 'Annuler', onPressed: () => attempt(given: false)),
+        ),
+      );
+  }
+
   Future<void> _open() async {
     final item = widget.item;
     // This button goes away with its reminder: what comes after saving can't
@@ -103,9 +137,11 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label) = widget.item.isAppointment
-        ? (Icons.edit_outlined, 'Modifier')
-        : (Icons.check, 'Fait');
+    final (icon, label, act) = switch (widget.item) {
+      DueItem(:final course?, :final dose?) => (Icons.check, 'Donné', () => _give(course, dose)),
+      DueItem(isAppointment: true) => (Icons.edit_outlined, 'Modifier', _open),
+      _ => (Icons.check, 'Fait', _open),
+    };
     return _ReminderButton(
       icon: _loading
           ? const SizedBox.square(
@@ -115,7 +151,7 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
           : Icon(icon, size: 18),
       label: label,
       filled: true,
-      onPressed: _loading ? null : _open,
+      onPressed: _loading ? null : act,
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/date_only.dart';
 import 'package:pawfolio/reminders.dart';
 
 import 'due_item.dart';
@@ -154,5 +156,47 @@ void main() {
     expect(postponedDate(DateTime(2024, 5, 11), 1, now: now), DateTime(2024, 6, 16));
     expect(postponedDate(DateTime(2024, 6, 15), 7, now: now), DateTime(2024, 6, 22));
     expect(postponedDate(DateTime(2024, 6, 19), 1, now: now), DateTime(2024, 6, 20));
+  });
+
+  group('the next dose', () {
+    final course = Treatment(
+      id: 't1',
+      petId: 'p1',
+      type: 'other',
+      name: 'Amoxicilline',
+      dateGiven: inDays(-1),
+      doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+      lastDay: inDays(5),
+    );
+    DueItem at(int day, int hour, {Set<GivenDose> given = const {}}) => DueItem.nextDose(
+      Treatment.fromJson({
+        ...course.toInsertJson(),
+        'treatment_doses': [
+          for (final dose in given) {'day': dateOnly(dose.day), 'number': dose.number},
+        ],
+      }),
+      petName: 'Rex',
+      now: DateTime(inDays(day).year, inDays(day).month, inDays(day).day, hour),
+    )!;
+
+    test('is due at its time, and says so', () {
+      expect(dueLabel(at(0, 9)), "Aujourd'hui à 8 h");
+      expect(shortDueLabel(at(0, 21)), "Aujourd'hui à 20 h");
+      expect(dueLabel(at(0, 1)), 'Hier à 20 h');
+      expect(shortDueLabel(at(0, 1)), 'Hier à 20 h');
+    });
+
+    test('calls for attention only once it can be given', () {
+      expect(at(0, 1).status, ReminderUrgency.overdue);
+      expect(at(0, 9).status, ReminderUrgency.today);
+      final evening = at(0, 9, given: {(day: inDays(0), number: 0)});
+      expect((evening.isReady, evening.status), (false, ReminderUrgency.later));
+      expect(petStatus([evening])?.label, 'À jour');
+      expect(petStatus([at(0, 9)])?.label, 'À prévoir');
+    });
+
+    test('is no more once the treatment is over', () {
+      expect(DueItem.nextDose(course, petName: 'Rex', now: inDays(7)), isNull);
+    });
   });
 }

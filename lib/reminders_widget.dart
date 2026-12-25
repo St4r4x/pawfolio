@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import 'date_only.dart';
+import 'doses.dart';
 import 'formatting.dart';
 import 'reminders.dart';
 
@@ -36,5 +37,10 @@ String widgetReminders(List<DueItem> items) => jsonEncode([
       'date': dateOnly(item.dueDate),
       'time': item.time == null ? null : timeLabel(item.time!),
       'appointment': item.isAppointment,
+      // What the widget says from tomorrow on, until the app is opened again.
+      if (item.course case final course?) ...{
+        'daily': timesLabel(course.doseTimes),
+        'last_day': course.lastDay == null ? null : dateOnly(course.lastDay!),
+      },
     },
 ]);

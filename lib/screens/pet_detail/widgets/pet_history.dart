@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../doses.dart';
 import '../../../formatting.dart';
 import '../../../models/pet_document.dart';
 import '../../../providers/pet_records_provider.dart';
@@ -62,7 +63,12 @@ class _PetHistoryState extends State<PetHistory> {
         kind: _Kind.treatment,
         date: treatment.dateGiven,
         title: treatment.name,
-        details: [treatmentTypeLabels[treatment.type] ?? 'Traitement', ?treatment.notes, ?_documentCount(ReminderSource.treatment, treatment.id)],
+        details: [
+          treatmentTypeLabels[treatment.type] ?? 'Traitement',
+          if (treatment.isCourse) treatment.periodLabel,
+          ?treatment.notes,
+          ?_documentCount(ReminderSource.treatment, treatment.id),
+        ],
         form: TreatmentForm(petId: petId, existing: treatment),
       ),
     for (final visit in records.vetVisits)

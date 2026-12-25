@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/treatment.dart';
 
@@ -70,5 +71,45 @@ void main() {
     );
     final json = treatment.toInsertJson();
     expect(json['reference'], '3401579999999');
+  });
+
+  test('a treatment over several days keeps its times, its last day and its doses', () {
+    final json = {
+      'id': 't1',
+      'pet_id': 'p1',
+      'type': 'other',
+      'name': 'Amoxicilline',
+      'date_given': '2026-12-24',
+      'dose_times': ['08:00:00', '20:30:00'],
+      'last_day': '2026-12-30',
+      'treatment_doses': [
+        {'day': '2026-12-24', 'number': 1},
+      ],
+    };
+    final treatment = Treatment.fromJson(json);
+    expect(treatment.doseTimes, const [
+      TimeOfDay(hour: 8, minute: 0),
+      TimeOfDay(hour: 20, minute: 30),
+    ]);
+    expect(treatment.lastDay, DateTime(2026, 12, 30));
+    expect(treatment.given, {(day: DateTime(2026, 12, 24), number: 1)});
+
+    final sent = treatment.toInsertJson();
+    expect(sent['dose_times'], ['08:00', '20:30']);
+    expect(sent['last_day'], '2026-12-30');
+    // Kept in a table of their own.
+    expect(sent, isNot(contains('treatment_doses')));
+  });
+
+  test('a treatment given once says so, for one that used to last', () {
+    final sent = Treatment(
+      id: 't1',
+      petId: 'p1',
+      type: 'other',
+      name: 'Amoxicilline',
+      dateGiven: DateTime(2026, 12, 24),
+    ).toInsertJson();
+    expect(sent, containsPair('dose_times', null));
+    expect(sent, containsPair('last_day', null));
   });
 }

@@ -47,14 +47,18 @@ class ReminderTile extends ConsumerWidget {
         .value
         ?.where((pet) => pet.id == item.petId)
         .firstOrNull;
-    final due = dueLabel(item);
+    // No line may start with the "h" of "20 h".
+    final due = dueLabel(item).replaceAll(RegExp(' (?=h\\b)'), '\u00a0');
 
     // Enlarged text needs the whole width: the button goes below it.
-    final done = actions == ReminderTileActions.none ? null : ReminderDoneButton(item);
+    final done = actions == ReminderTileActions.none || !item.isReady
+        ? null
+        : ReminderDoneButton(item);
     final inline = actions == ReminderTileActions.done && !usesLargeText(context);
     final below = [
       if (!inline) ?done,
-      if (actions == ReminderTileActions.all && !item.isAppointment) ReminderPostponeButton(item),
+      if (actions == ReminderTileActions.all && !item.isAppointment && item.dose == null)
+        ReminderPostponeButton(item),
     ];
     // On the home screen, an appointment is only there to be remembered.
     final showDone = !(actions == ReminderTileActions.done && item.isAppointment);

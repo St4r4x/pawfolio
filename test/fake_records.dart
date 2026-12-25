@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:pawfolio/documents.dart';
+import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -85,6 +86,30 @@ class FakeVaccinations extends _Store<Vaccination> implements VaccinationsReposi
 class FakeTreatments extends _Store<Treatment> implements TreatmentsRepository {
   FakeTreatments([List<Treatment> rows = const []])
     : super([...rows], (row) => row.id, (row) => row.petId);
+
+  @override
+  Future<void> give(String id, Dose dose) => _tick(id, dose, given: true);
+
+  @override
+  Future<void> takeBack(String id, Dose dose) => _tick(id, dose, given: false);
+
+  Future<void> _tick(String id, Dose dose, {required bool given}) {
+    final course = rows.firstWhere((row) => row.id == id);
+    final ticked = (day: dose.day, number: dose.number);
+    return update(
+      Treatment(
+        id: course.id,
+        petId: course.petId,
+        type: course.type,
+        name: course.name,
+        dateGiven: course.dateGiven,
+        notes: course.notes,
+        doseTimes: course.doseTimes,
+        lastDay: course.lastDay,
+        given: given ? {...course.given, ticked} : course.given.difference({ticked}),
+      ),
+    );
+  }
 }
 
 class FakeVetVisits extends _Store<VetVisit> implements VetVisitsRepository {

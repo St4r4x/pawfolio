@@ -4,13 +4,30 @@ import '../formatting.dart';
 import 'choice_chips.dart';
 import 'labeled_field.dart';
 
-Future<DateTime?> _pickDate(BuildContext context, DateTime? initial, {DateTime? lastDate}) =>
-    showDatePicker(
-      context: context,
-      initialDate: initial ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: lastDate ?? DateTime(2100),
-    );
+Future<DateTime?> pickDate(
+  BuildContext context,
+  DateTime? initial, {
+  DateTime? firstDate,
+  DateTime? lastDate,
+  String? helpText,
+}) => showDatePicker(
+  context: context,
+  initialDate: initial ?? DateTime.now(),
+  firstDate: firstDate ?? DateTime(2000),
+  lastDate: lastDate ?? DateTime(2100),
+  helpText: helpText,
+);
+
+Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) => showTimePicker(
+  context: context,
+  initialTime: initial,
+  // The app speaks French whatever the phone's language. On a phone set to 12 hours,
+  // the clock would refuse "20" without asking for AM or PM.
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+    child: child!,
+  ),
+);
 
 /// A date, shown in full and changed in the calendar.
 class DateField extends StatelessWidget {
@@ -38,7 +55,7 @@ class DateField extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () async {
-          final picked = await _pickDate(context, date, lastDate: lastDate);
+          final picked = await pickDate(context, date, lastDate: lastDate);
           if (picked != null) onChanged(picked);
         },
         child: InputDecorator(
@@ -90,16 +107,7 @@ class TimeField extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () async {
-          final picked = await showTimePicker(
-            context: context,
-            initialTime: time ?? suggestion,
-            // The app speaks French whatever the phone's language. On a phone set to
-            // 12 hours, the clock would refuse "20" without asking for AM or PM.
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-              child: child!,
-            ),
-          );
+          final picked = await pickTime(context, time ?? suggestion);
           if (picked != null) onChanged(picked);
         },
         child: InputDecorator(
@@ -178,9 +186,11 @@ class DueDateField extends StatelessWidget {
     required this.from,
     required this.dueDate,
     required this.onChanged,
+    this.label = 'Prochain rappel',
     super.key,
   });
 
+  final String label;
   final DateTime from;
   final DateTime? dueDate;
   final ValueChanged<DateTime?> onChanged;
@@ -189,7 +199,7 @@ class DueDateField extends StatelessWidget {
   Widget build(BuildContext context) {
     final dueDate = this.dueDate;
     return LabeledField(
-      label: 'Prochain rappel',
+      label: label,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -207,7 +217,7 @@ class DueDateField extends StatelessWidget {
                 case _Due.none:
                   onChanged(null);
                 case _Due.other:
-                  final picked = await _pickDate(context, dueDate);
+                  final picked = await pickDate(context, dueDate);
                   if (picked != null) onChanged(picked);
                 default:
                   onChanged(addMonths(from, due.months!));

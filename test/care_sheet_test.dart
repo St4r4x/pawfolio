@@ -88,7 +88,7 @@ void main() {
       treatments: const [],
       now: now,
     );
-    expect(task.time, const TimeOfDay(hour: 8, minute: 30));
+    expect(task.when, 'Lundi 28 décembre à 8 h 30');
   });
 
   test('names the stay, whatever is known of it', () {
@@ -112,7 +112,7 @@ void main() {
         )),
         from: now,
         until: DateTime(2027),
-        tasks: [(label: 'Milbemax', date: now, time: null, notes: 'Avec le repas')],
+        tasks: [(label: 'Milbemax', when: 'Jeudi 24 décembre', notes: 'Avec le repas')],
         vet: const VetClinic(
           id: 'n/1',
           name: 'Clinique des Lilas',
@@ -129,5 +129,57 @@ void main() {
 
   test('a file name leaves out what a phone refuses', () {
     expect(safeFileName('Rex / "Rexy".pdf'), 'Rex - -Rexy-.pdf');
+  });
+
+  group('a treatment over several days', () {
+    List<(String, String)> tasks(Treatment course, {DateTime? from, DateTime? until}) => [
+      for (final task in careTasks(
+        reminders: [?DueItem.nextDose(course, petName: 'Rex', now: now)],
+        treatments: [course],
+        now: now,
+        from: from,
+        until: until,
+      ))
+        (task.label, task.when),
+    ];
+    Treatment course(DateTime from, [DateTime? lastDay]) => Treatment(
+      id: 't1',
+      petId: 'p1',
+      type: 'other',
+      name: 'Amoxicilline',
+      dateGiven: from,
+      doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+      lastDay: lastDay,
+    );
+
+    test('is given every day of the stay, once on the sheet', () {
+      expect(
+        tasks(
+          course(DateTime(2026, 12, 20)),
+          from: DateTime(2026, 12, 26),
+          until: DateTime(2027, 1, 2),
+        ),
+        [('Amoxicilline', 'Chaque jour à 8 h et 20 h')],
+      );
+    });
+
+    test('says when it starts and stops, if that is during the stay', () {
+      final from = DateTime(2026, 12, 26);
+      final until = DateTime(2027, 1, 2);
+      expect(
+        tasks(course(DateTime(2026, 12, 28), DateTime(2027, 1, 1)), from: from, until: until),
+        [
+          (
+            'Amoxicilline',
+            "Chaque jour à 8 h et 20 h, à partir du lundi 28 décembre, jusqu'au vendredi 1er janvier inclus",
+          ),
+        ],
+      );
+      expect(tasks(course(DateTime(2027, 1, 3)), from: from, until: until), isEmpty);
+      expect(
+        tasks(course(DateTime(2026, 12, 20), DateTime(2026, 12, 25)), from: from, until: until),
+        isEmpty,
+      );
+    });
   });
 }

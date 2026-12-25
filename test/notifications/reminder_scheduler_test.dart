@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/notices.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/reminders.dart';
@@ -188,5 +189,44 @@ void main() {
     await scheduler.scheduleAll([dueItem('A', due)], const {});
     await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)], const {});
     expect(questions(), 1);
+  });
+
+  test('announces each dose at its time, then asks to open the app again', () async {
+    final now = DateTime.now();
+    DateTime at(int days, int hour) => DateTime(now.year, now.month, now.day + days, hour);
+    final course = DueItem.nextDose(
+      Treatment(
+        id: 't1',
+        petId: 'p1',
+        type: 'other',
+        name: 'Cardalis',
+        dateGiven: at(1, 0),
+        doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+      ),
+      petName: 'Rex',
+    )!;
+    // Turned off for vaccines: a dose has its own time.
+    await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll(
+      [course],
+      const {NoticeKind.care: NoticeTimes()},
+    );
+
+    final scheduled = [
+      for (final call in calls)
+        if (call.method == 'zonedSchedule')
+          (
+            DateTime.parse('${(call.arguments as Map)['scheduledDateTime']}Z').toLocal(),
+            (call.arguments as Map)['title'],
+            (call.arguments as Map)['body'],
+          ),
+    ];
+    expect(scheduled.first, (at(1, 8), 'Rex', 'À donner : Cardalis'));
+    expect(scheduled[1], (at(1, 20), 'Rex', 'À donner : Cardalis'));
+    expect(scheduled, hasLength(29 * 2 + 1));
+    expect(scheduled.last, (
+      at(30, 8),
+      'Un traitement est en cours',
+      'Ouvre Pawfolio pour continuer à recevoir ses rappels.',
+    ));
   });
 }
