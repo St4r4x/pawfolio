@@ -30,7 +30,7 @@ void main() {
     expect(visit.toInsertJson(), containsPair('visit_time', null));
   });
 
-  test('spentIn adds up what a year cost so far', () {
+  test('spentIn adds up what the past visits of a year cost', () {
     VetVisit visit(DateTime date, double? price) =>
         VetVisit(id: '', petId: 'p1', visitDate: date, reason: '', price: price);
     final visits = [
@@ -41,8 +41,8 @@ void main() {
       visit(DateTime(2025, 6, 1), null),
     ];
     final now = DateTime(2026, 12, 25, 9);
-    // The appointment to come isn't paid yet.
-    expect(spentIn(2026, visits, now: now), 105.5);
+    // Neither today's nor the one to come.
+    expect(spentIn(2026, visits, now: now), 60);
     expect(spentIn(2025, visits, now: now), isNull);
   });
 

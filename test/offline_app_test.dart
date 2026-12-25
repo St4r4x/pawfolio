@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,14 @@ void main() {
     expect(find.textContaining('Rage'), findsWidgets);
     expect(find.text('Hors ligne\nCarnet du 23 déc. à 18 h 05'), findsOneWidget);
     expect(find.text('Se connecter'), findsNothing);
+
+    // The home screen has no bar to say how the time and the battery show: it must not
+    // keep the white icons of a pet's page, over its photo.
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+    tester.binding.scheduleFrame();
+    await tester.pump();
+    // ignore: invalid_use_of_visible_for_testing_member
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
 
     // Stops the client from trying again.
     Supabase.instance.client.auth.stopAutoRefresh();
