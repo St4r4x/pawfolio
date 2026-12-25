@@ -11,12 +11,45 @@ import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
+import 'package:pawfolio/repositories/offline_copies.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/repositories/reminders_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
 
 void main() {
+  group('without a connection, fetchUpcoming', () {
+    RemindersRepository offline({Rows? copyOfReminders}) => RemindersRepository(
+      SupabaseClient('http://localhost', 'key'),
+      load: (name, _) async => switch (copyOfReminders) {
+        final rows? when name == 'upcoming_reminders' => rows,
+        _ => throw ClientException('down'),
+      },
+    );
+
+    test('fails with an error the app has words for', () async {
+      await expectLater(
+        offline().fetchUpcoming({'p1': 'Rex'}),
+        throwsA(isA<ClientException>()),
+      );
+    });
+
+    test('gives the other reminders when there is no copy of the doses yet', () async {
+      final items = await offline(
+        copyOfReminders: [
+          {
+            'pet_id': 'p1',
+            'label': 'Rage',
+            'due_date': '2024-06-15',
+            'source': 'vaccination',
+            'record_id': 'v1',
+          },
+        ],
+      ).fetchUpcoming({'p1': 'Rex'});
+      expect(items.single.label, 'Rage');
+    });
+  });
+
   test('fetchUpcoming tells what each reminder comes from', () async {
     final requests = <Uri>[];
     final client = SupabaseClient(

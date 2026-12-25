@@ -14,10 +14,12 @@ class RemindersRepository {
 
   /// What is due, and the next dose of each treatment over several days.
   Future<List<DueItem>> fetchUpcoming(Map<String, String> petNamesById, {DateTime? now}) async {
-    final (due, doses) = await (
+    // Unlike the other kind of wait, this one fails with the error itself, which
+    // errorMessage knows about.
+    final [due, doses] = await Future.wait([
       _fetchDue(petNamesById),
       _fetchDoses(petNamesById, now ?? DateTime.now()),
-    ).wait;
+    ]);
     return [...due, ...doses];
   }
 
