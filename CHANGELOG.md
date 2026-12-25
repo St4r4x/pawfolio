@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   a dog or a cat.
 - A document can be renamed. This and removing it are now in a menu.
 - A vet that no search finds can be added by hand. Directions go to its address.
+- "Notifications", in Profil: when the phone announces vaccines and treatments, and
+  when it announces visits. Each has a time for the day before and one for the day
+  itself, and either can be left out. It says so when Android blocks notifications.
 
 ### Changed
 - Touching a notification opens the Rappels tab instead of the home screen.

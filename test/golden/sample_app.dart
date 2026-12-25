@@ -401,6 +401,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'nouveau_veto': ('/vets', [find.text('Ajouter un vétérinaire à la main')]),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
   'profil': ('/profile', []),
+  'notifications': ('/profile', [find.text('Rendez-vous')]),
   'invitation': ('/profile', [find.text("Inviter quelqu'un")]),
   'connexion': ('/login', []),
   'inscription': ('/login', [find.text('Créer un compte')]),

@@ -62,10 +62,23 @@ class DateField extends StatelessWidget {
 /// A time, shown as people say it and changed on a clock. [onChanged] receives
 /// null once it is taken away.
 class TimeField extends StatelessWidget {
-  const TimeField({required this.label, required this.time, required this.onChanged, super.key});
+  const TimeField({
+    required this.label,
+    required this.time,
+    required this.onChanged,
+    this.placeholder = 'Choisir une heure',
+    this.suggestion = const TimeOfDay(hour: 10, minute: 0),
+    super.key,
+  });
 
   final String label;
   final TimeOfDay? time;
+
+  /// Shown without a time.
+  final String placeholder;
+
+  /// Where the clock starts without a time.
+  final TimeOfDay suggestion;
   final ValueChanged<TimeOfDay?> onChanged;
 
   @override
@@ -79,7 +92,7 @@ class TimeField extends StatelessWidget {
         onTap: () async {
           final picked = await showTimePicker(
             context: context,
-            initialTime: time ?? const TimeOfDay(hour: 10, minute: 0),
+            initialTime: time ?? suggestion,
           );
           if (picked != null) onChanged(picked);
         },
@@ -94,7 +107,7 @@ class TimeField extends StatelessWidget {
                   ),
           ),
           child: Text(
-            time == null ? 'Choisir une heure' : timeLabel(time),
+            time == null ? placeholder : timeLabel(time),
             style: time == null ? TextStyle(color: colors.onSurfaceVariant) : null,
           ),
         ),

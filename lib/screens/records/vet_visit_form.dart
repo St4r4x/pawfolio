@@ -4,7 +4,9 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/favorite_vet.dart';
 import '../../models/vet_visit.dart';
+import '../../notices.dart';
 import '../../providers/favorite_vets_provider.dart';
+import '../../providers/notices_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/vet_visits_provider.dart';
 import '../../reminders.dart';
@@ -87,6 +89,8 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     final existing = widget.existing;
     final vets = _clinics(ref.watch(favoriteVetsProvider).value) ?? const <FavoriteVet>[];
     final vet = _vetAmong(vets);
+    const kind = NoticeKind.appointment;
+    final notices = ref.watch(noticesProvider).value?[kind] ?? kind.usual;
     return AppFormSheet(
       title: existing == null ? 'Nouveau rendez-vous' : 'Modifier le rendez-vous',
       petId: widget.petId,
@@ -124,7 +128,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
               time: _time,
               onChanged: (time) => setState(() => _time = time),
             ),
-            if (noticesLabel(_date, _time) case final notices?) NoticeLine(notices),
+            if (notices.comingLabel(_date, time: _time) case final label?) NoticeLine(label),
           ],
         ),
         LabeledField(

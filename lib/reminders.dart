@@ -100,28 +100,6 @@ String shortDueLabel(DueItem item, {DateTime? now}) {
   return dueLabel(item, now: now);
 }
 
-/// When the phone announces something due on [date], in its own time: at 9:00 that
-/// day. An appointment is also announced the evening before, while there is still
-/// time to get ready for it, and only then up to 10:00: Android can be an hour late,
-/// and the other one would come after it has started.
-List<DateTime> noticeTimes(DateTime date, {required bool isAppointment, TimeOfDay? time}) => [
-  if (isAppointment) DateTime(date.year, date.month, date.day - 1, 18),
-  if (time == null || time.isAfter(const TimeOfDay(hour: 10, minute: 0)))
-    DateTime(date.year, date.month, date.day, 9),
-];
-
-/// What the form of an appointment says about the notifications still to come:
-/// "Rappel la veille vers 18 h". Null without any.
-String? noticesLabel(DateTime date, TimeOfDay? time, {DateTime? now}) {
-  final coming = [
-    for (final at in noticeTimes(date, isAppointment: true, time: time))
-      if (at.isAfter(now ?? DateTime.now()))
-        '${daysUntil(date, now: at) == 1 ? 'la veille' : 'le jour même'} vers '
-            '${timeLabel(TimeOfDay.fromDateTime(at))}',
-  ];
-  return coming.isEmpty ? null : 'Rappel ${coming.join(' et ')}';
-}
-
 /// A pet's health in a word or two, from its own [reminders]. Null without
 /// any: nothing says whether it is up to date.
 ({ReminderUrgency urgency, String label})? petStatus(List<DueItem> reminders) {

@@ -90,47 +90,6 @@ void main() {
     expect(shortDueLabel(visit(19), now: now), 'Prévu le 19 juin');
   });
 
-  group('notifications', () {
-    List<DateTime> times(DateTime date, {TimeOfDay? time}) =>
-        noticeTimes(date, isAppointment: true, time: time);
-
-    test('a vaccination or a treatment is announced on the day', () {
-      expect(noticeTimes(DateTime(2024, 6, 20), isAppointment: false), [DateTime(2024, 6, 20, 9)]);
-    });
-
-    test('an appointment is also announced the evening before', () {
-      final both = [DateTime(2024, 6, 30, 18), DateTime(2024, 7, 1, 9)];
-      expect(times(DateTime(2024, 7, 1)), both);
-      expect(times(DateTime(2024, 7, 1), time: const TimeOfDay(hour: 14, minute: 0)), both);
-      expect(times(DateTime(2024, 7, 1), time: const TimeOfDay(hour: 10, minute: 1)), both);
-    });
-
-    test('nothing is said on the day when it could come after the appointment', () {
-      for (final time in const [TimeOfDay(hour: 8, minute: 30), TimeOfDay(hour: 10, minute: 0)]) {
-        expect(times(DateTime(2024, 6, 20), time: time), [DateTime(2024, 6, 19, 18)]);
-      }
-    });
-
-    // Only meaningful where clocks change: 31 March 2024 started on winter time.
-    test('stay at the same time of day when clocks change', () {
-      expect(times(DateTime(2024, 3, 31)), [DateTime(2024, 3, 30, 18), DateTime(2024, 3, 31, 9)]);
-    });
-
-    test('the form only speaks of those to come', () {
-      String? label(int day, {int? hour, required DateTime now}) => noticesLabel(
-        DateTime(2024, 6, day),
-        hour == null ? null : TimeOfDay(hour: hour, minute: 0),
-        now: now,
-      );
-      final noon = DateTime(2024, 6, 15, 12);
-      expect(label(17, now: noon), 'Rappel la veille vers 18 h et le jour même vers 9 h');
-      expect(label(17, hour: 8, now: noon), 'Rappel la veille vers 18 h');
-      expect(label(16, now: DateTime(2024, 6, 15, 20)), 'Rappel le jour même vers 9 h');
-      expect(label(15, now: noon), isNull);
-      expect(label(1, now: noon), isNull);
-    });
-  });
-
   test('reminderUrgency classifies a due-today item', () {
     expect(reminderUrgency(DateTime(2024, 6, 15), now: now), ReminderUrgency.today);
   });

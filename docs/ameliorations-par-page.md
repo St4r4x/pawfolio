@@ -79,7 +79,7 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 
 ## Profil
 
-- ⭐ 🟡 Réglages des notifications : l'heure, la veille ou le jour même.
+- ⭐ 🟡 Réglages des notifications : l'heure, la veille ou le jour même. **Fait.**
 - 🟢 Changer de mot de passe et d'adresse email.
 - 🟢 Demander confirmation avant de se déconnecter.
 - 🟢 « Exporter toutes mes données », au même endroit que la suppression du compte.

@@ -5,15 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../notifications/reminder_scheduler.dart';
 import '../reminders.dart';
 import 'current_user_id_provider.dart';
+import 'notices_provider.dart';
 import 'reminders_provider.dart';
 import 'reminders_widget_provider.dart';
 
 /// Keeps the device's scheduled notifications, and the widget on its home
 /// screen, in step with the signed-in user's reminders, and clears them on
-/// sign-out. Watched by the app's root widget: a screen's own listeners pause while another page covers it.
+/// sign-out. Watched by the app's root widget: a screen's own listeners pause
+/// while another page covers it.
 final reminderSyncProvider = Provider<void>((ref) {
   final scheduler = ref.watch(reminderSchedulerProvider);
   final widget = ref.watch(remindersWidgetProvider);
+  final notices = ref.watch(noticesProvider).value;
 
   /// Null once signed out.
   Future<void> publish(List<DueItem>? items) async {
@@ -25,14 +28,14 @@ final reminderSyncProvider = Provider<void>((ref) {
       debugPrint('Could not update the widget: $error');
     }
     try {
-      await scheduler.scheduleAll(items ?? const []);
+      await scheduler.scheduleAll(items ?? const [], notices!);
     } catch (error) {
       debugPrint('Could not schedule reminder notifications: $error');
     }
   }
 
   final user = ref.watch(currentUserIdProvider);
-  if (!user.hasValue) return;
+  if (!user.hasValue || notices == null) return;
   if (user.value == null) {
     publish(null);
     return;

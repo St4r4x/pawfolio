@@ -1,30 +1,39 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/notices.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
+import 'package:pawfolio/providers/notices_provider.dart';
 import 'package:pawfolio/providers/reminder_sync_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/reminders_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../due_item.dart';
 
 class _FakeScheduler implements ReminderScheduler {
   final runs = <List<String>>[];
+  Map<NoticeKind, NoticeTimes>? times;
   bool fails = false;
 
   @override
   Future<void> init({required VoidCallback onOpened}) async {}
 
   @override
-  Future<void> scheduleAll(List<DueItem> items) async {
+  Future<void> scheduleAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
     runs.add([for (final item in items) item.label]);
+    times = notices;
     if (fails) throw StateError('no notification plugin');
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeWidget implements RemindersWidget {
@@ -50,6 +59,7 @@ void main() {
   late ProviderContainer container;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     userIds = StreamController<String?>.broadcast();
     scheduler = _FakeScheduler();
     widget = _FakeWidget();
@@ -118,6 +128,20 @@ void main() {
     await pumpEventQueue();
 
     expect(scheduler.runs.last, isEmpty);
+  });
+
+  test('schedules again when the times change', () async {
+    userIds.add('user-a');
+    await pumpEventQueue();
+    expect(scheduler.times?[NoticeKind.care]?.label, 'Le jour même vers 9 h');
+
+    await container
+        .read(noticesProvider.notifier)
+        .change(NoticeKind.care, const NoticeTimes(dayBefore: TimeOfDay(hour: 20, minute: 0)));
+    await pumpEventQueue();
+
+    expect(scheduler.runs, [['Rage'], ['Rage']]);
+    expect(scheduler.times?[NoticeKind.care]?.label, 'La veille vers 20 h');
   });
 
   test('a scheduling failure does not break the app', () async {
