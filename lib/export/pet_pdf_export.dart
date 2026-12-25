@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -48,7 +50,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
   ];
 
   final doc = pw.Document(title: '${pet.name}, carnet de santé', producer: 'Pawfolio');
-  final photo = _photo(data.photo);
+  final photo = await _readPhoto(data.photo);
   final nothing = [vaccinations, treatments, weightEntries, vetVisits].every((it) => it.isEmpty);
   doc.addPage(
     pw.MultiPage(
@@ -158,11 +160,20 @@ List<String> identityLines(Pet pet, {required DateTime now}) => [
   if (pet.microchip case final microchip?) 'Puce ${microchipLabel(microchip)}',
 ].where((line) => line.isNotEmpty).toList();
 
-/// Null when it isn't a picture a PDF can hold: better without it than no PDF.
-pw.ImageProvider? _photo(Uint8List? bytes) {
+/// Read by the engine, which knows every kind of picture the app can show, unlike the
+/// PDF library. Null when it can't be read: better without it than no PDF.
+Future<pw.ImageProvider?> _readPhoto(Uint8List? bytes) async {
   if (bytes == null) return null;
   try {
-    return pw.MemoryImage(bytes);
+    // Sharp enough once printed, 3 cm wide.
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 400);
+    final image = (await codec.getNextFrame()).image;
+    final pixels = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    return pw.RawImage(
+      bytes: pixels!.buffer.asUint8List(),
+      width: image.width,
+      height: image.height,
+    );
   } catch (error) {
     debugPrint('Left the photo out of the PDF: $error');
     return null;

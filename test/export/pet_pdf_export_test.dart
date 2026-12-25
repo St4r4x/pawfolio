@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,28 @@ void main() {
       // %PDF is the standard file signature for a valid PDF document.
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     }
+  });
+
+  test('the photo is on it, when it can be read', () async {
+    final photo = File('test/golden/goldens/accueil_clair.png').readAsBytesSync();
+    Future<String> export(Uint8List? photo) async => String.fromCharCodes(
+      await buildPetExportPdf(
+        PetExportData(
+          pet: const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+          vaccinations: const [],
+          treatments: const [],
+          weightEntries: const [],
+          vetVisits: const [],
+          photo: photo,
+        ),
+        now: DateTime(2026, 12, 25),
+      ),
+    );
+    final picture = RegExp(r'/Subtype\s*/Image\b');
+    expect(await export(photo), contains(picture));
+    expect(await export(null), isNot(contains(picture)));
+    // Cut short on the way.
+    expect(await export(Uint8List.sublistView(photo, 0, 300)), isNot(contains(picture)));
   });
 
   test('a long record runs over several pages, and a broken photo is left out', () async {
