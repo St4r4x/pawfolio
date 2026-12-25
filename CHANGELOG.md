@@ -30,8 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   history, photos, and documents.
 - The first name can be changed from Profil, which also shows the app's version
   and the licenses of the software it uses.
-- The home screen tells when a new version can be downloaded. Each change is
-  built, signed, and published on GitHub.
+- The home screen tells when a new version can be downloaded. Changes are
+  published together, on GitHub, when `version` changes in `pubspec.yaml`.
 - "Foyer", in Profil: people who live with the same animals share their pets,
   records, documents, and favorite vets. One sends a code, good for one person
   and two days, and the other enters it. Only the person who added a pet can

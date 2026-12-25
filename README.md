@@ -81,10 +81,11 @@ change, redraw them and look at the result:
 flutter test --update-goldens test/golden
 ```
 
-CI runs `flutter analyze` and `flutter test` on every push. On `main`, it then
-builds the app, signs it, and publishes it as a GitHub release, which the
-installed app offers to download. See `docs/publication/mises-a-jour.md` (in
-French) for the key it needs.
+CI runs `flutter analyze` and `flutter test` on every push. When `main` has a new
+`version` in `pubspec.yaml`, it then builds the app, signs it, and publishes it as
+a GitHub release, which the installed app offers to download. Changes merged in
+between wait for the next version. See `docs/publication/mises-a-jour.md` (in
+French) for the steps, and the key it needs.
 
 ## Deploying the backend
 
