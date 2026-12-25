@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../notices.dart';
+import '../../../notifications/reminder_scheduler.dart';
+import '../../../providers/notices_provider.dart';
+import '../../../widgets/app_form_sheet.dart';
+import '../../../widgets/date_field.dart';
+import '../../../widgets/record_tile.dart';
+
+/// When the phone announces reminders, and whether it may.
+class NoticesSection extends ConsumerWidget {
+  const NoticesSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notices = ref.watch(noticesProvider).value;
+    final colors = Theme.of(context).colorScheme;
+    return TileCard(
+      tiles: [
+        if (ref.watch(noticesAllowedProvider).value == false)
+          ListTile(
+            leading: const Icon(Icons.notifications_off_outlined),
+            title: const Text('Notifications bloquées'),
+            subtitle: const Text("Touche ici pour les autoriser dans les réglages d'Android"),
+            trailing: Icon(Icons.open_in_new, size: 20, color: colors.onSurfaceVariant),
+            onTap: () => ref.read(reminderSchedulerProvider).openPhoneSettings(),
+          ),
+        for (final kind in NoticeKind.values)
+          ListTile(
+            leading: Icon(switch (kind) {
+              NoticeKind.care => Icons.vaccines_outlined,
+              NoticeKind.appointment => Icons.medical_services_outlined,
+            }),
+            title: Text(kind.label),
+            subtitle: Text((notices?[kind] ?? kind.usual).label),
+            trailing: Icon(
+              Icons.edit_outlined,
+              size: 20,
+              color: colors.onSurfaceVariant,
+              semanticLabel: 'Modifier',
+            ),
+            onTap: () => showFormSheet(
+              context,
+              _NoticeForm(kind: kind, times: notices?[kind] ?? kind.usual),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _NoticeForm extends StatefulWidget {
+  const _NoticeForm({required this.kind, required this.times});
+
+  final NoticeKind kind;
+  final NoticeTimes times;
+
+  @override
+  State<_NoticeForm> createState() => _NoticeFormState();
+}
+
+class _NoticeFormState extends State<_NoticeForm> {
+  late TimeOfDay? _dayBefore = widget.times.dayBefore;
+  late TimeOfDay? _sameDay = widget.times.sameDay;
+
+  @override
+  Widget build(BuildContext context) {
+    // The only kind with both times.
+    final suggestions = NoticeKind.appointment.usual;
+    final onlyOnTheDay =
+        widget.kind == NoticeKind.appointment && _dayBefore == null && _sameDay != null;
+    return AppFormSheet(
+      title: 'Rappels des ${widget.kind.label.toLowerCase()}',
+      validate: () => null,
+      onSave: (container) => container
+          .read(noticesProvider.notifier)
+          .change(widget.kind, NoticeTimes(dayBefore: _dayBefore, sameDay: _sameDay)),
+      fields: [
+        TimeField(
+          label: 'La veille',
+          time: _dayBefore,
+          placeholder: 'Pas de notification',
+          suggestion: suggestions.dayBefore!,
+          onChanged: (time) => setState(() => _dayBefore = time),
+        ),
+        TimeField(
+          label: 'Le jour même',
+          time: _sameDay,
+          placeholder: 'Pas de notification',
+          suggestion: suggestions.sameDay!,
+          onChanged: (time) => setState(() => _sameDay = time),
+        ),
+        Text(
+          [
+            "Android peut les envoyer jusqu'à une heure plus tard.",
+            if (onlyOnTheDay)
+              'Un rendez-vous trop tôt pour être annoncé le jour même le sera la veille au soir.',
+          ].join(' '),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}

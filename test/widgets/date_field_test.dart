@@ -77,4 +77,37 @@ void main() {
     expect(shiftDueDate(DateTime(2027, 5, 2), from: from, to: to), DateTime(2027, 5, 2));
     expect(shiftDueDate(null, from: from, to: to), isNull);
   });
+
+  // Tests, like a phone in English, are set to 12 hours.
+  testWidgets('hours are typed on 24 hours, whatever the phone is set to', (tester) async {
+    TimeOfDay? time = const TimeOfDay(hour: 18, minute: 0);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('fr'),
+        supportedLocales: const [Locale('fr')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => TimeField(
+              label: 'Heure',
+              time: time,
+              onChanged: (value) => setState(() => time = value),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final hour in [20, 9]) {
+      await tester.tap(find.byType(InputDecorator));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '$hour');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(time, TimeOfDay(hour: hour, minute: 0));
+    }
+  });
 }

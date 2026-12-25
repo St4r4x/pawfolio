@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../formatting.dart';
+import '../notices.dart';
 import '../reminders.dart';
 
 final reminderSchedulerProvider =
@@ -33,27 +35,34 @@ class ReminderScheduler {
     if (launch?.didNotificationLaunchApp ?? false) onOpened();
   }
 
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+  /// Whether the phone lets the app send notifications.
+  Future<bool> get allowed async => await _android?.areNotificationsEnabled() ?? true;
+
+  /// Where they are allowed again: once refused, the app can't ask any more.
+  Future<void> openPhoneSettings() async => _android?.openAppNotificationSettings();
+
   /// Asks to send notifications, once there is one to send: before that, there
   /// is no telling what the question is about.
   Future<void> _askForPermission() async {
     if (_askedForPermission) return;
     _askedForPermission = true;
     try {
-      await _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
+      await _android?.requestNotificationsPermission();
     } catch (error) {
       debugPrint('Could not ask to send notifications: $error');
     }
   }
 
-  /// Replaces every scheduled notification with those of [items], at their
-  /// [noticeTimes].
+  /// Replaces every scheduled notification with those of [items], at the times
+  /// chosen in [notices].
   ///
   /// Calls run one after the other: two overlapping runs would mix their
   /// cancellations and schedules.
-  Future<void> scheduleAll(List<DueItem> items) {
-    final run = _lastRun.then((_) => _replaceAll(items));
+  Future<void> scheduleAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) {
+    final run = _lastRun.then((_) => _replaceAll(items, notices));
     _lastRun = run.catchError((_) {});
     return run;
   }
@@ -62,19 +71,22 @@ class ReminderScheduler {
   // SCHEDULE_EXACT_ALARM permission dance is needed — a health reminder a
   // few minutes/within a maintenance window off is fine; only
   // POST_NOTIFICATIONS (Android 13+) is actually required.
-  Future<void> _replaceAll(List<DueItem> items) async {
+  Future<void> _replaceAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
     await _plugin.cancelAll();
     final now = DateTime.now();
     var scheduled = 0;
     for (final item in items) {
-      final DueItem(:dueDate, :isAppointment, :time) = item;
-      for (final at in noticeTimes(dueDate, isAppointment: isAppointment, time: time)) {
+      final kind = item.isAppointment ? NoticeKind.appointment : NoticeKind.care;
+      for (final at in (notices[kind] ?? kind.usual).on(item.dueDate, time: item.time)) {
         if (at.isBefore(now)) continue;
         await _plugin.zonedSchedule(
           id: scheduled++,
           title: item.petName,
-          // An appointment is only useful with its day and time.
-          body: isAppointment ? '${dueLabel(item, now: at)} : ${item.label}' : item.label,
+          // An appointment is only useful with its day and time. The rest is to be
+          // done today, unless it says otherwise.
+          body: item.isAppointment || daysUntil(item.dueDate, now: at) > 0
+              ? '${dueLabel(item, now: at)} : ${item.label}'
+              : item.label,
           // DateTime resolved it in the device's own timezone, clock changes
           // included. It is then handed over in UTC, which names the same instant
           // without needing the device timezone's name.

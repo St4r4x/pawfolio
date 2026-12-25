@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/notices.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -35,7 +36,7 @@ void main() {
       dueItem('En retard', DateTime(2020)),
       dueItem('Hiver', DateTime(year, 1, 15)),
       dueItem('Été', DateTime(year, 7, 15)),
-    ]);
+    ], const {});
 
     final schedules = calls.where((call) => call.method == 'zonedSchedule');
     expect(calls.first.method, 'cancelAll');
@@ -55,7 +56,7 @@ void main() {
       visit('Contrôle', 15, const TimeOfDay(hour: 8, minute: 30)),
       visit('Détartrage', 20, const TimeOfDay(hour: 14, minute: 0)),
       visit('Bilan', 25, null),
-    ]);
+    ], const {});
 
     final scheduled = [
       for (final call in calls)
@@ -78,13 +79,45 @@ void main() {
     expect({for (final call in scheduled) call['id']}, hasLength(5));
   });
 
+  test('follows the times chosen, and says what is only for the next day', () async {
+    final year = DateTime.now().year + 1;
+    await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll(
+      [
+        dueItem('Milbemax', DateTime(year, 1, 15)),
+        dueItem('Contrôle', DateTime(year, 1, 20), source: ReminderSource.vetVisit),
+      ],
+      const {
+        NoticeKind.care: NoticeTimes(
+          dayBefore: TimeOfDay(hour: 20, minute: 30),
+          sameDay: TimeOfDay(hour: 7, minute: 0),
+        ),
+        NoticeKind.appointment: NoticeTimes(),
+      },
+    );
+
+    expect(
+      [
+        for (final call in calls)
+          if (call.method == 'zonedSchedule')
+            (
+              DateTime.parse('${(call.arguments as Map)['scheduledDateTime']}Z').toLocal(),
+              (call.arguments as Map)['body'],
+            ),
+      ],
+      [
+        (DateTime(year, 1, 14, 20, 30), 'Demain : Milbemax'),
+        (DateTime(year, 1, 15, 7), 'Milbemax'),
+      ],
+    );
+  });
+
   test('overlapping calls run one after the other, so the last one wins', () async {
     final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
     final due = DateTime(DateTime.now().year + 1, 1, 15);
 
     await Future.wait([
-      scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)]),
-      scheduler.scheduleAll([dueItem('C', due)]),
+      scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)], const {}),
+      scheduler.scheduleAll([dueItem('C', due)], const {}),
     ]);
 
     expect(
@@ -148,12 +181,12 @@ void main() {
     final due = DateTime(DateTime.now().year + 1, 1, 15);
 
     await scheduler.init(onOpened: () {});
-    await scheduler.scheduleAll([]);
-    await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))]);
+    await scheduler.scheduleAll([], const {});
+    await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))], const {});
     expect(questions(), 0);
 
-    await scheduler.scheduleAll([dueItem('A', due)]);
-    await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)]);
+    await scheduler.scheduleAll([dueItem('A', due)], const {});
+    await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due)], const {});
     expect(questions(), 1);
   });
 }

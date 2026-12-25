@@ -28,9 +28,9 @@ date. They follow GitHub's light or dark theme, as the app follows the phone's.
 
 - **Record**: vaccinations, treatments (with a barcode scanner), vet visits,
   weight, and documents such as prescriptions, for as many pets as you like
-- **Reminders**: a notification on the day, and the evening before a visit; one
-  tap to say it is done and plan the next one; and a widget for the phone's home
-  screen
+- **Reminders**: a notification on the day, and the evening before a visit, at the
+  times you choose; one tap to say it is done and plan the next one; and a widget
+  for the phone's home screen
 - **Household**: people who live with the same pets share their records, with a
   one-time code
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
@@ -127,7 +127,8 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
   favorite vet
 - `lib/data/` — breeds, predispositions, and tips that ship with the app
 - `lib/reminders.dart` — upcoming-reminder sorting and urgency classification
-- `lib/notifications/` — local notification scheduling for reminders
+- `lib/notices.dart` + `lib/notifications/` — when reminders are announced, and
+  handing them over to the phone
 - `lib/repositories/offline_copies.dart` — copy of the record kept on the phone
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
 - `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget

@@ -18,6 +18,7 @@ import '../../widgets/person_avatar.dart';
 import '../../widgets/record_tile.dart';
 import 'widgets/first_name_form.dart';
 import 'widgets/household_section.dart';
+import 'widgets/notices_section.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -33,6 +34,8 @@ class ProfileScreen extends ConsumerWidget {
           const _Identity(),
           const _SectionTitle('Foyer'),
           const HouseholdSection(),
+          const _SectionTitle('Notifications'),
+          const NoticesSection(),
           const _SectionTitle('Apparence'),
           Card(
             child: Padding(

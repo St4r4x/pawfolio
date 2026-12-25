@@ -2,34 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/theme_mode_provider.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
+import 'package:pawfolio/screens/profile/widgets/notices_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fake_account.dart';
 import '../fake_household.dart';
 
+class _FakeScheduler extends Fake implements ReminderScheduler {
+  bool isAllowed = true;
+  int opened = 0;
+
+  @override
+  Future<bool> get allowed async => isAllowed;
+
+  @override
+  Future<void> openPhoneSettings() async => opened++;
+}
+
 void main() {
   late FakeAccount account;
+  late _FakeScheduler scheduler;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     account = FakeAccount();
+    scheduler = _FakeScheduler();
   });
 
   Future<ProviderContainer> open(WidgetTester tester, {String? firstName = 'Camille'}) async {
     tester.view
       // Tall enough for the whole page.
-      ..physicalSize = const Size(780, 2200)
+      ..physicalSize = const Size(780, 2800)
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
       overrides: [
         accountRepositoryProvider.overrideWithValue(account),
+        reminderSchedulerProvider.overrideWithValue(scheduler),
         firstNameProvider.overrideWith((ref) => Stream.value(firstName)),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         householdRepositoryProvider.overrideWithValue(FakeHousehold()),
@@ -64,6 +80,66 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(themeModeProvider), ThemeMode.dark);
+  });
+
+  testWidgets('says when the phone announces reminders, and changes it', (tester) async {
+    await open(tester);
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Finder summary(String label) =>
+        find.descendant(of: find.byType(NoticesSection), matching: find.text(label));
+    expect(summary('Le jour même vers 9 h'), findsOneWidget);
+    expect(find.text('Notifications bloquées'), findsNothing);
+
+    // One time taken away, the other chosen on the clock, which starts at 18:00.
+    await tap(find.text('Vaccins et traitements'));
+    await tap(find.byTooltip("Enlever l'heure"));
+    expect(find.text('Pas de notification'), findsNWidgets(2));
+    await tap(find.text('Pas de notification').first);
+    await tap(find.text('OK'));
+    await tap(find.text('Enregistrer'));
+
+    expect(summary('La veille vers 18 h'), findsOneWidget);
+    expect(summary('La veille vers 18 h\nLe jour même vers 9 h'), findsOneWidget);
+  });
+
+  testWidgets('warns that an early appointment is announced the day before', (tester) async {
+    await open(tester);
+    final warning = find.textContaining('la veille au soir');
+
+    await tester.tap(find.text('Rendez-vous'));
+    await tester.pumpAndSettle();
+    expect(warning, findsNothing);
+
+    await tester.tap(find.byTooltip("Enlever l'heure").first);
+    await tester.pumpAndSettle();
+    expect(warning, findsOneWidget);
+  });
+
+  testWidgets('says that the phone blocks notifications, until it no longer does', (tester) async {
+    scheduler.isAllowed = false;
+    await open(tester);
+
+    await tester.tap(find.text('Notifications bloquées'));
+    expect(scheduler.opened, 1);
+
+    // There and back.
+    scheduler.isAllowed = true;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications bloquées'), findsNothing);
   });
 
   testWidgets('the first name can be added later', (tester) async {
