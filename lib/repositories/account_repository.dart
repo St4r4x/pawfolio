@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../pet_photos.dart';
+import 'calendar_repository.dart';
 import 'documents_repository.dart';
 
 /// Name of the user metadata that tells whether the welcome pages were seen.
@@ -72,7 +73,7 @@ class SupabaseAccountRepository implements AccountRepository {
     final userId = _client.auth.currentUser!.id;
     // Files first: they can only be deleted by their owner, through the storage
     // API. Should one of them fail, the account is still there to try again.
-    for (final bucket in [petPhotosBucket, petDocumentsBucket]) {
+    for (final bucket in [petPhotosBucket, petDocumentsBucket, calendarsBucket]) {
       final storage = _client.storage.from(bucket);
       final files = await _filesIn(storage, userId);
       for (var start = 0; start < files.length; start += _pageSize) {

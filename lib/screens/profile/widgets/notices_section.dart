@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../browser.dart';
 import '../../../notices.dart';
 import '../../../notifications/reminder_scheduler.dart';
 import '../../../providers/notices_provider.dart';
 import '../../../widgets/app_form_sheet.dart';
+import '../../../widgets/calendar_tile.dart';
 import '../../../widgets/date_field.dart';
 import '../../../widgets/record_tile.dart';
 
@@ -18,6 +20,7 @@ class NoticesSection extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     return TileCard(
       tiles: [
+        if (ref.watch(browserProvider) != null) const CalendarTile(),
         if (ref.watch(noticesAllowedProvider).value == false)
           ListTile(
             leading: const Icon(Icons.notifications_off_outlined),
@@ -50,17 +53,17 @@ class NoticesSection extends ConsumerWidget {
   }
 }
 
-class _NoticeForm extends StatefulWidget {
+class _NoticeForm extends ConsumerStatefulWidget {
   const _NoticeForm({required this.kind, required this.times});
 
   final NoticeKind kind;
   final NoticeTimes times;
 
   @override
-  State<_NoticeForm> createState() => _NoticeFormState();
+  ConsumerState<_NoticeForm> createState() => _NoticeFormState();
 }
 
-class _NoticeFormState extends State<_NoticeForm> {
+class _NoticeFormState extends ConsumerState<_NoticeForm> {
   late TimeOfDay? _dayBefore = widget.times.dayBefore;
   late TimeOfDay? _sameDay = widget.times.sameDay;
 
@@ -68,6 +71,7 @@ class _NoticeFormState extends State<_NoticeForm> {
   Widget build(BuildContext context) {
     // The only kind with both times.
     final suggestions = NoticeKind.appointment.usual;
+    final inBrowser = ref.watch(browserProvider) != null;
     final onlyOnTheDay =
         widget.kind == NoticeKind.appointment && _dayBefore == null && _sameDay != null;
     return AppFormSheet(
@@ -93,8 +97,11 @@ class _NoticeFormState extends State<_NoticeForm> {
         ),
         Text(
           [
-            "Android peut les envoyer jusqu'à une heure plus tard.",
-            if (widget.kind == NoticeKind.care && (_dayBefore ?? _sameDay) != null)
+            if (inBrowser)
+              'Ce sont les alertes des rappels que tu suis dans ton calendrier.'
+            else
+              "Android peut les envoyer jusqu'à une heure plus tard.",
+            if (!inBrowser && widget.kind == NoticeKind.care && (_dayBefore ?? _sameDay) != null)
               'Ce qui est toujours à faire est rappelé une fois, ${NoticeTimes.daysLate} jours après.',
             if (onlyOnTheDay)
               'Un rendez-vous trop tôt pour être annoncé le jour même le sera la veille au soir.',

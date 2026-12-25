@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../browser.dart';
 import '../error_message.dart';
 import '../models/pet_document.dart';
 import '../providers/documents_provider.dart';
 import '../providers/link_opener_provider.dart';
+import 'ready_sheet.dart';
 
 /// One file: a photo or a PDF.
 class DocumentTile extends StatelessWidget {
@@ -139,7 +141,12 @@ Future<void> openDocument(BuildContext context, PetDocument document) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final navigator = Navigator.of(context, rootNavigator: true);
   final link = await container.read(documentsRepositoryProvider).link(document.path);
-  if (!document.isImage) return container.read(linkOpenerProvider)(link);
+  if (!document.isImage) {
+    final open = container.read(linkOpenerProvider);
+    return container.read(browserProvider) == null
+        ? open(link)
+        : showReadySheet(title: document.name, action: 'Ouvrir le PDF', onTap: () => open(link));
+  }
   if (!navigator.mounted) return;
   // Not awaited: the document is open, whenever it gets closed.
   navigator.push(

@@ -40,10 +40,12 @@ Toujours dans **Clients**, **Créer un client** :
 
 - Type d'application : **Application Web**
 - Nom : `Pawfolio Supabase`
-- Ne rien mettre dans les origines ni les URI de redirection.
+- Ne rien mettre dans les origines ni les URI de redirection, sauf pour la version web
+  (étape 6).
 
 Copier l'**ID client**, qui finit par `.apps.googleusercontent.com`. Il n'est pas secret. Le
-**code secret du client** l'est : ne le donner à personne. L'application n'en a pas besoin.
+**code secret du client** l'est : ne le donner à personne. L'application Android n'en a pas
+besoin.
 
 ## 4. Activer Google dans Supabase
 
@@ -64,6 +66,29 @@ Ajouter l'ID client **Web** dans `config/release.json` :
 
 Le bouton apparaît à la version suivante.
 
+## 6. Pour la version web (iPhone)
+
+Dans un navigateur, Google répond à Supabase, qui rouvre ensuite Pawfolio. Chacun doit connaître
+l'adresse du suivant.
+
+1. **Chez Google**, dans [Clients](https://console.cloud.google.com/auth/clients), ouvrir
+   `Pawfolio Supabase`. Sous **URI de redirection autorisés**, ajouter :
+
+   ```
+   https://pkevbngcalyiljkgkyip.supabase.co/auth/v1/callback
+   ```
+
+2. Sur la même page, sous **Codes secrets du client**, copier le code secret. Google ne le montre
+   en entier qu'à sa création : s'il est caché, en ajouter un nouveau.
+3. **Chez Supabase**, dans **Authentication → Sign In / Providers → Google**, le coller dans
+   **Client Secret**, puis **Save**. Il ne va nulle part ailleurs.
+4. Toujours chez Supabase, dans **Authentication → URL Configuration**, ajouter sous
+   **Redirect URLs** :
+
+   ```
+   https://st4r4x.github.io/pawfolio/**
+   ```
+
 ## Bon à savoir
 
 - Une personne qui a déjà un compte avec la même adresse, confirmée, garde ce compte et ses
@@ -74,5 +99,10 @@ Le bouton apparaît à la version suivante.
   ou l'empreinte du client Android ne correspond pas à l'application installée. Une version
   construite sur ton ordinateur est signée avec une autre clé : il lui faut son propre client
   Android.
+- « redirect_uri_mismatch » dans Safari : l'adresse de l'étape 6.1 manque, ou contient une faute.
+- Google répond, mais c'est une page vide ou `localhost` qui s'ouvre : l'adresse de l'étape 6.4
+  manque.
+- Google refuse de se connecter depuis le navigateur intégré à une messagerie (Instagram,
+  Messenger…). Il faut ouvrir le lien dans Safari.
 - Sur Google Play, Google signe l'application avec sa propre clé. Il faudra un deuxième client
   Android, avec l'empreinte SHA-1 affichée dans la Play Console.

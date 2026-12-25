@@ -34,13 +34,17 @@ l'application sont chiffrés. Les autres utilisateurs ne peuvent pas lire ton ca
 documents de tes animaux, ainsi que tes vétérinaires favoris. Ils voient ton prénom, pas ton
 adresse email. Tu peux quitter le foyer à tout moment : ils perdent alors cet accès.
 
-Deux précisions :
+Trois précisions :
 
 - **Photos de profil des animaux** : elles s'ouvrent avec un lien. Ce lien n'est affiché nulle
   part, mais toute personne qui l'aurait pourrait voir la photo.
 - **Photos envoyées** : le lieu et l'appareil de prise de vue sont retirés avant l'envoi.
+- **Rappels dans ton calendrier** (version web) : si tu les actives, un fichier contient le nom de
+  tes animaux, leurs soins et leurs rendez-vous à venir. Il s'ouvre avec un lien impossible à
+  deviner, mais toute personne à qui tu le donnerais pourrait le lire. « Arrêter » efface le
+  fichier.
 
-Les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
+Sur Android, les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
 
 Une copie du carnet (sans les documents) reste aussi sur ton téléphone, pour le consulter sans
 réseau. Si tu ajoutes le widget, tes prochains rappels s'affichent sur l'écran d'accueil du
@@ -61,6 +65,8 @@ Certaines fonctions interrogent un service extérieur, qui reçoit alors ton adr
 | Chercher un vétérinaire | Annuaire des entreprises (État français) | Le code postal |
 | « Continuer avec Google » | Google | Le fait que tu te connectes à Pawfolio |
 | Afficher la carte | OpenStreetMap | La zone affichée |
+| Ouvrir la version web | GitHub, qui l'héberge, et Google, pour son bouton de connexion | Rien d'autre |
+| Suivre les rappels dans un calendrier | Le fournisseur de ce calendrier (Apple, Google…) | Les rappels à venir |
 | Itinéraire | Google Maps, ouvert à ta demande | L'adresse du vétérinaire |
 | Scanner un produit | UPCitemdb | Le code-barres |
 

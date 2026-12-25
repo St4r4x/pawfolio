@@ -64,7 +64,7 @@ void main() {
       }),
     );
     addTearDown(client.dispose);
-    accounts = GoogleAccounts(client.auth, clientId: 'web-client');
+    accounts = PhoneGoogleAccounts(client.auth, clientId: 'web-client');
   });
 
   test('opens a session with the account that was picked', () async {

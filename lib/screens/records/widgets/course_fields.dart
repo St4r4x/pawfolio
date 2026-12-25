@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../doses.dart';
 import '../../../formatting.dart';
+import '../../../providers/calendar_feed_provider.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/date_field.dart';
 import '../../../widgets/labeled_field.dart';
@@ -100,7 +102,7 @@ const usualDoseTimes = {
 };
 
 /// The times a treatment is given at every day.
-class DoseTimesField extends StatelessWidget {
+class DoseTimesField extends ConsumerWidget {
   const DoseTimesField({
     required this.times,
     required this.announced,
@@ -110,14 +112,14 @@ class DoseTimesField extends StatelessWidget {
 
   final List<TimeOfDay> times;
 
-  /// Whether the phone still has something to announce. Not once it is over.
+  /// Whether there still is something to announce. Not once it is over.
   final bool announced;
 
   /// Always receives them in order.
   final ValueChanged<List<TimeOfDay>> onChanged;
 
   @override
-  Widget build(BuildContext context) => LabeledField(
+  Widget build(BuildContext context, WidgetRef ref) => LabeledField(
     label: 'Prises par jour',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +151,8 @@ class DoseTimesField extends StatelessWidget {
               ),
           ],
         ),
-        if (announced) NoticeLine('Rappel vers ${timesLabel(times)}'),
+        if (announced && ref.watch(remindersAnnouncedProvider))
+          NoticeLine('Rappel vers ${timesLabel(times)}'),
       ],
     ),
   );

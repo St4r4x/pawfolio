@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../documents.dart';
 import '../pet_photos.dart';
 import '../photo_details.dart';
 
@@ -25,7 +26,9 @@ Future<String?> _uploadPetPhoto(ImageSource source, {String? ownerId}) async {
   if (picked == null) return null;
 
   final bytes = withoutPhotoDetails(await picked.readAsBytes());
-  final mimeType = picked.mimeType ?? 'image/jpeg';
+  // Told from the content first: a browser that makes a photo smaller may also change its
+  // format, and still call it by the old one.
+  final mimeType = DocumentType.of(bytes)?.mimeType ?? picked.mimeType ?? 'image/jpeg';
   final ext = mimeType == 'image/png' ? 'png' : 'jpg';
   final folder = ownerId ?? Supabase.instance.client.auth.currentUser!.id;
   final path = '$folder/${DateTime.now().millisecondsSinceEpoch}.$ext';

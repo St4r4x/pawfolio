@@ -1,0 +1,53 @@
+name: Web
+
+# Puts the web version online at https://st4r4x.github.io/pawfolio/, for the phones that
+# have no app of their own. Called by ci.yml along with every new Android version, and can
+# be started by hand from the Actions tab.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The number of commits is the build number.
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      # Everything the page needs comes from the page's own address, rather than from
+      # Google's servers.
+      - run: |
+          flutter build web --release --no-web-resources-cdn --base-href /pawfolio/ \
+            --build-number="$(git rev-list --count HEAD)" \
+            --dart-define-from-file=config/release.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Needs "GitHub Actions" as the source in the repository's Settings › Pages.
+      - id: deployment
+        uses: actions/deploy-pages@v4

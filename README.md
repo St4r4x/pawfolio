@@ -64,7 +64,24 @@ l'installer. Tes données restent en place.
 
 ### Sur iPhone
 
-Pas encore possible. Une version à ouvrir dans Safari est à l'étude.
+Il faut un iPhone à jour et un compte Google. Rien à télécharger : Pawfolio s'ouvre dans
+Safari, puis s'ajoute à l'écran d'accueil.
+
+1. Ouvre **[st4r4x.github.io/pawfolio](https://st4r4x.github.io/pawfolio/)** dans Safari. Si
+   le lien s'ouvre à l'intérieur d'une messagerie, choisis « Ouvrir dans Safari ».
+2. Touche **Partager**, puis **Sur l'écran d'accueil**, puis **Ajouter**.
+3. Ouvre Pawfolio depuis sa nouvelle icône, et touche **Continuer avec Google**.
+4. Ajoute ton animal et ses premiers rappels, puis touche **Recevoir les rappels** sur
+   l'accueil : ils arrivent dans le calendrier de l'iPhone, avec une alerte.
+
+**Mises à jour.** Il n'y a rien à faire : c'est toujours la dernière version qui s'ouvre.
+
+**Ce qui change par rapport à Android :**
+
+- les rappels passent par le calendrier, qui peut mettre quelques heures à suivre un
+  changement ;
+- pas de widget ni de lecteur de code-barres ;
+- il faut du réseau pour ouvrir Pawfolio.
 
 ## Features
 
@@ -98,6 +115,8 @@ Pas encore possible. Une version à ouvrir dans Safari est à l'étude.
 - Flutter + Riverpod + go_router
 - Supabase (auth, Postgres) via `supabase_flutter`
 - Local notifications (`flutter_local_notifications`) for upcoming reminders
+- On an iPhone, the same app built for the web, with a calendar to subscribe to in place of
+  notifications
 - A home screen widget in Kotlin, without a package
 
 ## Getting started
@@ -129,8 +148,9 @@ flutter test --update-goldens test/golden
 CI runs `flutter analyze` and `flutter test` on every push. When `main` has a new
 `version` in `pubspec.yaml`, it then builds the app, signs it, and publishes it as
 a GitHub release, which the installed app offers to download. Changes merged in
-between wait for the next version. See `docs/publication/mises-a-jour.md` (in
-French) for the steps, and the key it needs.
+between wait for the next version. The web version goes online along with it, on GitHub
+Pages. See `docs/publication/mises-a-jour.md` (in French) for the steps, and the key it
+needs.
 
 ## Deploying the backend
 
@@ -146,7 +166,8 @@ For the links in emails to reopen the Android app, add
 `com.pawfolio.pawfolio://confirm-email` to the hosted project's redirect URLs
 (Supabase dashboard, Authentication → URL Configuration). A link whose address
 is missing there opens the project's site URL instead, which is
-`http://localhost:3000` by default.
+`http://localhost:3000` by default. The web version needs its own address there too:
+`https://st4r4x.github.io/pawfolio/**`.
 
 ## Publishing
 
@@ -174,6 +195,8 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/doses.dart` — treatments over several days: which dose to give now, and next
 - `lib/notices.dart` + `lib/notifications/` — when reminders are announced, and
   handing them over to the phone
+- `lib/browser.dart` + `lib/calendar_feed.dart` — what differs in the web version, and the
+  calendar it writes for the phone
 - `lib/repositories/offline_copies.dart` — copy of the record kept on the phone
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
 - `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget

@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_router.dart';
+import 'browser.dart';
 import 'notifications/notice_tap.dart';
 import 'notifications/reminder_scheduler.dart';
+import 'providers/calendar_feed_provider.dart';
 import 'providers/offline_provider.dart';
 import 'providers/reminder_sync_provider.dart';
 import 'providers/resume_refresh_provider.dart';
@@ -27,14 +29,16 @@ Future<void> main() async {
   assert(SupabaseConfig.anonKey.isNotEmpty, 'SUPABASE_ANON_KEY must be passed via --dart-define');
   await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
   final container = pawfolioContainer();
-  await container
-      .read(reminderSchedulerProvider)
-      .init(
-        onOpened: (tap) {
-          container.read(appRouterProvider).go('/reminders');
-          container.read(noticeTapProvider.notifier).set(tap);
-        },
-      );
+  if (container.read(browserProvider) == null) {
+    await container
+        .read(reminderSchedulerProvider)
+        .init(
+          onOpened: (tap) {
+            container.read(appRouterProvider).go('/reminders');
+            container.read(noticeTapProvider.notifier).set(tap);
+          },
+        );
+  }
   runApp(UncontrolledProviderScope(container: container, child: const PawfolioApp()));
 }
 
@@ -51,6 +55,7 @@ class PawfolioApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
     ref.watch(reminderSyncProvider);
+    ref.watch(calendarSyncProvider);
     ref.watch(resumeRefreshProvider);
     ref.watch(offlineRecordsProvider);
     return MaterialApp.router(

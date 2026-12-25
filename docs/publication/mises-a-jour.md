@@ -36,6 +36,19 @@ Garde aussi ce fichier dans ton gestionnaire de mots de passe, jamais dans le d�
 peut fabriquer une fausse mise à jour de Pawfolio. Si elle est perdue, il faut désinstaller
 l'application pour installer une version signée autrement. Les données restent dans le compte.
 
+## À faire une fois : la version web (iPhone)
+
+GitHub met aussi en ligne [la version web](https://st4r4x.github.io/pawfolio/), avec chaque
+version Android. Il faut l'y autoriser :
+
+1. Ouvrir les [réglages Pages](https://github.com/St4r4x/pawfolio/settings/pages) du dépôt.
+2. Sous **Build and deployment**, dans **Source**, choisir **GitHub Actions**. Il n'y a rien à
+   enregistrer.
+3. Faire l'étape 6 de [connexion-google.md](connexion-google.md).
+
+Pour la remettre en ligne sans nouvelle version : onglet
+[Actions › Web](https://github.com/St4r4x/pawfolio/actions/workflows/web.yml), **Run workflow**.
+
 ## Bon à savoir
 
 - Android compare un autre numéro, invisible : le nombre de commits de `main`, qui ne peut

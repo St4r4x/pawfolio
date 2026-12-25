@@ -29,6 +29,7 @@ import 'screens/records/weight_screen.dart';
 import 'screens/reminders/reminders_screen.dart';
 import 'screens/tips/tips_screen.dart';
 import 'screens/vets/vets_screen.dart';
+import 'widgets/ready_sheet.dart';
 
 /// The pages under a pet's own.
 final _recordScreens = <String, Widget Function(String petId)>{
@@ -73,6 +74,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     refreshListenable: refreshStream,
     redirect: (context, state) {

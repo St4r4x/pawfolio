@@ -8,6 +8,7 @@ import '../../data/tips.dart';
 import '../../formatting.dart';
 import '../../models/pet.dart';
 import '../../providers/app_version_provider.dart';
+import '../../providers/calendar_feed_provider.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
@@ -15,9 +16,11 @@ import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
+import '../../widgets/calendar_tile.dart';
 import '../../widgets/emergency_button.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/foods_tile.dart';
+import '../../widgets/home_screen_hint.dart';
 import '../../widgets/large_text.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
@@ -61,6 +64,16 @@ class HomeScreen extends ConsumerWidget {
                 Padding(
                   padding: _sidePadding + const EdgeInsets.only(bottom: 14),
                   child: _NewVersion(download),
+                ),
+              HomeScreenHint(margin: _sidePadding + const EdgeInsets.only(bottom: 14)),
+              if (ref.watch(calendarOfferProvider).value ?? false)
+                Padding(
+                  padding: _sidePadding + const EdgeInsets.only(bottom: 14),
+                  child: Card(
+                    child: CalendarTile(
+                      onClose: ref.read(calendarOfferProvider.notifier).close,
+                    ),
+                  ),
                 ),
               ...pets.when(
                 loading: () => [

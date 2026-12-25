@@ -7,7 +7,12 @@ typedef LinkOpener = Future<void> Function(Uri link);
 
 final linkOpenerProvider = Provider<LinkOpener>(
   (ref) => (link) async {
-    if (!await launchUrl(link, mode: LaunchMode.externalApplication)) {
+    if (!await launchUrl(
+      link,
+      mode: LaunchMode.externalApplication,
+      // In a browser, a calendar opened in a new tab would leave an empty one behind.
+      webOnlyWindowName: link.scheme == 'webcal' ? '_self' : null,
+    )) {
       throw StateError('Nothing opens ${link.scheme} links');
     }
   },

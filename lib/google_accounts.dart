@@ -2,10 +2,37 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Signing in with Google.
+abstract interface class GoogleAccounts {
+  /// Lets the user pick an account, then opens a session with it. An address that
+  /// already has a Pawfolio account keeps it. Does nothing when the user changes
+  /// their mind.
+  Future<void> signIn();
+}
+
+/// Signing in with Google from a browser: it leaves for Google's page, then comes back to
+/// [returnTo], where Supabase opens the session as the app starts.
+class BrowserGoogleAccounts implements GoogleAccounts {
+  BrowserGoogleAccounts(this._auth, {required this.returnTo});
+
+  final GoTrueClient _auth;
+
+  /// Has to be among the redirect URLs of the Supabase project.
+  final Uri returnTo;
+
+  @override
+  Future<void> signIn() => _auth.signInWithOAuth(
+    OAuthProvider.google,
+    redirectTo: '$returnTo',
+    // Google would otherwise take the last account used in this browser.
+    queryParams: const {'prompt': 'select_account'},
+  );
+}
+
 /// Signing in with one of the phone's Google accounts. Google has already checked
 /// the address, so there is no email to confirm.
-class GoogleAccounts {
-  GoogleAccounts(this._auth, {required this.clientId});
+class PhoneGoogleAccounts implements GoogleAccounts {
+  PhoneGoogleAccounts(this._auth, {required this.clientId});
 
   final GoTrueClient _auth;
 
@@ -16,9 +43,7 @@ class GoogleAccounts {
   /// Google's side can only be set up once.
   Future<void>? _ready;
 
-  /// Lets the user pick an account, then opens a session with it. An address that
-  /// already has a Pawfolio account keeps it. Does nothing when the user changes
-  /// their mind.
+  @override
   Future<void> signIn() async {
     await (_ready ??= GoogleSignIn.instance.initialize(serverClientId: clientId));
     final GoogleSignInAccount account;

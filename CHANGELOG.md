@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- A web version for iPhones, to add to the home screen from Safari: the same app, online
+  along with every Android version.
+- There, reminders go to the phone's calendar, which follows them by itself after subscribing
+  once, with alerts at the times chosen in "Profil".
+
 ## [1.5.0] - 2026-12-25
 
 ### Added

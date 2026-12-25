@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../browser.dart';
 import '../../repositories/account_repository.dart';
 import '../../supabase_config.dart';
 import '../../widgets/auth_page.dart';
@@ -26,8 +27,9 @@ class _SignupScreenState extends State<SignupScreen> {
       email: email,
       password: password,
       data: {onboardingKey: onboardingPending},
-      // On the web, Supabase's configured site URL already is the app.
-      emailRedirectTo: kIsWeb ? null : SupabaseConfig.emailConfirmationRedirect,
+      emailRedirectTo: kIsWeb
+          ? '${Browser.current().address}'
+          : SupabaseConfig.emailConfirmationRedirect,
     );
     if (!mounted) return;
     // No session means the project asks for the address to be confirmed.
