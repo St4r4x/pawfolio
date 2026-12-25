@@ -18,7 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   when it announces visits. Each has a time for the day before and one for the day
   itself, and either can be left out. It says so when Android blocks notifications.
 - A treatment can last several days, or go on without an end: up to three doses a
-  day, each announced at its own time.
+  day, each announced at its own time. That notification goes away once the next one
+  is due.
 - "Donné", on a dose, takes one tap and can be undone. The household shares it, so
   that nobody gives the same dose twice. A missed dose makes way for the next one.
 - The Traitements page starts with those under way, and today's doses to tick.

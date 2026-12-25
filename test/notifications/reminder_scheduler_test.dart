@@ -211,17 +211,26 @@ void main() {
       const {NoticeKind.care: NoticeTimes()},
     );
 
-    final scheduled = [
+    final notifications = [
       for (final call in calls)
-        if (call.method == 'zonedSchedule')
-          (
-            DateTime.parse('${(call.arguments as Map)['scheduledDateTime']}Z').toLocal(),
-            (call.arguments as Map)['title'],
-            (call.arguments as Map)['body'],
-          ),
+        if (call.method == 'zonedSchedule') call.arguments as Map,
     ];
-    expect(scheduled.first, (at(1, 8), 'Rex', 'À donner : Cardalis'));
-    expect(scheduled[1], (at(1, 20), 'Rex', 'À donner : Cardalis'));
+    final scheduled = [
+      for (final notification in notifications)
+        (
+          DateTime.parse('${notification['scheduledDateTime']}Z').toLocal(),
+          notification['title'],
+          notification['body'],
+        ),
+    ];
+    expect(scheduled.first, (at(1, 8), 'Rex', 'À donner à 8 h : Cardalis'));
+    expect(scheduled[1], (at(1, 20), 'Rex', 'À donner à 20 h : Cardalis'));
+    // The morning's doesn't stay next to the evening's: that would be two to give.
+    Duration shownFor(int index) => Duration(
+      milliseconds: (notifications[index]['platformSpecifics'] as Map)['timeoutAfter'] as int,
+    );
+    expect(shownFor(0), at(1, 20).difference(at(1, 8)));
+    expect(shownFor(1), at(2, 8).difference(at(1, 20)));
     expect(scheduled, hasLength(29 * 2 + 1));
     expect(scheduled.last, (
       at(30, 8),

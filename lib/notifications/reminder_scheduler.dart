@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../doses.dart';
 import '../formatting.dart';
 import '../notices.dart';
 import '../reminders.dart';
@@ -71,9 +72,14 @@ class ReminderScheduler {
     await _plugin.cancelAll();
     final now = DateTime.now();
     var scheduled = 0;
-    Future<void> announce(DateTime at, {required String title, required String body}) async {
+    Future<void> announce(
+      DateTime at, {
+      required String title,
+      required String body,
+      DateTime? until,
+    }) async {
       if (at.isBefore(now)) return;
-      await _schedule(scheduled++, at, title: title, body: body);
+      await _schedule(scheduled++, at, title: title, body: body, shownFor: until?.difference(at));
     }
 
     for (final item in items.where((item) => item.dose == null)) {
@@ -92,7 +98,13 @@ class ReminderScheduler {
     }
     final doses = dosesToAnnounce(items, now: now);
     for (final (item, dose) in doses.announced) {
-      await announce(dose.at, title: item.petName, body: 'À donner : ${item.label}');
+      await announce(
+        dose.at,
+        title: item.petName,
+        body: 'À donner à ${timeLabel(dose.time)} : ${item.label}',
+        // Next to the evening's, this morning's would ask for a second tablet.
+        until: item.course!.endOf(dose),
+      );
     }
     // Better than falling silent on a treatment for life.
     if (doses.next case final next?) {
@@ -110,18 +122,27 @@ class ReminderScheduler {
   // SCHEDULE_EXACT_ALARM permission dance is needed — a health reminder a
   // few minutes/within a maintenance window off is fine; only
   // POST_NOTIFICATIONS (Android 13+) is actually required.
-  Future<void> _schedule(int id, DateTime at, {required String title, required String body}) =>
-      _plugin.zonedSchedule(
-        id: id,
-        title: title,
-        body: body,
-        // DateTime resolved it in the device's own timezone, clock changes
-        // included. It is then handed over in UTC, which names the same instant
-        // without needing the device timezone's name.
-        scheduledDate: tz.TZDateTime.from(at, tz.UTC),
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails('reminders', 'Rappels'),
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
+  Future<void> _schedule(
+    int id,
+    DateTime at, {
+    required String title,
+    required String body,
+    Duration? shownFor,
+  }) => _plugin.zonedSchedule(
+    id: id,
+    title: title,
+    body: body,
+    // DateTime resolved it in the device's own timezone, clock changes
+    // included. It is then handed over in UTC, which names the same instant
+    // without needing the device timezone's name.
+    scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        'reminders',
+        'Rappels',
+        timeoutAfter: shownFor?.inMilliseconds,
+      ),
+    ),
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+  );
 }

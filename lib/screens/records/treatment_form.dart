@@ -214,7 +214,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
           ),
         if (!_isEndless)
           DueDateField(
-            label: _isCourse ? 'À refaire' : 'Prochain rappel',
+            startsOver: _isCourse,
             from: _date,
             dueDate: _dueDate,
             onChanged: (date) => setState(() => _dueDate = date),

@@ -132,6 +132,8 @@ void main() {
       records.treatments.rows.add(course());
       await open(tester, existing: course(nextDueDate: inDays(90)));
       expect(find.text('À refaire'), findsOneWidget);
+      await tap(tester, 'Non');
+      expect(find.text('Pas de rappel'), findsNothing, reason: 'there is one for each dose');
       await tap(tester, 'Sans fin');
       expect(find.text('À refaire'), findsNothing);
       await tap(tester, 'Enregistrer');

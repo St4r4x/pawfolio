@@ -186,11 +186,13 @@ class DueDateField extends StatelessWidget {
     required this.from,
     required this.dueDate,
     required this.onChanged,
-    this.label = 'Prochain rappel',
+    this.startsOver = false,
     super.key,
   });
 
-  final String label;
+  /// Whether this is when to start a treatment over several days again. It announces
+  /// its own doses in the meantime: "pas de rappel" would be wrong.
+  final bool startsOver;
   final DateTime from;
   final DateTime? dueDate;
   final ValueChanged<DateTime?> onChanged;
@@ -199,17 +201,17 @@ class DueDateField extends StatelessWidget {
   Widget build(BuildContext context) {
     final dueDate = this.dueDate;
     return LabeledField(
-      label: label,
+      label: startsOver ? 'À refaire' : 'Prochain rappel',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ChoiceChips<_Due>(
-            options: const {
+            options: {
               _Due.oneMonth: '1 mois',
               _Due.threeMonths: '3 mois',
               _Due.oneYear: '1 an',
               _Due.other: 'Autre date',
-              _Due.none: 'Aucun',
+              _Due.none: startsOver ? 'Non' : 'Aucun',
             },
             value: _Due.of(dueDate, from),
             onChanged: (due) async {
@@ -224,9 +226,10 @@ class DueDateField extends StatelessWidget {
               }
             },
           ),
-          dueDate == null
-              ? const NoticeLine('Pas de rappel', icon: Icons.notifications_off_outlined)
-              : NoticeLine('Le ${shortDate(dueDate)}'),
+          if (dueDate != null)
+            NoticeLine('Le ${shortDate(dueDate)}')
+          else if (!startsOver)
+            const NoticeLine('Pas de rappel', icon: Icons.notifications_off_outlined),
         ],
       ),
     );

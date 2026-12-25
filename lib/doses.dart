@@ -40,10 +40,17 @@ extension Course on Treatment {
       for (final (number, time) in doseTimes.indexed) Dose(_date(day), number, time),
   ];
 
+  /// When it is too late for [dose]: once the next one is due. Giving both would be
+  /// too much.
+  DateTime endOf(Dose dose) {
+    final next = dose.number + 1;
+    return next < doseTimes.length
+        ? Dose(dose.day, next, doseTimes[next]).at
+        : Dose(_date(dose.day, plus: 1), 0, doseTimes.first).at;
+  }
+
   /// The doses still to give, the one to give now first. Without a last day, there
   /// is no end to them.
-  ///
-  /// A missed dose is over once the next one is due: giving both would be too much.
   Iterable<Dose> dosesToCome({DateTime? now}) sync* {
     if (!isCourse) return;
     final at = now ?? DateTime.now();
@@ -52,10 +59,8 @@ extension Course on Treatment {
     for (;; day = _date(day, plus: 1)) {
       final doses = dosesOn(day);
       if (doses.isEmpty) return;
-      final tomorrow = Dose(_date(day, plus: 1), 0, doseTimes.first);
-      for (final (index, dose) in doses.indexed) {
-        final next = index + 1 < doses.length ? doses[index + 1] : tomorrow;
-        if (next.at.isAfter(at) && !isGiven(dose)) yield dose;
+      for (final dose in doses) {
+        if (endOf(dose).isAfter(at) && !isGiven(dose)) yield dose;
       }
     }
   }
