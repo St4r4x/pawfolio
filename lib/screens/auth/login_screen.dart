@@ -12,7 +12,7 @@ class LoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuthPage(
     title: 'Pawfolio',
-    message: 'Le carnet de santé de vos compagnons poilus.',
+    message: 'Le carnet de santé de vos compagnons.',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

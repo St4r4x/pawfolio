@@ -58,6 +58,20 @@ class PawfolioApp extends ConsumerWidget {
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // For the pages without a bar of their own, such as the home screen: Android keeps
+      // the icons of the last page that chose them, white ones over a photo among others.
+      builder: (context, child) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+            // iOS names the brightness of what is behind the icons.
+            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+          ),
+          child: child!,
+        );
+      },
     );
   }
 }

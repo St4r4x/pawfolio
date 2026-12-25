@@ -53,12 +53,12 @@ class VetVisit {
       };
 }
 
-/// What the visits of a [year] cost so far, or null when none has a price. An appointment
-/// to come isn't paid yet.
+/// What the past visits of a [year] cost, or null when none has a price. An appointment to
+/// come isn't paid yet, nor is today's, listed with them until tomorrow.
 double? spentIn(int year, Iterable<VetVisit> visits, {DateTime? now}) {
   final prices = [
     for (final visit in visits)
-      if (visit.visitDate.year == year && daysUntil(visit.visitDate, now: now) <= 0)
+      if (visit.visitDate.year == year && daysUntil(visit.visitDate, now: now) < 0)
         ?visit.price,
   ];
   return prices.isEmpty ? null : prices.reduce((a, b) => a + b);
