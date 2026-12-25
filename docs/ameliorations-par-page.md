@@ -1,9 +1,101 @@
 # Pawfolio : améliorations page par page
 
-Revue de l'application telle qu'elle est après le lot 4, écran par écran, à partir des captures
-et du code. Rien ici n'est encore décidé.
+Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier. 🗄️ = demande une mise à jour de la
+base. Rien ici ne coûte d'argent.
 
-Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
+# Deuxième revue, après la 1.4.0
+
+À partir des captures, du code et de l'essai sur un Android virtuel. Rien ici n'est encore
+décidé.
+
+## Défauts trouvés pendant la revue
+
+- ⭐ 🟢 **Poids des petits animaux.** Tout est en kilogrammes : un canari s'écrit « 0,025 kg », et
+  taper « 25 » enregistre 25 kg. Passer en grammes pour les oiseaux et les rongeurs.
+- ⭐ 🟢 **Des cliniques manquent dans la recherche.** Sur OpenStreetMap, une clinique est un point ou
+  un bâtiment, et seuls les points sont demandés (`node[amenity=veterinary]`). La recherche
+  s'arrête aussi à 5 km, ce qui est peu à la campagne.
+- 🟢 **« Vos compagnons »** sur l'écran de connexion, alors que l'application tutoie partout.
+- 🟢 **Rendez-vous du jour déjà passé.** Celui de 9 h reste « À venir » jusqu'à minuit.
+
+## Accueil
+
+- 🟢 Éviter les coupures : « Cardalis, ½ comprimé » et « aujourd'hui à 20 h » passent sur deux
+  lignes à côté du bouton, et « Berger Allemand · » finit sur un point tout seul.
+- 🟢 « Quoi de neuf » après une mise à jour : la carte propose d'installer une version sans dire ce
+  qu'elle apporte.
+
+## Rappels et notifications
+
+- ⭐ 🟡 Boutons « Fait » et « Reporter » sur la notification elle-même.
+- ⭐ 🟢 Expliquer pourquoi avant qu'Android demande l'autorisation, et prévenir dans Rappels si les
+  notifications sont bloquées. Aujourd'hui, seul Profil le dit.
+- 🟢 Une seule notification par animal et par moment, au lieu d'une par rappel.
+- 🟡 L'heure exacte pour les prises d'un traitement. Android peut avoir une heure de retard.
+- 🟢 Filtrer par animal, à partir de deux.
+- 🔴 Tenir compte de ce qu'un proche a coché sans ouvrir l'application. Le téléphone annonce encore
+  ce qui est déjà fait.
+
+## Fiche d'un animal
+
+- ⭐ 🔴 🗄️ **Journal** : noter un symptôme ou une observation, avec une photo (vomissement, boiterie,
+  appétit), et le montrer au véto. Rien ne permet de garder ce qui se passe entre deux rendez-vous.
+- 🟡 « Il est perdu » : une affiche prête à partager, avec sa photo, ses signes, sa puce et un
+  numéro.
+- 🟡 « Prêt à voyager ? » : puce, rage faite depuis 21 jours, passeport en document.
+- 🟢 Chercher dans l'historique : « quand a-t-il eu Milbemax ? ».
+- 🟡 🗄️ Chaleurs, pour une femelle non stérilisée : dates et prochaine période.
+
+## Traitements
+
+- ⭐ 🟡 🗄️ Dire qui a donné la prise. À deux dans un foyer, rien n'indique qui a coché ni quand.
+- ⭐ 🟢 « Aussi pour Mia » : le même vermifuge pour plusieurs animaux, saisi une fois.
+- 🟡 🗄️ Un jour sur deux, ou certains jours de la semaine. Une cure est forcément quotidienne.
+- 🟡 🗄️ Stock : « il reste 6 comprimés », avec un rappel pour en racheter.
+- 🟢 « Refaire » une ancienne cure, avec la même dose et la même durée.
+
+## Rendez-vous
+
+- 🟢 Le lendemain, proposer d'ajouter le prix, l'ordonnance et les conseils du véto.
+- 🟢 « À demander au véto » : une liste remplie avant, affichée le jour même.
+- 🟡 🗄️ Dépenses : un prix aussi pour les vaccins, les traitements et l'alimentation, avec un total
+  par animal et par an.
+
+## Documents
+
+- ⭐ 🟢 Partager un document. Le menu propose seulement de le renommer ou de le supprimer.
+- 🟡 Garder les documents sur le téléphone : sans réseau, une ordonnance ne s'ouvre pas.
+
+## Vétérinaires
+
+- ⭐ 🟡 **Urgence** : une page avec le véto principal, les cliniques qui prennent les urgences et les
+  centres antipoison vétérinaires (numéros à vérifier au moment de coder).
+- 🟢 « Ouvert maintenant », à partir des horaires déjà récupérés.
+- 🟡 🗄️ Garder les horaires des favoris.
+
+## Conseils
+
+- ⭐ 🟡 « Peut-il en manger ? » : chercher un aliment ou une plante, avec la réponse par espèce.
+- 🟢 Des conseils selon l'âge : chiot, chaton, animal âgé.
+
+## Profil
+
+- ⭐ 🟡 🗄️ « Signaler un problème », et noter les plantages. Sans ça, un plantage chez quelqu'un
+  d'autre passe inaperçu. La politique de confidentialité devra le dire.
+- 🟢 Changer d'adresse email. Attend toujours le service d'envoi.
+
+## Bienvenue
+
+- 🟢 « Ajouter un autre animal » à la fin, pour ceux qui en ont plusieurs.
+
+## Partout
+
+- 🔴 Noter sans réseau, et envoyer au retour de la connexion. Hors ligne, on peut seulement lire.
+- 🟡 « Fait » directement depuis le widget.
+
+# Première revue, après le lot 4
+
+Tout est fait, sauf le changement d'adresse email.
 
 ## Accueil
 
