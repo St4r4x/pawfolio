@@ -34,7 +34,7 @@ void main() {
     );
     expect(notice.headline, 'PERDUE');
     expect(notice.description(now: DateTime(2026, 12, 25)), 'Chat, femelle, 6\u00a0ans');
-    expect(notice.lastSeen, 'Perdue le jeudi 24 décembre, rue des Lilas, Lyon');
+    expect(notice.lastSeen, 'Perdue le jeudi 24 décembre\nrue des Lilas, Lyon');
     expect(notice.question, "Vous l'avez vue ? Appelez le");
     expect(lostLabel(notice.pet), 'Mia est perdue');
     // Nobody said whether it is a male.

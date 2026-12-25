@@ -34,11 +34,11 @@ class LostNotice {
       ageLabel(birthDate, now: now, approximate: pet.birthDateApproximate),
   ].join(', ');
 
-  /// "Perdu le jeudi 24 décembre", and where.
+  /// "Perdu le jeudi 24 décembre", and where on the next line.
   String get lastSeen => [
     '${_isFemale ? 'Perdue' : 'Perdu'} le ${weekdayDate(since)}',
     ?place,
-  ].join(', ');
+  ].join('\n');
 
   String get question => "Vous l'avez ${_isFemale ? 'vue' : 'vu'} ? Appelez le";
 }

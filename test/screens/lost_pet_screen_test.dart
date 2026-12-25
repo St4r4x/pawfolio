@@ -104,7 +104,7 @@ void main() {
     await tester.enterText(field('Vu pour la dernière fois (facultatif)'), 'Parc de la Colline');
     await tester.enterText(field('Pour le reconnaître (facultatif)'), 'Collier rouge');
     await tester.pump();
-    expect(onPoster('Perdu le jeudi 24 décembre, Parc de la Colline'), findsOneWidget);
+    expect(onPoster('Perdu le jeudi 24 décembre\nParc de la Colline'), findsOneWidget);
     expect(onPoster('Collier rouge'), findsOneWidget);
 
     await share(tester);
