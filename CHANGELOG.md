@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
 ### Added
 - "Fait" on a reminder opens the new record already filled in, with the next
   due date after the same interval as last time. Saving it settles the
@@ -45,8 +47,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   pet-sitter's sheet, and exports. The phone announces it the evening before, around
   18:00, then that morning around 9:00, unless it is at 10:00 or earlier.
 - "Continuer avec Google", to sign in or sign up with one of the phone's Google
-  accounts, with no address to confirm. Shown once Google and Supabase know the
-  app: see `docs/publication/connexion-google.md`.
+  accounts, with no address to confirm. The setup at Google and Supabase is in
+  `docs/publication/connexion-google.md`.
 - Without a connection, the app shows the record as it was at the last one, and
   says from when. The document files themselves, and any change, still need the
   network.
