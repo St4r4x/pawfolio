@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
 ### Added
 - "Rappels" has a calendar of the month, with the days of a treatment, and an "Ajouter"
   button.
@@ -32,6 +34,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - A photo that can't be loaded leaves the drawing of the species, instead of an empty
   circle.
+- The time and the battery stay readable at the top of the home screen, back from the
+  page of a pet with a photo.
 
 ## [1.3.0] - 2026-12-25
 
