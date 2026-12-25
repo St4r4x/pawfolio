@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
 ### Added
 - "À faire", on the home screen, says how many reminders of the week it leaves out.
 - The history on a pet's page can be limited to vaccines, treatments, visits, or
@@ -23,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - "Donné", on a dose, takes one tap and can be undone. The household shares it, so
   that nobody gives the same dose twice. A missed dose makes way for the next one.
 - The Traitements page starts with those under way, and today's doses to tick.
+- How much of a treatment to give has a field of its own. Reminders, notifications,
+  the widget, the pet-sitter's sheet and exports all show it.
+- Three more kinds of treatments: antibiotics, anti-inflammatories and supplements.
 - The pet-sitter's sheet lists treatments given every day, with their times.
 
 ### Changed
@@ -34,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   of 15.
 - On a phone set to 12 hours, typing the time of a visit refused "20", and could
   take "9" for 21:00.
+- An exported PDF left out some characters, among them "’" and "œ", and broke names
+  and dates in the middle.
 
 ## [1.1.0] - 2026-12-25
 

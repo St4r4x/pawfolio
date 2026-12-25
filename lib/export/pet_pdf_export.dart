@@ -3,35 +3,39 @@ import 'dart:typed_data';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../date_only.dart';
+import 'pdf_fonts.dart';
 import 'pet_export_data.dart';
 
-// ponytail: default Helvetica (WinAnsi encoding) covers French accents fine;
-// embed a Unicode TTF only if non-Latin-1 characters are ever needed.
-Future<Uint8List> buildPetExportPdf(PetExportData data) {
+Future<Uint8List> buildPetExportPdf(PetExportData data) async {
+  final PdfFonts(:text, :bold, :clean) = await PdfFonts.load();
   final pet = data.pet;
-  final doc = pw.Document();
+  final doc = pw.Document(theme: pw.ThemeData.withFont(base: text, bold: bold));
+  pw.Widget section(String title, List<String> headers, List<List<String>> rows) =>
+      _section(title, headers, [
+        for (final row in rows) [for (final cell in row) clean(cell)],
+      ]);
 
   doc.addPage(
     pw.MultiPage(
       build: (context) => [
-        pw.Header(text: pet.name),
-        for (final line in identityLines(pet)) pw.Text(line),
-        _section(
+        pw.Header(text: clean(pet.name)),
+        for (final line in identityLines(pet)) pw.Text(clean(line)),
+        section(
           'Vaccinations',
           ['Nom', 'Fait le', 'Rappel', 'Notes'],
           [for (final v in data.vaccinations) vaccinationFields(v)],
         ),
-        _section(
+        section(
           'Traitements',
           ['Nom', 'Donné le', 'Rappel', 'Notes'],
           [for (final t in data.treatments) treatmentFields(t)],
         ),
-        _section(
+        section(
           'Poids',
           ['Poids', 'Le'],
           [for (final w in data.weightEntries) ['${w.weightKg} kg', dateOnly(w.recordedAt)]],
         ),
-        _section(
+        section(
           'Rendez-vous vétérinaires',
           ['Motif', 'Le', 'Notes'],
           [for (final v in data.vetVisits) [v.reason, visitDate(v), v.notes ?? '']],
@@ -42,6 +46,14 @@ Future<Uint8List> buildPetExportPdf(PetExportData data) {
 
   return doc.save();
 }
+
+// Of what people write, which takes what the others leave. Otherwise long notes
+// would squeeze names and dates until they break in the middle of a word.
+const _columnWidths = {
+  'Nom': pw.FlexColumnWidth(2),
+  'Motif': pw.FlexColumnWidth(2),
+  'Notes': pw.FlexColumnWidth(3),
+};
 
 pw.Widget _section(String title, List<String> headers, List<List<String>> rows) {
   return pw.Padding(
@@ -56,6 +68,9 @@ pw.Widget _section(String title, List<String> headers, List<List<String>> rows) 
             : pw.TableHelper.fromTextArray(
                 headers: headers,
                 data: rows,
+                columnWidths: {
+                  for (final (index, header) in headers.indexed) index: ?_columnWidths[header],
+                },
                 cellStyle: const pw.TextStyle(fontSize: 10),
               ),
       ],

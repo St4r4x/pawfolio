@@ -65,6 +65,7 @@ class _PetHistoryState extends State<PetHistory> {
         title: treatment.name,
         details: [
           treatmentTypeLabels[treatment.type] ?? 'Traitement',
+          ?treatment.amount,
           if (treatment.isCourse) treatment.periodLabel,
           ?treatment.notes,
           ?_documentCount(ReminderSource.treatment, treatment.id),

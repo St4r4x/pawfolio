@@ -34,6 +34,7 @@ String buildPetExportJson(PetExportData data) {
         {
           'type': t.type,
           'name': t.name,
+          if (t.amount != null) 'amount': t.amount,
           'dateGiven': dateOnly(t.dateGiven),
           if (t.isCourse) 'doseTimes': [for (final time in t.doseTimes) timeOnly(time)],
           if (t.lastDay != null) 'lastDay': dateOnly(t.lastDay!),

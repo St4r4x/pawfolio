@@ -1,10 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/export/pdf_fonts.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
 import 'package:pawfolio/export/pet_pdf_export.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/vaccination.dart';
 
 void main() {
+  // The font comes with the app.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('what the font lacks is left out, except for how much to give', () async {
+    final PdfFonts(:clean) = await PdfFonts.load();
+
+    expect(clean('Œdème du cœur, l’aspirine… 🙂'), 'Œdème du cœur, l’aspirine…');
+    expect(clean('½ comprimé'), '½ comprimé');
+    expect(clean('⅓ comprimé'), '1/3 comprimé');
+    expect(clean('1⅓ comprimé'), '1 1/3 comprimé');
+    expect(clean('2 ⅛ ml'), '2 1/8 ml');
+  });
+
   test('buildPetExportPdf produces a non-empty PDF for a pet with and without records', () async {
     final withRecords = PetExportData(
       pet: const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog', breed: 'Labrador'),

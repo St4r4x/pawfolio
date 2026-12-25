@@ -50,6 +50,9 @@ class ReminderTile extends ConsumerWidget {
     // No line may start with the "h" of "20 h".
     final due = dueLabel(item).replaceAll(RegExp(' (?=h\\b)'), '\u00a0');
 
+    // Nor end between a number and what it counts: "½", then "comprimé".
+    final title = item.title.replaceAll(RegExp(r'(?<=[\d½¼¾⅐-⅞]) '), '\u00a0');
+
     // Enlarged text needs the whole width: the button goes below it.
     final done = actions == ReminderTileActions.none || !item.isReady
         ? null
@@ -81,7 +84,7 @@ class ReminderTile extends ConsumerWidget {
           ),
         ],
       ),
-      title: Text(item.label),
+      title: Text(title),
       subtitle: Text.rich(
         TextSpan(
           text: '${item.petName} · ',

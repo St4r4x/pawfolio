@@ -54,7 +54,7 @@ class RemindersRepository {
       'upcoming_reminders',
       () => _client
           .from('upcoming_reminders')
-          .select('pet_id, label, due_date, due_time, source, record_id'),
+          .select('pet_id, label, due_date, due_time, source, record_id, amount'),
     );
     return rows.map((row) {
       final petId = row['pet_id'] as String;
@@ -66,6 +66,7 @@ class RemindersRepository {
         time: parseTime(row['due_time'] as String?),
         source: ReminderSource.fromJson(row['source'])!,
         recordId: row['record_id'] as String,
+        amount: row['amount'] as String?,
       );
     }).toList();
   }

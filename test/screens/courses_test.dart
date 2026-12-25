@@ -31,11 +31,13 @@ void main() {
     int from = -1,
     int? last = 5,
     DateTime? nextDueDate,
+    String? amount,
   }) => Treatment(
     id: id,
     petId: 'p1',
     type: 'other',
     name: name,
+    amount: amount,
     dateGiven: inDays(from),
     nextDueDate: nextDueDate,
     doseTimes: const [_morning, _evening],
@@ -103,6 +105,35 @@ void main() {
       expect(saved.doseTimes, const [_morning, _evening]);
       expect(DateUtils.dateOnly(saved.lastDay!), inDays(6));
       expect(saved.nextDueDate, isNull);
+    });
+
+    testWidgets('says how much to give, wherever it has to be given', (tester) async {
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, 'Amoxicilline');
+      await tester.enterText(find.widgetWithText(TextField, '1 comprimé, 2 ml…'), ' 1 comprimé ');
+      await tap(tester, 'Antibiotique');
+      await tap(tester, '7 jours');
+      await tap(tester, 'Enregistrer');
+      final saved = records.treatments.rows.single;
+      expect((saved.amount, saved.type), ('1 comprimé', 'antibiotic'));
+
+      // Saving closed the form's page: start from a new one.
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, const RemindersScreen());
+      expect(find.text('Amoxicilline, 1\u00a0comprimé'), findsOneWidget);
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      expect(find.textContaining('1 comprimé · 2 fois par jour'), findsOneWidget);
+    });
+
+    testWidgets('is as much as the last time, until it is cleared', (tester) async {
+      final last = course(amount: '1 comprimé');
+      records.treatments.rows.add(last);
+      await open(tester, renews: last);
+      expect(find.text('1 comprimé'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextField, '1 comprimé'), ' ');
+      await tap(tester, 'Enregistrer');
+      expect(records.treatments.rows.map((row) => row.amount), unorderedEquals(['1 comprimé', null]));
     });
 
     testWidgets('the number of doses and their times can change', (tester) async {

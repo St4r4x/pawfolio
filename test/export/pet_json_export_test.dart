@@ -25,7 +25,7 @@ void main() {
         Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: DateTime(2024, 4, 10)),
       ],
       treatments: [
-        Treatment(id: 't1', petId: 'p1', type: 'dewormer', name: 'Vermifuge', dateGiven: DateTime(2024, 5, 1)),
+        Treatment(id: 't1', petId: 'p1', type: 'dewormer', name: 'Vermifuge', amount: '1 pipette', dateGiven: DateTime(2024, 5, 1)),
       ],
       weightEntries: [WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024, 6, 1))],
       vetVisits: [VetVisit(id: 'vv1', petId: 'p1', visitDate: DateTime(2024, 7, 1), time: const TimeOfDay(hour: 8, minute: 30), reason: 'Contrôle annuel')],
@@ -39,6 +39,7 @@ void main() {
     expect(json['vaccinations'], hasLength(1));
     expect(json['vaccinations'][0]['name'], 'Rage');
     expect(json['treatments'][0]['name'], 'Vermifuge');
+    expect(json['treatments'][0]['amount'], '1 pipette');
     expect(json['weightEntries'][0]['weightKg'], 12.5);
     expect(json['vetVisits'][0]['reason'], 'Contrôle annuel');
     expect(json['vetVisits'][0]['visitTime'], '08:30');

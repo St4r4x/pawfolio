@@ -76,6 +76,7 @@ class TreatmentsScreen extends ConsumerWidget {
                   title: treatment.name,
                   details: [
                     treatmentTypeLabels[treatment.type] ?? treatment.type,
+                    ?treatment.amount,
                     treatment.isCourse
                         ? treatment.periodLabel
                         : 'fait le ${shortDate(treatment.dateGiven)}',

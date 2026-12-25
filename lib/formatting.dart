@@ -28,6 +28,9 @@ String timeLabel(TimeOfDay time) => time.minute == 0
 /// "Demain", followed by " à 8 h 30" when the [time] is known.
 String withTime(String day, TimeOfDay? time) => time == null ? day : '$day à ${timeLabel(time)}';
 
+/// "Amoxicilline, 1 comprimé", or the name alone when nothing says how much to give.
+String withAmount(String name, String? amount) => amount == null ? name : '$name, $amount';
+
 /// "19 novembre 2025"
 String fullDate(DateTime date) => '${_day(date)} ${_months[date.month - 1]} ${date.year}';
 

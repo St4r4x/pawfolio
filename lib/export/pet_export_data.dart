@@ -48,6 +48,7 @@ List<String> treatmentFields(Treatment t) => [
       dateOnly(t.dateGiven),
       t.nextDueDate == null ? '' : dateOnly(t.nextDueDate!),
       [
+        ?t.amount,
         if (t.isCourse)
           [
             t.dailyLabel,

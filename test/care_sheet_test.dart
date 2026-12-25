@@ -73,6 +73,13 @@ void main() {
       now: now,
     );
     expect(task.notes, 'Avec le repas');
+
+    final [due] = careTasks(
+      reminders: [dueItem('Milbemax', now, source: ReminderSource.treatment, amount: '2 comprimés')],
+      treatments: const [],
+      now: now,
+    );
+    expect(due.label, 'Milbemax, 2 comprimés');
   });
 
   test('says at what time to be at the vet\'s', () {
@@ -147,6 +154,7 @@ void main() {
       petId: 'p1',
       type: 'other',
       name: 'Amoxicilline',
+      amount: '2 ml',
       dateGiven: from,
       doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
       lastDay: lastDay,
@@ -159,7 +167,7 @@ void main() {
           from: DateTime(2026, 12, 26),
           until: DateTime(2027, 1, 2),
         ),
-        [('Amoxicilline', 'Chaque jour à 8 h et 20 h')],
+        [('Amoxicilline, 2 ml', 'Chaque jour à 8 h et 20 h')],
       );
     });
 
@@ -170,7 +178,7 @@ void main() {
         tasks(course(DateTime(2026, 12, 28), DateTime(2027, 1, 1)), from: from, until: until),
         [
           (
-            'Amoxicilline',
+            'Amoxicilline, 2 ml',
             "Chaque jour à 8 h et 20 h, à partir du lundi 28 décembre, jusqu'au vendredi 1er janvier inclus",
           ),
         ],

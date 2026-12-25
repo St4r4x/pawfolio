@@ -16,6 +16,7 @@ class Treatment {
     this.snoozedUntil,
     this.notes,
     this.reference,
+    this.amount,
     this.doseTimes = const [],
     this.lastDay,
     this.given = const {},
@@ -34,6 +35,9 @@ class Treatment {
   final DateTime? snoozedUntil;
   final String? notes;
   final String? reference;
+
+  /// How much to give at a time, as someone wrote it: "1 comprimé", "2 ml".
+  final String? amount;
 
   /// The times it is given at every day, in order, when that lasts several days.
   /// Empty when it is given once. See doses.dart for what follows from it.
@@ -55,6 +59,7 @@ class Treatment {
         snoozedUntil: json['snoozed_until'] == null ? null : DateTime.parse(json['snoozed_until'] as String),
         notes: json['notes'] as String?,
         reference: json['reference'] as String?,
+        amount: json['amount'] as String?,
         doseTimes: [
           for (final time in json['dose_times'] as List<dynamic>? ?? const [])
             parseTime(time as String)!,
@@ -78,6 +83,7 @@ class Treatment {
         'snoozed_until': snoozedUntil == null ? null : dateOnly(snoozedUntil!),
         'notes': notes,
         'reference': reference,
+        'amount': amount,
         'dose_times': doseTimes.isEmpty ? null : [for (final time in doseTimes) timeOnly(time)],
         'last_day': lastDay == null ? null : dateOnly(lastDay!),
       };

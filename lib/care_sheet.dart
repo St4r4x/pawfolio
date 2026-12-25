@@ -48,7 +48,7 @@ List<CareTask> careTasks({
     for (final treatment in treatments)
       if (treatment.isUnderWay(now: start) && daysUntil(treatment.dateGiven, now: last) <= 0)
         (
-          label: treatment.name,
+          label: withAmount(treatment.name, treatment.amount),
           when: [
             treatment.dailyLabel,
             if (daysUntil(treatment.dateGiven, now: start) > 0)
@@ -64,7 +64,7 @@ List<CareTask> careTasks({
           daysUntil(item.dueDate, now: start) >= 0 &&
           daysUntil(item.dueDate, now: last) <= 0)
         (
-          label: item.isAppointment ? 'Rendez-vous véto : ${item.label}' : item.label,
+          label: item.isAppointment ? 'Rendez-vous véto : ${item.label}' : item.title,
           when: capitalized(withTime(weekdayDate(item.dueDate), item.time)),
           notes: notes[item.recordId],
         ),

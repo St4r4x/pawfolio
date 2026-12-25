@@ -42,8 +42,8 @@ Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier.
 
 - ⭐ 🔴 Traitements sur plusieurs jours, par exemple un comprimé matin et soir pendant une semaine.
   Seule une date de renouvellement est possible. **Fait.**
-- 🟢 Un champ « Dose », aujourd'hui dans les notes.
-- 🟢 Plus de types : antibiotique, anti-inflammatoire, complément.
+- 🟢 Un champ « Dose », aujourd'hui dans les notes. **Fait.**
+- 🟢 Plus de types : antibiotique, anti-inflammatoire, complément. **Fait.**
 
 ## Rendez-vous
 

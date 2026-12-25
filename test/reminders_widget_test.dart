@@ -82,6 +82,7 @@ void main() {
         petId: 'p1',
         type: 'other',
         name: 'Amoxicilline',
+        amount: '1 comprimé',
         dateGiven: DateTime(2026, 12, 24),
         doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
         lastDay: DateTime(2026, 12, 30),
@@ -91,7 +92,7 @@ void main() {
     )!;
     expect(jsonDecode(widgetReminders([item])), [
       {
-        'label': 'Amoxicilline',
+        'label': 'Amoxicilline, 1 comprimé',
         'pet': 'Rex',
         'date': '2026-12-24',
         'time': '20 h',

@@ -84,7 +84,7 @@ void main() {
     final year = DateTime.now().year + 1;
     await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll(
       [
-        dueItem('Milbemax', DateTime(year, 1, 15)),
+        dueItem('Milbemax', DateTime(year, 1, 15), amount: '2 comprimés'),
         dueItem('Contrôle', DateTime(year, 1, 20), source: ReminderSource.vetVisit),
       ],
       const {
@@ -106,8 +106,8 @@ void main() {
             ),
       ],
       [
-        (DateTime(year, 1, 14, 20, 30), 'Demain : Milbemax'),
-        (DateTime(year, 1, 15, 7), 'Milbemax'),
+        (DateTime(year, 1, 14, 20, 30), 'Demain : Milbemax, 2 comprimés'),
+        (DateTime(year, 1, 15, 7), 'Milbemax, 2 comprimés'),
       ],
     );
   });
@@ -200,6 +200,7 @@ void main() {
         petId: 'p1',
         type: 'other',
         name: 'Cardalis',
+        amount: '½ comprimé',
         dateGiven: at(1, 0),
         doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
       ),
@@ -223,8 +224,8 @@ void main() {
           notification['body'],
         ),
     ];
-    expect(scheduled.first, (at(1, 8), 'Rex', 'À donner à 8 h : Cardalis'));
-    expect(scheduled[1], (at(1, 20), 'Rex', 'À donner à 20 h : Cardalis'));
+    expect(scheduled.first, (at(1, 8), 'Rex', 'À donner à 8 h : Cardalis, ½ comprimé'));
+    expect(scheduled[1], (at(1, 20), 'Rex', 'À donner à 20 h : Cardalis, ½ comprimé'));
     // The morning's doesn't stay next to the evening's: that would be two to give.
     Duration shownFor(int index) => Duration(
       milliseconds: (notifications[index]['platformSpecifics'] as Map)['timeoutAfter'] as int,
