@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-25
+
 ### Added
 - "Peser", on each pet of the home screen, which also wishes them a happy birthday.
 - A vaccine or a treatment still to do is announced once more, three days later.
