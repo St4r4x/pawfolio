@@ -26,6 +26,7 @@ PetRecords _records({
   journal: const [],
   expenses: expenses,
   heats: const [],
+  ration: null,
   documents: const [],
   reminders: const <DueItem>[],
 );

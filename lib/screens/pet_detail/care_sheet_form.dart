@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../care_sheet.dart';
+import '../../feeding.dart';
 import '../../formatting.dart';
 import '../../models/favorite_vet.dart';
 import '../../models/pet.dart';
@@ -9,8 +10,10 @@ import '../../providers/care_sheet_sender_provider.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/favorite_vets_provider.dart';
 import '../../providers/pets_provider.dart';
+import '../../providers/rations_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/treatments_provider.dart';
+import '../../providers/weight_entries_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
@@ -29,8 +32,25 @@ class CareSheetForm extends ConsumerStatefulWidget {
 }
 
 class _CareSheetFormState extends ConsumerState<CareSheetForm> {
-  late final _meals = TextEditingController(text: widget.pet.care.meals);
+  late final _meals = TextEditingController(text: widget.pet.care.meals ?? _ration());
   late final _habits = TextEditingController(text: widget.pet.care.habits);
+
+  /// What it eats, when that is known already. Its page, below this form, has loaded both.
+  String? _ration() {
+    final pet = widget.pet;
+    final ration = ref.read(rationProvider(pet.id)).value;
+    final weight = ref.read(weightEntriesProvider(pet.id)).value?.firstOrNull;
+    if (ration == null || weight == null) return null;
+    return switch (DailyRation.of(
+      pet,
+      ration,
+      weight.weightKg,
+      now: ref.read(clockProvider)(),
+    )) {
+      final daily? => capitalized(feedingLabel(ration, daily)),
+      null => null,
+    };
+  }
 
   /// Most people give the same number for all their pets.
   late final _contact = TextEditingController(

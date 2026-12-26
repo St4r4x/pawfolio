@@ -9,6 +9,7 @@ import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
@@ -17,6 +18,7 @@ import 'package:pawfolio/repositories/favorite_vets_repository.dart';
 import 'package:pawfolio/repositories/kept_files.dart';
 import 'package:pawfolio/repositories/offline_copies.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
+import 'package:pawfolio/repositories/rations_repository.dart';
 import 'package:pawfolio/repositories/reminders_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
@@ -491,6 +493,35 @@ void main() {
       expect(requests.last.method, 'DELETE');
       expect(requests.last.body, contains(upload(requests).url.path.split('/pet-documents/').last));
     });
+  });
+
+  test('a ration is saved whole, the first time as the next', () async {
+    final requests = <String>[];
+    final bodies = <String>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}?${request.url.query}');
+        bodies.add(request.body);
+        return request.method == 'GET'
+            ? Response('[]', 200, request: request)
+            : Response('', 204, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = RationsRepository(client);
+    const ration = Ration(petId: 'p1', food: PetFood.dry, meals: 2);
+
+    expect(await repository.fetchForPet('p1'), isNull);
+    await repository.save(ration);
+    await repository.delete('p1');
+    expect(requests, [
+      'GET /rest/v1/rations?select=%2A&pet_id=eq.p1',
+      'POST /rest/v1/rations?',
+      'DELETE /rest/v1/rations?pet_id=eq.p1',
+    ]);
+    expect(jsonDecode(bodies[1]), ration.toJson());
   });
 
   test('a favorite vet keeps what the search said about its hours', () async {

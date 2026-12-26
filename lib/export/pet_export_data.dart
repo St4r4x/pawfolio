@@ -9,6 +9,7 @@ import '../models/expense.dart';
 import '../models/heat.dart';
 import '../models/journal_entry.dart';
 import '../models/pet.dart';
+import '../models/ration.dart';
 import '../models/treatment.dart';
 import '../models/vaccination.dart';
 import '../models/vet_visit.dart';
@@ -25,6 +26,7 @@ class PetExportData {
     this.journal = const [],
     this.expenses = const [],
     this.heats = const [],
+    this.ration,
     this.journalPhotos = const {},
     this.vetNames = const {},
     this.photo,
@@ -38,6 +40,7 @@ class PetExportData {
   final List<JournalEntry> journal;
   final List<Expense> expenses;
   final List<Heat> heats;
+  final Ration? ration;
 
   /// The photos of the latest entries, by the id of the entry, for the PDF.
   final Map<String, List<Uint8List>> journalPhotos;

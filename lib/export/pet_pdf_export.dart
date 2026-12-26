@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../doses.dart';
+import '../feeding.dart';
 import '../formatting.dart';
 import '../models/journal_entry.dart';
 import '../models/pet.dart';
@@ -89,7 +90,8 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(clean(pet.name), style: pw.TextStyle(font: title, fontSize: 30)),
-                  for (final line in identityLines(pet, now: now)) pw.Text(clean(line), style: muted),
+                  for (final line in [...identityLines(pet, now: now), ?_feeding(data, now)])
+                    pw.Text(clean(line), style: muted),
                 ],
               ),
             ),
@@ -224,6 +226,16 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
     ),
   );
   return doc.save();
+}
+
+/// What it eats and how much, as of its last weighing.
+String? _feeding(PetExportData data, DateTime now) {
+  if (data.pet.isInMemory) return null;
+  final daily = switch ((data.ration, data.weightEntries.firstOrNull)) {
+    (final ration?, final weight?) => DailyRation.of(data.pet, ration, weight.weightKg, now: now),
+    _ => null,
+  };
+  return daily == null ? null : 'Mange ${feedingLabel(data.ration!, daily)}';
 }
 
 /// Three across an A4 page.

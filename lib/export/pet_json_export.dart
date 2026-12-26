@@ -29,6 +29,17 @@ Map<String, dynamic> _petJson(PetExportData data) {
       if (pet.targetWeight case final target?)
         'targetWeightKg': {'min': target.min, 'max': target.max},
       'weighEvery': ?pet.weighing?.every.name,
+      if (data.ration case final ration?)
+        'ration': {
+          'food': ration.food.name,
+          'name': ?ration.foodName,
+          'dryKcalPer100g': ?ration.dryKcal,
+          'wetKcalPer100g': ?ration.wetKcal,
+          'wetGramsPerDay': ?ration.wetGrams,
+          'activity': ?ration.activity?.name,
+          'mealsPerDay': ration.meals,
+          if (ration.adjustment != 0) 'adjustmentPercent': ration.adjustment,
+        },
       'meals': ?pet.care.meals,
       'habits': ?pet.care.habits,
       'careContact': ?pet.care.contact,

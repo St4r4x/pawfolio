@@ -6,6 +6,7 @@ import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
@@ -194,6 +195,31 @@ void main() {
         ('p1', 'Milbemax'),
       ]);
       expect({for (final row in records.treatments.rows) row.id}, hasLength(2));
+    });
+
+    testWidgets('shows the weight of each pet, which the dose goes by', (tester) async {
+      pets = const [
+        Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+        Pet(id: 'p2', ownerId: 'u1', name: 'Nala', species: 'dog'),
+      ];
+      await open(tester);
+      expect(find.textContaining('La notice donne la dose'), findsNothing);
+      records.weights.rows.addAll([
+        WeightEntry(id: 'w1', petId: 'p1', weightKg: 32.4, recordedAt: inDays(-3)),
+        WeightEntry(id: 'w2', petId: 'p2', weightKg: 12, recordedAt: inDays(-200)),
+      ]);
+      await tester.pumpWidget(const SizedBox());
+      await open(tester);
+      expect(
+        find.textContaining('Rex : 32,4 kg le ${shortDate(inDays(-3))}. La notice'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Nala : '), findsNothing);
+      await tap(tester, 'Nala');
+      expect(
+        find.textContaining('Nala : 12 kg le ${shortDate(inDays(-200))}, à peser de nouveau'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('is not for other pets any more once saved', (tester) async {

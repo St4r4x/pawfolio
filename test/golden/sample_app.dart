@@ -13,6 +13,7 @@ import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
+import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
@@ -52,6 +53,7 @@ import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
 import 'package:pawfolio/screens/tips/tips_screen.dart';
+import 'package:pawfolio/screens/ration/ration_screen.dart';
 import 'package:pawfolio/screens/travel/travel_screen.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/theme.dart';
@@ -82,7 +84,7 @@ final _pets = [
     targetWeight: (min: 30, max: 32),
     weighing: (every: WeighingRhythm.month, from: DateTime(2026, 12, 2)),
     care: (
-      meals: "Matin et soir, 180 g de croquettes. Le sac est sous l'évier.",
+      meals: "Matin et soir, 200 g de croquettes. Le sac est sous l'évier.",
       habits: 'Trois promenades par jour. Il a peur des feux d\'artifice.',
       contact: 'Camille, 06 00 00 00 00',
     ),
@@ -340,6 +342,17 @@ final _journal = [
     ),
 ];
 
+const _rations = [
+  Ration(
+    petId: 'rex',
+    food: PetFood.dry,
+    meals: 2,
+    foodName: 'Croquettes Medium Adult',
+    dryKcal: 380,
+    activity: PetActivity.normal,
+  ),
+];
+
 final _weights = [
   for (final (index, (date, weight)) in [
     (DateTime(2026, 12, 2), 32.4),
@@ -400,6 +413,10 @@ GoRouter _router(String location) => GoRouter(
     GoRoute(
       path: '/pets/:id/depenses',
       builder: (_, state) => ExpensesScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/ration',
+      builder: (_, state) => RationScreen(petId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/pets/:id/perdu',
@@ -508,6 +525,7 @@ Future<void> openSampleApp(
           journal: _journal,
           expenses: _expenses,
           heats: _nalasHeats,
+          rations: _rations,
           documents: _documents,
           favoriteVets: _vets,
         ).overrides,
@@ -685,6 +703,8 @@ final sampleScreens = <String, (String, List<Finder>)>{
     '/',
     [_rex, _records('Dépenses'), find.textContaining('14 nov.')],
   ),
+  'ration': ('/', [_rex, _records('Ration')]),
+  'formulaire_ration': ('/', [_rex, _records('Ration'), find.text('Modifier')]),
   'documents': ('/', [_rex, find.text('Documents')]),
   'options_document': (
     '/',

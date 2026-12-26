@@ -32,6 +32,7 @@ import 'screens/records/vet_visits_screen.dart';
 import 'screens/records/weight_screen.dart';
 import 'screens/reminders/reminders_screen.dart';
 import 'screens/tips/tips_screen.dart';
+import 'screens/ration/ration_screen.dart';
 import 'screens/travel/travel_screen.dart';
 import 'screens/vets/vets_screen.dart';
 import 'widgets/ready_sheet.dart';
@@ -45,6 +46,7 @@ final _petScreens = <String, Widget Function(String petId)>{
   'journal': (petId) => JournalScreen(petId: petId),
   'chaleurs': (petId) => HeatsScreen(petId: petId),
   'depenses': (petId) => ExpensesScreen(petId: petId),
+  'ration': (petId) => RationScreen(petId: petId),
   'documents': (petId) => DocumentsScreen(petId: petId),
   'perdu': (petId) => LostPetScreen(petId: petId),
   'voyage': (petId) => TravelScreen(petId: petId),

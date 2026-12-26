@@ -5,6 +5,7 @@ import '../models/expense.dart';
 import '../models/heat.dart';
 import '../models/journal_entry.dart';
 import '../models/pet_document.dart';
+import '../models/ration.dart';
 import '../models/treatment.dart';
 import '../models/vaccination.dart';
 import '../models/vet_visit.dart';
@@ -14,6 +15,7 @@ import 'documents_provider.dart';
 import 'expenses_provider.dart';
 import 'heats_provider.dart';
 import 'journal_provider.dart';
+import 'rations_provider.dart';
 import 'reminders_provider.dart';
 import 'treatments_provider.dart';
 import 'vaccinations_provider.dart';
@@ -30,6 +32,7 @@ typedef PetRecords = ({
   List<JournalEntry> journal,
   List<Expense> expenses,
   List<Heat> heats,
+  Ration? ration,
   List<PetDocument> documents,
   List<DueItem> reminders,
 });
@@ -39,9 +42,10 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
   final treatments = ref.watch(treatmentsProvider(petId).future);
   final vetVisits = ref.watch(vetVisitsProvider(petId).future);
   final weights = ref.watch(weightEntriesProvider(petId).future);
-  final journal = _orNothing(ref.watch(journalProvider(petId).future));
-  final expenses = _orNothing(ref.watch(expensesProvider(petId).future));
-  final heats = _orNothing(ref.watch(heatsProvider(petId).future));
+  final journal = _unlessUnreachable(ref.watch(journalProvider(petId).future), const <JournalEntry>[]);
+  final expenses = _unlessUnreachable(ref.watch(expensesProvider(petId).future), const <Expense>[]);
+  final heats = _unlessUnreachable(ref.watch(heatsProvider(petId).future), const <Heat>[]);
+  final ration = _unlessUnreachable(ref.watch(rationProvider(petId).future), null);
   final documents = ref.watch(documentsProvider(petId).future);
   final reminders = ref.watch(upcomingRemindersProvider.future);
   // Together first, so that a failure is reported once, as it is.
@@ -53,6 +57,7 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
     journal,
     expenses,
     heats,
+    ration,
     documents,
     reminders,
   ]);
@@ -64,6 +69,7 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
     journal: await journal,
     expenses: await expenses,
     heats: await heats,
+    ration: await ration,
     documents: await documents,
     reminders: [
       for (final item in await reminders)
@@ -72,14 +78,14 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
   );
 });
 
-/// Nothing without an answer nor a copy: the app was just updated, and never had the time
+/// [nothing] without an answer nor a copy: the app was just updated, and never had the time
 /// to keep one. The rest of the page did, and is worth showing.
-Future<List<T>> _orNothing<T>(Future<List<T>> records) async {
+Future<T> _unlessUnreachable<T>(Future<T> records, T nothing) async {
   try {
     return await records;
   } catch (error) {
     if (!isUnreachable(error)) rethrow;
-    return const [];
+    return nothing;
   }
 }
 
@@ -92,6 +98,7 @@ void refreshPetRecords(WidgetRef ref, String petId) {
   ref.invalidate(journalProvider(petId));
   ref.invalidate(expensesProvider(petId));
   ref.invalidate(heatsProvider(petId));
+  ref.invalidate(rationProvider(petId));
   ref.invalidate(documentsProvider(petId));
   ref.invalidate(upcomingRemindersProvider);
 }

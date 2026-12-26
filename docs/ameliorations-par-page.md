@@ -55,6 +55,12 @@ base. Rien ici ne coûte d'argent.
 - 🟡 🗄️ Chaleurs, pour une femelle non stérilisée : dates et prochaine période. **Fait**, au mois
   près pour une chienne, sans date pour une chatte : les siennes reviennent toutes les 2 à 3
   semaines à la belle saison.
+- 🟡 🗄️ Combien lui donner à manger, selon l'âge et le poids. **Fait** pour un chien et un chat, avec
+  la stérilisation, l'activité et les calories du sac. C'est un point de départ, à ajuster sur la
+  balance. Les chiffres sont à comparer une fois par an avec leurs sources (`lib/feeding.dart`).
+- Calculer la dose d'un médicament : **non**. Elle dépend aussi du produit, des reins, du foie et des
+  autres traitements, et une erreur peut tuer. Le formulaire montre le dernier poids à côté de la
+  dose, pour lire la notice.
 
 ## Traitements
 

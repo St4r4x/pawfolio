@@ -202,14 +202,19 @@ String _bySex(Pet pet, {required String male, required String female, required S
       _ => unknown,
     };
 
-/// "Mâle, stérilisé", or null when neither is known.
-String? sexLabel(Pet pet) {
+/// "stérilisée", "non stérilisé", or null when it isn't known.
+String? neuteredLabel(Pet pet) {
   final feminine = pet.sex == 'female' ? 'e' : '';
-  final neutered = switch (pet.neutered) {
+  return switch (pet.neutered) {
     true => 'stérilisé$feminine',
     false => 'non stérilisé$feminine',
     null => null,
   };
+}
+
+/// "Mâle, stérilisé", or null when neither is known.
+String? sexLabel(Pet pet) {
+  final neutered = neuteredLabel(pet);
   return switch (pet.sex) {
     'male' => ['Mâle', ?neutered].join(', '),
     'female' => ['Femelle', ?neutered].join(', '),

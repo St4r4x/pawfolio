@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../feeding.dart';
 import '../../../formatting.dart';
 import '../../../heats.dart';
 import '../../../models/journal_entry.dart';
@@ -35,6 +36,13 @@ class MoreRecordsCard extends ConsumerWidget {
           },
           path: '/pets/${pet.id}/journal',
         ),
+      if (canBeFed(pet))
+        _RecordsTile(
+          icon: Icons.restaurant_outlined,
+          title: 'Ration',
+          subtitle: _ration(now),
+          path: '/pets/${pet.id}/ration',
+        ),
       // Kept once she is neutered: those before still say something.
       if (records.heats.isNotEmpty || (!pet.isInMemory && canBeInHeat(pet)))
         _RecordsTile(
@@ -63,6 +71,19 @@ class MoreRecordsCard extends ConsumerWidget {
             child: TileCard(tiles: tiles),
           );
   }
+
+  String _ration(DateTime now) => switch ((records.ration, records.weights.firstOrNull)) {
+    (final ration?, final weight?) => switch (DailyRation.of(
+      pet,
+      ration,
+      weight.weightKg,
+      now: now,
+    )) {
+      final daily? => '${daily.amountLabel} par jour',
+      null => 'À voir avec ton véto',
+    },
+    _ => 'Combien lui donner chaque jour',
+  };
 
   String _heats(DateTime now) {
     final last = records.heats.firstOrNull;

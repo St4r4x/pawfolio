@@ -11,6 +11,7 @@ import 'household_provider.dart';
 import 'heats_provider.dart';
 import 'journal_provider.dart';
 import 'pets_provider.dart';
+import 'rations_provider.dart';
 import 'treatments_provider.dart';
 import 'vaccinations_provider.dart';
 import 'vet_visits_provider.dart';
@@ -58,6 +59,7 @@ final offlineRecordsProvider = Provider<void>((ref) {
           journalProvider(pet.id).future,
           expensesProvider(pet.id).future,
           heatsProvider(pet.id).future,
+          rationProvider(pet.id).future,
         ]) {
           // The page that needs them says so when they can't be loaded.
           ref.read(records).ignore();
@@ -90,6 +92,7 @@ void refreshEverything(void Function(ProviderOrFamily provider) invalidate) {
     journalProvider,
     expensesProvider,
     heatsProvider,
+    rationProvider,
     documentsProvider,
     favoriteVetsProvider,
     householdProvider,

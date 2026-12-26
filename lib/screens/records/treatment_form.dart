@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../barcode/barcode_prefill.dart';
 import '../../barcode/barcode_scanner_page.dart';
 import '../../browser.dart';
+import '../../feeding.dart';
 import '../../formatting.dart';
 import '../../models/pet.dart';
 import '../../models/pet_document.dart';
@@ -13,8 +14,10 @@ import '../../providers/barcode_providers.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/treatments_provider.dart';
+import '../../providers/weight_entries_provider.dart';
 import '../../reminders.dart';
 import '../../stock.dart';
+import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
@@ -231,12 +234,21 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
               ],
             ),
           ),
-        LabeledField(
-          label: 'Dose (facultatif)',
-          child: TextField(
-            controller: _amount,
-            decoration: const InputDecoration(hintText: '1 comprimé, 2 ml…'),
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LabeledField(
+              label: 'Dose (facultatif)',
+              child: TextField(
+                controller: _amount,
+                decoration: const InputDecoration(hintText: '1 comprimé, 2 ml…'),
+              ),
+            ),
+            _DoseWeights([
+              for (final pet in ref.watch(petsProvider).value ?? const <Pet>[])
+                if (pet.id == widget.petId || _alsoFor.containsKey(pet.id)) pet,
+            ]),
+          ],
         ),
         LabeledField(
           label: 'Référence (facultatif)',
@@ -307,5 +319,31 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
         DocumentsField(_documents),
       ],
     );
+  }
+}
+
+/// What each of these [pets] weighs. Most doses go by it, and a box is for a range of weights:
+/// the leaflet says which, not the app.
+class _DoseWeights extends ConsumerWidget {
+  const _DoseWeights(this.pets);
+
+  final List<Pet> pets;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final weights = [
+      for (final pet in pets)
+        if (ref.watch(weightEntriesProvider(pet.id)).value?.firstOrNull case final last?)
+          '${pet.name} : ${WeightUnit.of(pet.species).label(last.weightKg)} le '
+              '${shortDate(last.recordedAt)}'
+              '${isWeighingOld(last.recordedAt, pet) ? ', à peser de nouveau' : ''}',
+    ];
+    return weights.isEmpty
+        ? const SizedBox.shrink()
+        : NoticeLine(
+            '${weights.join('. ')}. La notice donne la dose selon le poids et parfois '
+            "l'âge.",
+            icon: Icons.monitor_weight_outlined,
+          );
   }
 }

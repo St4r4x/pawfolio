@@ -19,6 +19,7 @@ Pour toute question ou demande : [adresse email de contact].
 | La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, photo | Tenir leur carnet |
 | Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
 | Leurs vaccins, traitements, visites, poids, chaleurs et rappels | Tenir leur carnet et te prévenir à temps |
+| Ce qu'ils mangent et leur activité, si tu calcules leur ration | Dire combien leur donner |
 | Ce qu'ils te coûtent, si tu notes des prix | Te donner un total par an |
 | Leur journal : symptômes et observations, avec tes notes et tes photos | Les montrer à ton vétérinaire |
 | Qui a noté une prise de médicament, et quand | Éviter de la donner deux fois dans un foyer |

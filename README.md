@@ -32,6 +32,11 @@ weight, with a reminder when something is due. The app speaks French.
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/formulaire_cure_sombre.png"><img src="test/golden/goldens/formulaire_cure_clair.png" width="220" alt="A treatment given on some days of the week, with what is left of it"></picture><br><sub>Some days, and what is left</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/chaleurs_sombre.png"><img src="test/golden/goldens/chaleurs_clair.png" width="220" alt="Heats of a dog: when the next ones are due, what to watch for"></picture><br><sub>Heats</sub></td>
   </tr>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/ration_sombre.png"><img src="test/golden/goldens/ration_clair.png" width="220" alt="How much dry food to give a dog each day and at each meal"></picture><br><sub>How much to feed</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/voyage_sombre.png"><img src="test/golden/goldens/voyage_clair.png" width="220" alt="What a dog lacks to travel to each destination"></picture><br><sub>Ready to travel?</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/perdu_sombre.png"><img src="test/golden/goldens/perdu_clair.png" width="220" alt="Form that prepares a poster for a lost pet"></picture><br><sub>A poster when it is lost</sub></td>
+  </tr>
 </table>
 
 The pictures are those the tests compare the app with, so they are always up to
@@ -99,6 +104,8 @@ Safari, puis s'ajoute à l'écran d'accueil.
   phone's home screen, where a treatment is ticked without opening the app
 - **Stock**: what is left of a treatment, and a reminder before it runs out
 - **Expenses**: what a pet costs each year, and what for
+- **Food**: how much to give a dog or a cat each day, from its age, its weight and what the bag
+  says, then adjusted as the scales tell
 - **Heats**: when they were, when a dog's next ones are due, and what to watch for after
 - **History**: everything done for a pet, by kind or by searching for a word
 - **Journal**: symptoms and observations between two visits, with photos, to send to
@@ -228,6 +235,7 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/repositories/offline_copies.dart` + `kept_files.dart` — copy of the record, and of its
   documents, kept on the phone
 - `lib/travel.dart` — what each destination asks for, with its official sources
+- `lib/feeding.dart` — how much a dog or a cat should eat, with the sources of its figures
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
 - `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget; its buttons run
   `lib/providers/widget_tick_provider.dart`, without a screen when the app is closed
