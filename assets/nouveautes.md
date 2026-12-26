@@ -1,3 +1,9 @@
+# 1.7.0
+- **« Fait » depuis le widget** : sur Android, note une prise ou un traitement depuis ton écran d'accueil, sans ouvrir l'appli.
+- **Tes documents sans réseau** : ordonnances, passeport et PDF s'ouvrent même sans connexion.
+- **Prêt à voyager ?** Puce, vaccin contre la rage, passeport : ce qui manque à ton chien ou ton chat selon la destination.
+- **Sur iPhone aussi** : l'appli s'ouvre maintenant sans réseau, pour tout consulter.
+
 # 1.6.0
 - **Un journal des symptômes** : note ce que tu observes, avec des photos. Ton véto le reçoit avec le PDF.
 - **À demander au véto** : écris tes questions avant un rendez-vous, elles t'attendent sur l'accueil le jour même.

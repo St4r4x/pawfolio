@@ -5,6 +5,13 @@
     <string name="widget_title">À faire</string>
     <string name="widget_empty">Rien de prévu, tout est à jour.</string>
     <string name="widget_signed_out">Ouvre Pawfolio pour voir tes rappels ici.</string>
+    <string name="widget_confirm">Confirmer</string>
+    <string name="widget_saving">Un instant…</string>
+    <string name="widget_offline">Pas noté : pas de connexion.</string>
+    <string name="widget_failed">Pas noté. Ouvre Pawfolio.</string>
+    <!-- Read aloud: "Donné : Cardalis, pour Rex". -->
+    <string name="widget_button_label">%1$s : %2$s, pour %3$s</string>
+    <string name="widget_confirm_label">Confirmer « %1$s » : %2$s, pour %3$s</string>
     <plurals name="widget_more">
         <item quantity="one">et %d autre</item>
         <item quantity="other">et %d autres</item>

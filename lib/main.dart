@@ -16,8 +16,10 @@ import 'providers/notices_provider.dart';
 import 'providers/offline_provider.dart';
 import 'providers/problems_provider.dart';
 import 'providers/reminder_sync_provider.dart';
+import 'providers/reminders_widget_provider.dart';
 import 'providers/resume_refresh_provider.dart';
 import 'providers/theme_mode_provider.dart';
+import 'providers/widget_tick_provider.dart';
 import 'supabase_config.dart';
 import 'theme.dart';
 import 'widgets/notices_question.dart';
@@ -38,22 +40,44 @@ Future<void> _start() async {
       await rootBundle.loadString('assets/fonts/OFL.txt'),
     );
   });
+  final container = await _connect();
+  if (container.read(browserProvider) == null) {
+    void open(NoticeTap? tap) {
+      container.read(appRouterProvider).go('/reminders');
+      container.read(noticeTapProvider.notifier).set(tap);
+    }
+
+    await container.read(reminderSchedulerProvider).init(onOpened: open);
+    await container
+        .read(remindersWidgetProvider)
+        .listen(
+          onTick: (subject) => tickFromWidget(container, subject),
+          onOpen: (subject) =>
+              open(NoticeTap.parse(action: NoticeAction.done.name, payload: subject)),
+        );
+  }
+  runApp(UncontrolledProviderScope(container: container, child: const PawfolioApp()));
+}
+
+/// What RemindersWidget.kt starts when one of its buttons is tapped while the app is closed:
+/// the app, without a screen, until it has answered.
+@pragma('vm:entry-point')
+Future<void> widgetMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final container = await _connect();
+  await container.read(reminderSchedulerProvider).init(onOpened: (_) {});
+  await container
+      .read(remindersWidgetProvider)
+      .listen(onTick: (subject) => tickFromWidget(container, subject));
+}
+
+Future<ProviderContainer> _connect() async {
   assert(SupabaseConfig.url.isNotEmpty, 'SUPABASE_URL must be passed via --dart-define');
   assert(SupabaseConfig.anonKey.isNotEmpty, 'SUPABASE_ANON_KEY must be passed via --dart-define');
   await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
   final container = pawfolioContainer();
   if (kReleaseMode) recordProblems(container.read(problemRecorderProvider));
-  if (container.read(browserProvider) == null) {
-    await container
-        .read(reminderSchedulerProvider)
-        .init(
-          onOpened: (tap) {
-            container.read(appRouterProvider).go('/reminders');
-            container.read(noticeTapProvider.notifier).set(tap);
-          },
-        );
-  }
-  runApp(UncontrolledProviderScope(container: container, child: const PawfolioApp()));
+  return container;
 }
 
 /// What the app holds. When something can't be loaded, the page says so and

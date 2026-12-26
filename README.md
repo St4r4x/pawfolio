@@ -81,7 +81,7 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - les rappels passent par le calendrier, qui peut mettre quelques heures à suivre un
   changement ;
 - pas de widget ni de lecteur de code-barres ;
-- il faut du réseau pour ouvrir Pawfolio.
+- sans réseau, un PDF s'ouvre en le partageant avec une autre app.
 
 ## Features
 
@@ -91,7 +91,7 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - **Reminders**: a notification on the day, and the evening before a visit, at the
   times you choose, and at the exact time of a dose; one tap to say it is done and plan
   the next one; a calendar of the month; when to weigh a pet again; and a widget for the
-  phone's home screen
+  phone's home screen, where a treatment is ticked without opening the app
 - **History**: everything done for a pet, by kind or by searching for a word
 - **Journal**: symptoms and observations between two visits, with photos, to send to
   the vet
@@ -102,7 +102,9 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - **Tips**: one a day, about the species and the age of your pets
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
   who to call
-- **Offline**: the record stays readable without a connection
+- **Offline**: the record and its documents stay readable without a connection
+- **Ready to travel?**: what a dog or a cat lacks to go abroad, from its microchip, its
+  rabies vaccine, and its passport, for each destination
 - **Vets**: search around you or an address, see who is open now, call, get directions,
   keep favorites, and see what each year cost
 - **Emergency**: whom to call, from the usual vet to the poison centers, and what to
@@ -215,9 +217,14 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/problems.dart` — how an error is described, without what the user wrote
 - `lib/browser.dart` + `lib/calendar_feed.dart` — what differs in the web version, and the
   calendar it writes for the phone
-- `lib/repositories/offline_copies.dart` — copy of the record kept on the phone
+- `lib/repositories/offline_copies.dart` + `kept_files.dart` — copy of the record, and of its
+  documents, kept on the phone
+- `lib/travel.dart` — what each destination asks for, with its official sources
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
-- `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget
+- `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget; its buttons run
+  `lib/providers/widget_tick_provider.dart`, without a screen when the app is closed
+- `web/service_worker.js` + `tool/service_worker.dart` — opens the web version without a
+  connection; the tool lists the files of each build in it
 - `config/release.json` — build settings of the published versions
 - `lib/theme.dart` — brand colors and typography
 - `supabase/migrations/` — database schema

@@ -3,12 +3,37 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../browser.dart';
+import '../notices.dart';
 import '../notifications/reminder_scheduler.dart';
 import '../reminders.dart';
+import '../reminders_widget.dart';
 import 'current_user_id_provider.dart';
 import 'notices_provider.dart';
 import 'reminders_provider.dart';
 import 'reminders_widget_provider.dart';
+
+/// Hands [items] over to the phone: to [widget], and to [scheduler] for the notifications.
+/// Null once signed out. Returns whether there is anything to announce.
+Future<bool> publishReminders(
+  RemindersWidget widget,
+  ReminderScheduler scheduler,
+  List<DueItem>? items,
+  Map<NoticeKind, NoticeTimes> notices,
+) async {
+  try {
+    await widget.show(items);
+  } on MissingPluginException {
+    // Not on Android.
+  } on PlatformException catch (error) {
+    debugPrint('Could not update the widget: $error');
+  }
+  try {
+    return await scheduler.scheduleAll(items ?? const [], notices);
+  } catch (error) {
+    debugPrint('Could not schedule reminder notifications: $error');
+    return false;
+  }
+}
 
 /// Keeps the device's scheduled notifications, and the widget on its home
 /// screen, in step with the signed-in user's reminders, and clears them on
@@ -21,21 +46,9 @@ final reminderSyncProvider = Provider<void>((ref) {
   final widget = ref.watch(remindersWidgetProvider);
   final notices = ref.watch(noticesProvider).value;
 
-  /// Null once signed out.
   Future<void> publish(List<DueItem>? items) async {
-    try {
-      await widget.show(items);
-    } on MissingPluginException {
-      // Not on Android.
-    } on PlatformException catch (error) {
-      debugPrint('Could not update the widget: $error');
-    }
-    try {
-      final announced = await scheduler.scheduleAll(items ?? const [], notices!);
-      if (announced && ref.mounted) await ref.read(noticesQuestionProvider.notifier).raise();
-    } catch (error) {
-      debugPrint('Could not schedule reminder notifications: $error');
-    }
+    final announced = await publishReminders(widget, scheduler, items, notices!);
+    if (announced && ref.mounted) await ref.read(noticesQuestionProvider.notifier).raise();
   }
 
   final user = ref.watch(currentUserIdProvider);

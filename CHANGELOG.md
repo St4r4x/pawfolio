@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-26
+
+### Added
+- Documents open without a connection: the app keeps a copy of them on the phone, the latest
+  first, and erases it on sign-out.
+- The web version opens without a connection. A new version shows at once unless the app is in
+  use, and at the next opening otherwise.
+- "Prêt à voyager ?", on the page of a dog or a cat: what it lacks for each destination, from
+  its microchip, its rabies vaccine and its passport, with the European rules of April 2026.
+- "Fait" and "Donné" on the Android widget: a treatment or a dose is noted without opening the
+  app, once confirmed. A vaccine or a weighing opens its form.
+
+### Changed
+- The widget knows the next doses of a treatment, and moves on to the following one by itself.
+
 ## [1.6.0] - 2026-12-26
 
 ### Added

@@ -49,7 +49,8 @@ base. Rien ici ne coûte d'argent.
 - 🟡 « Il est perdu » : une affiche prête à partager, avec sa photo, ses signes, sa puce et un
   numéro. **Fait**, sans le numéro de puce : des escrocs s'en servent. L'affiche dit seulement
   qu'il en a une.
-- 🟡 « Prêt à voyager ? » : puce, rage faite depuis 21 jours, passeport en document.
+- 🟡 « Prêt à voyager ? » : puce, rage faite depuis 21 jours, passeport en document. **Fait**, avec
+  les règles de chaque destination. À relire une fois par an : elles ont changé en avril 2026.
 - 🟢 Chercher dans l'historique : « quand a-t-il eu Milbemax ? ». **Fait.**
 - 🟡 🗄️ Chaleurs, pour une femelle non stérilisée : dates et prochaine période.
 
@@ -75,7 +76,8 @@ base. Rien ici ne coûte d'argent.
 
 - ⭐ 🟢 Partager un document. Le menu propose seulement de le renommer ou de le supprimer.
   **Fait.**
-- 🟡 Garder les documents sur le téléphone : sans réseau, une ordonnance ne s'ouvre pas.
+- 🟡 Garder les documents sur le téléphone : sans réseau, une ordonnance ne s'ouvre pas. **Fait**,
+  les plus récents d'abord, et effacés à la déconnexion.
 
 ## Vétérinaires
 
@@ -113,6 +115,7 @@ base. Rien ici ne coûte d'argent.
 - 🟡 🗄️ **Rappels dans le calendrier de l'iPhone**, auquel on s'abonne une fois. **En ligne.** À
   vérifier sur un vrai iPhone : l'abonnement depuis l'icône, et les alertes.
 - 🟡 **Ouvrir la version web sans réseau.** Le carnet y est gardé, mais pas l'application elle-même.
+  **Fait.** À vérifier sur un vrai iPhone.
 - 🔴 🗄️ **Vraies notifications sur la version web.** Il faut iOS 16.4, l'application ajoutée à
   l'écran d'accueil, et un envoi chaque jour depuis Supabase.
 - 🔴 **Application sur l'App Store ou TestFlight.** Demande le compte développeur d'Apple, à
@@ -121,7 +124,8 @@ base. Rien ici ne coûte d'argent.
 ## Partout
 
 - 🔴 Noter sans réseau, et envoyer au retour de la connexion. Hors ligne, on peut seulement lire.
-- 🟡 « Fait » directement depuis le widget.
+- 🟡 « Fait » directement depuis le widget. **Fait** pour les traitements et leurs prises, en deux
+  touchers. Un vaccin ou une pesée ouvre l'application sur le bon formulaire.
 
 # Première revue, après le lot 4
 
