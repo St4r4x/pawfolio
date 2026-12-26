@@ -211,8 +211,22 @@ class FakeDocuments implements DocumentsRepository {
   }
 
   @override
-  Future<Uri> link(String path, {Duration? lifetime}) async =>
-      Uri.parse('https://files.test/$path');
+  Future<Uri> link(String path) async => Uri.parse('https://files.test/$path');
+
+  /// The files on the phone.
+  final onPhone = <String, Uint8List>{};
+
+  @override
+  Future<Uint8List?> kept(String path) async => onPhone[path];
+
+  @override
+  Future<String?> locate(String path) async => onPhone.containsKey(path) ? '/phone/$path' : null;
+
+  @override
+  Future<void> keepAll(Iterable<PetDocument> documents) async {}
+
+  @override
+  Future<void> forgetAll() async => onPhone.clear();
 }
 
 class FakeFavoriteVets implements FavoriteVetsRepository {

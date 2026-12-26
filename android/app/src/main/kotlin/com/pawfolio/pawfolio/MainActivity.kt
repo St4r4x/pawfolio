@@ -34,6 +34,14 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // The other side is lib/export/open_file.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pawfolio/documents")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "open" -> result.success(openInReader(call))
+                    else -> result.notImplemented()
+                }
+            }
         // The other side is lib/app_installer.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pawfolio/updates")
             .setMethodCallHandler { call, result ->
@@ -50,11 +58,31 @@ class MainActivity : FlutterActivity() {
     private fun openInstaller(app: File) = startActivity(
         Intent(Intent.ACTION_VIEW)
             .setDataAndType(
-                FileProvider.getUriForFile(this, "$packageName.updates", app),
+                FileProvider.getUriForFile(this, "$packageName.files", app),
                 "application/vnd.android.package-archive",
             )
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
     )
+
+    /** False without an app to read it with. */
+    private fun openInReader(call: MethodCall): Boolean {
+        val file = FileProvider.getUriForFile(
+            this,
+            "$packageName.files",
+            File(call.argument<String>("path")!!),
+            // Its own name means nothing to the user.
+            call.argument<String>("name")!!,
+        )
+        val reader = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(file, call.argument<String>("type"))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return try {
+            startActivity(reader)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
 
     /** Opens a new event, filled in. False without a calendar app to show it. */
     private fun addToCalendar(call: MethodCall): Boolean {

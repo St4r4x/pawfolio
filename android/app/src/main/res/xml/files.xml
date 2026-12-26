@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Where lib/app_installer.dart puts a new version. -->
 <paths>
+    <!-- Where lib/app_installer.dart puts a new version. -->
     <cache-path name="updates" path="updates/" />
+    <!-- Where lib/repositories/kept_files_io.dart keeps the documents. -->
+    <cache-path name="documents" path="documents/" />
 </paths>

@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/documents.dart';
@@ -13,6 +13,7 @@ import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/records/documents_screen.dart';
 import 'package:pawfolio/screens/records/vaccinations_screen.dart';
+import 'package:pawfolio/widgets/document_image.dart';
 
 import '../fake_records.dart';
 
@@ -163,9 +164,9 @@ void main() {
       await pumpScreen(tester, screen);
 
       final preview = tester.widget<Image>(find.byType(Image)).image as ResizeImage;
-      expect((preview.imageProvider as NetworkImage).url, 'https://files.test/u1/p1/Radio');
+      expect((preview.imageProvider as DocumentImage).path, 'u1/p1/Radio');
       expect(preview.width, 80);
-      // Neither is there while it can't be downloaded, which is always so in tests.
+      // Not a photo, in this test.
       expect(find.byIcon(Icons.image_outlined), findsOneWidget);
       expect(find.byIcon(Icons.picture_as_pdf_outlined), findsOneWidget);
     });
@@ -182,6 +183,32 @@ void main() {
       await tapAndSettle(tester, find.text('b.jpg'));
       expect(opened, hasLength(1));
       expect(find.byType(InteractiveViewer), findsOneWidget);
+    });
+
+    testWidgets('a PDF on the phone needs no connection', (tester) async {
+      records = FakeRecords(documents: [_document('Ordonnance', path: 'u1/p1/1.pdf')]);
+      records.documents.onPhone['u1/p1/1.pdf'] = Uint8List(3);
+      final calls = <Object?>[];
+      var hasReader = true;
+      const channel = MethodChannel('pawfolio/documents');
+      final messenger = tester.binding.defaultBinaryMessenger
+        ..setMockMethodCallHandler(channel, (call) async {
+          calls.add(call.arguments);
+          return hasReader;
+        });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await pumpScreen(tester, screen);
+
+      await tapAndSettle(tester, find.text('Ordonnance'));
+      expect(calls, [
+        {'path': '/phone/u1/p1/1.pdf', 'type': 'application/pdf', 'name': 'Ordonnance.pdf'},
+      ]);
+      expect(opened, isEmpty);
+
+      // Its browser may do.
+      hasReader = false;
+      await tapAndSettle(tester, find.text('Ordonnance'));
+      expect(opened, [Uri.parse('https://files.test/u1/p1/1.pdf')]);
     });
   });
 

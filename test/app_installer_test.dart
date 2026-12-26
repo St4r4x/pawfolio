@@ -29,7 +29,7 @@ void main() {
       (call) async {
         expect(call.method, 'install');
         final path = call.arguments as String;
-        // Where res/xml/updates.xml lets the installer read, and a name it knows.
+        // Where res/xml/files.xml lets the installer read, and a name it knows.
         expect(path, startsWith('${cache.path}/updates/'));
         expect(path, endsWith('.apk'));
         installed.add(File(path).readAsStringSync());

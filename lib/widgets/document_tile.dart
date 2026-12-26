@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../browser.dart';
 import '../error_message.dart';
 import '../models/pet_document.dart';
 import '../providers/documents_provider.dart';
-import '../providers/link_opener_provider.dart';
-import 'ready_sheet.dart';
+import 'document_image.dart';
 
 /// One file: a photo or a PDF.
 class DocumentTile extends StatelessWidget {
@@ -95,18 +93,19 @@ class DocumentPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final icon = _DocumentIcon(isImage: document.isImage, size: size);
     if (!document.isImage) return icon;
-    final link = ref.watch(documentPreviewProvider(document.path)).value;
-    if (link == null) return icon;
+    final width = (size * 2 * MediaQuery.devicePixelRatioOf(context)).round();
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
-      child: Image.network(
-        '$link',
+      child: Image(
+        // Photos are large enough to read small print: kept whole, a few of them would
+        // fill the memory.
+        image: ResizeImage(
+          DocumentImage(document.path, ref.watch(documentsRepositoryProvider).download),
+          width: width,
+        ),
         width: size,
         height: size,
         fit: BoxFit.cover,
-        // Photos are large enough to read small print: kept whole, a few of them would
-        // fill the memory.
-        cacheWidth: (size * 2 * MediaQuery.devicePixelRatioOf(context)).round(),
         frameBuilder: (_, photo, frame, _) => frame == null ? icon : photo,
         errorBuilder: (_, _, _) => icon,
       ),
@@ -140,28 +139,19 @@ Future<DocumentOrigin?> showDocumentOriginSheet(BuildContext context) =>
 
 /// Shows a photo in the app, and hands a PDF to the phone's own reader.
 Future<void> openDocument(BuildContext context, PetDocument document) async {
-  final container = ProviderScope.containerOf(context, listen: false);
-  final navigator = Navigator.of(context, rootNavigator: true);
-  final link = await container.read(documentsRepositoryProvider).link(document.path);
   if (!document.isImage) {
-    final open = container.read(linkOpenerProvider);
-    return container.read(browserProvider) == null
-        ? open(link)
-        : showReadySheet(title: document.name, action: 'Ouvrir le PDF', onTap: () => open(link));
+    return ProviderScope.containerOf(context, listen: false).read(pdfOpenerProvider)(document);
   }
-  if (!navigator.mounted) return;
   // Not awaited: the document is open, whenever it gets closed.
-  navigator.push(
-    MaterialPageRoute<void>(builder: (_) => _PhotoPage(document, link: link)),
-  );
+  Navigator.of(context, rootNavigator: true)
+      .push(MaterialPageRoute<void>(builder: (_) => _PhotoPage(document)));
 }
 
 /// A photo, which can be zoomed in to read the small print.
 class _PhotoPage extends ConsumerStatefulWidget {
-  const _PhotoPage(this.document, {required this.link});
+  const _PhotoPage(this.document);
 
   final PetDocument document;
-  final Uri link;
 
   @override
   ConsumerState<_PhotoPage> createState() => _PhotoPageState();
@@ -203,12 +193,20 @@ class _PhotoPageState extends ConsumerState<_PhotoPage> {
     body: SizedBox.expand(
       child: InteractiveViewer(
         maxScale: 6,
-        child: Image.network(
-          '${widget.link}',
+        child: Image(
+          image: DocumentImage(
+            widget.document.path,
+            ref.watch(documentsRepositoryProvider).download,
+          ),
           semanticLabel: widget.document.name,
-          loadingBuilder: (_, child, progress) =>
-              progress == null ? child : const Center(child: CircularProgressIndicator()),
-          errorBuilder: (_, error, _) => Center(child: Text(errorMessage(error))),
+          frameBuilder: (_, photo, frame, _) =>
+              frame == null ? const Center(child: CircularProgressIndicator()) : photo,
+          errorBuilder: (_, error, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(errorMessage(error), textAlign: TextAlign.center),
+            ),
+          ),
         ),
       ),
     ),

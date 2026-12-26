@@ -11,11 +11,15 @@ import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
+import 'package:pawfolio/repositories/kept_files.dart';
 import 'package:pawfolio/repositories/offline_copies.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/repositories/reminders_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
+
+/// See kept_documents_test.dart.
+class _NoFiles extends Fake implements KeptFiles {}
 
 void main() {
   group('without a connection, fetchUpcoming', () {
@@ -359,7 +363,7 @@ void main() {
       );
       addTearDown(client.dispose);
       await client.auth.setInitialSession(session);
-      return (DocumentsRepository(client), requests);
+      return (DocumentsRepository(client, _NoFiles()), requests);
     }
 
     test("go in the folder of the pet's owner, then get a row", () async {

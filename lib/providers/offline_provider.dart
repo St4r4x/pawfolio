@@ -41,7 +41,9 @@ final offlineCopiesProvider = Provider((ref) {
 final offlineRecordsProvider = Provider<void>((ref) {
   ref
     ..listen(currentUserIdProvider, (previous, next) {
-      if (next.hasValue && next.value == null) ref.read(offlineCopiesProvider).clear();
+      if (!next.hasValue || next.value != null) return;
+      ref.read(offlineCopiesProvider).clear();
+      ref.read(documentsRepositoryProvider).forgetAll();
     })
     ..listen(petsProvider, (previous, next) {
       if (next.isLoading || !next.hasValue || ref.read(copyDateProvider) != null) return;
@@ -52,15 +54,25 @@ final offlineRecordsProvider = Provider<void>((ref) {
           vetVisitsProvider(pet.id).future,
           weightEntriesProvider(pet.id).future,
           journalProvider(pet.id).future,
-          documentsProvider(pet.id).future,
         ]) {
           // The page that needs them says so when they can't be loaded.
           ref.read(records).ignore();
         }
       }
+      _keepDocuments(ref, [for (final pet in next.requireValue) pet.id]).ignore();
       ref.read(favoriteVetsProvider.future).ignore();
     });
 });
+
+/// Keeps the files of every pet as well: a prescription is of use at the vet's.
+Future<void> _keepDocuments(Ref ref, List<String> petIds) async {
+  final documents = await Future.wait([
+    for (final petId in petIds) ref.read(documentsProvider(petId).future),
+  ]);
+  // Not from a copy, which may not know about the last ones.
+  if (!ref.mounted || ref.read(copyDateProvider) != null) return;
+  await ref.read(documentsRepositoryProvider).keepAll(documents.expand((of) => of));
+}
 
 /// Loads again whatever is on screen, which stays there until the answer comes.
 void refreshEverything(void Function(ProviderOrFamily provider) invalidate) {

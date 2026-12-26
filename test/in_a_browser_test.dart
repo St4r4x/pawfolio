@@ -16,6 +16,7 @@ import 'package:pawfolio/providers/documents_provider.dart';
 import 'package:pawfolio/providers/favorite_vets_provider.dart';
 import 'package:pawfolio/providers/link_opener_provider.dart';
 import 'package:pawfolio/providers/location_provider.dart';
+import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
@@ -54,8 +55,10 @@ class _Launcher extends UrlLauncherPlatform {
 
 class _Links extends Fake implements DocumentsRepository {
   @override
-  Future<Uri> link(String path, {Duration lifetime = Duration.zero}) async =>
-      Uri.parse('https://files.example/$path');
+  Future<Uri> link(String path) async => Uri.parse('https://files.example/$path');
+
+  @override
+  Future<Uint8List?> kept(String path) async => Uint8List(3);
 }
 
 class _BrowserPosition extends GeolocatorPlatform {
@@ -287,6 +290,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened, [Uri.parse('https://files.example/p1/d1.pdf')]);
     expect(find.text('Ordonnance'), findsNothing);
+
+    // A link would lead nowhere without a connection: the file itself is handed over.
+    ProviderScope.containerOf(tester.element(find.text('Voir')))
+        .read(copyDateProvider.notifier)
+        .report(DateTime(2026));
+    await tester.tap(find.text('Voir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ouvrir avec une autre app'), findsOneWidget);
+    expect(find.text('Ouvrir le PDF'), findsNothing);
   });
 
   test('there is no new version to download', () async {
