@@ -14,6 +14,7 @@ import 'notifications/reminder_scheduler.dart';
 import 'providers/calendar_feed_provider.dart';
 import 'providers/notices_provider.dart';
 import 'providers/offline_provider.dart';
+import 'providers/outbox_provider.dart';
 import 'providers/problems_provider.dart';
 import 'providers/reminder_sync_provider.dart';
 import 'providers/reminders_widget_provider.dart';
@@ -99,6 +100,7 @@ class PawfolioApp extends ConsumerWidget {
     ref.watch(calendarSyncProvider);
     ref.watch(resumeRefreshProvider);
     ref.watch(offlineRecordsProvider);
+    ref.watch(outboxRetryProvider);
     return MaterialApp.router(
       title: 'Pawfolio',
       theme: pawfolioTheme,

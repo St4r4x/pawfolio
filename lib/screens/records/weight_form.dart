@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/weight_entry.dart';
 import '../../providers/pets_provider.dart';
@@ -30,6 +31,9 @@ class _WeightFormState extends ConsumerState<WeightForm> {
   );
   late DateTime _date = widget.existing?.recordedAt ?? DateTime.now();
 
+  // Kept if saving fails, so trying again doesn't create a second one.
+  late final _id = widget.existing?.id ?? const Uuid().v4();
+
   @override
   void dispose() {
     _weight.dispose();
@@ -39,7 +43,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
   Future<void> _save(ProviderContainer container) async {
     final existing = widget.existing;
     final entry = WeightEntry(
-      id: existing?.id ?? '',
+      id: _id,
       petId: widget.petId,
       weightKg: _unit.parse(_weight.text)!,
       recordedAt: _date,

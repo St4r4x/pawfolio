@@ -14,7 +14,9 @@ bool isUnreachable(Object error) => switch (error) {
   ClientException() || TimeoutException() || AuthRetryableFetchException() => true,
   // Without a proper answer, the code is the HTTP status. 540 is a paused project.
   PostgrestException(:final code?) => RegExp(r'^5\d\d$').hasMatch(code),
-  _ => false,
+  // A Wi-Fi that wants someone to sign in first answers in the server's place. Known by its
+  // name only: dart:io isn't there in a browser.
+  _ => '$error'.startsWith('HandshakeException'),
 };
 
 /// Hears of the errors the app has no words for. Set as the app starts.

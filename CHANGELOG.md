@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- What is noted without a connection is kept on the phone, shows right away, reminders and
+  widget included, and is sent once the connection is back. Photos, documents, a new pet, a
+  treatment bought again, favorite vets and the household still need one.
+- When someone else in the household had noted the same dose in the meantime, or when the server
+  refuses what was noted, the app says so until it is read.
+
 ## [1.8.0] - 2026-12-26
 
 ### Added

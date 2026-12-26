@@ -5,11 +5,13 @@ import '../models/heat.dart';
 import '../repositories/heats_repository.dart';
 import 'current_user_id_provider.dart';
 import 'offline_provider.dart';
+import 'outbox_provider.dart';
 
 final heatsRepositoryProvider = Provider(
   (ref) => HeatsRepository(
     Supabase.instance.client,
     load: ref.watch(offlineCopiesProvider).load,
+    save: ref.watch(outboxProvider).save,
   ),
 );
 

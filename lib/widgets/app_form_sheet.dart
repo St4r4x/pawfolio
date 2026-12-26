@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../error_message.dart';
+import '../providers/outbox_provider.dart';
 import '../providers/pets_provider.dart';
 import 'inline_error.dart';
 import 'pet_avatar.dart';
@@ -74,8 +75,19 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
     });
     if (problem != null) return;
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final waiting = container.read(waitingProvider);
     try {
-      await widget.onSave(ProviderScope.containerOf(context, listen: false));
+      await widget.onSave(container);
+      if (container.read(waitingProvider) > waiting) {
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text("C'est noté sur ce téléphone. L'envoi se fera dès qu'il y aura du réseau."),
+            ),
+          );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       final message = errorMessage(error);

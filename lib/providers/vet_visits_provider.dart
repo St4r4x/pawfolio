@@ -5,11 +5,13 @@ import '../models/vet_visit.dart';
 import '../repositories/vet_visits_repository.dart';
 import 'current_user_id_provider.dart';
 import 'offline_provider.dart';
+import 'outbox_provider.dart';
 
 final vetVisitsRepositoryProvider = Provider(
   (ref) => VetVisitsRepository(
     Supabase.instance.client,
     load: ref.watch(offlineCopiesProvider).load,
+    save: ref.watch(outboxProvider).save,
   ),
 );
 

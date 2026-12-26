@@ -117,7 +117,8 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - **Tips**: one a day, about the species and the age of your pets
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
   who to call
-- **Offline**: the record and its documents stay readable without a connection
+- **Offline**: the record and its documents stay readable without a connection, and what is
+  noted then is sent once it is back
 - **Ready to travel?**: what a dog or a cat lacks to go abroad, from its microchip, its
   rabies vaccine, and its passport, for each destination
 - **Vets**: search around you or an address, see who is open now, call, get directions,
@@ -234,6 +235,8 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
   calendar it writes for the phone
 - `lib/repositories/offline_copies.dart` + `kept_files.dart` — copy of the record, and of its
   documents, kept on the phone
+- `lib/repositories/outbox.dart` + `change.dart` — what is noted without a connection, until it
+  is sent; `pending_rows.dart` shows it in the meantime
 - `lib/travel.dart` — what each destination asks for, with its official sources
 - `lib/feeding.dart` — how much a dog or a cat should eat, with the sources of its figures
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports

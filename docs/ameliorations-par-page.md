@@ -134,7 +134,10 @@ base. Rien ici ne coûte d'argent.
 
 ## Partout
 
-- 🔴 Noter sans réseau, et envoyer au retour de la connexion. Hors ligne, on peut seulement lire.
+- 🔴 Noter sans réseau, et envoyer au retour de la connexion. **Fait** pour les vaccins, les
+  traitements et leurs prises, les rendez-vous, le poids, le journal, les dépenses, les chaleurs,
+  la ration et la fiche de l'animal. Il faut encore du réseau pour les photos, les documents, un
+  nouvel animal, un stock racheté, les vétos favoris et le foyer.
 - 🟡 « Fait » directement depuis le widget. **Fait** pour les traitements et leurs prises, en deux
   touchers. Un vaccin ou une pesée ouvre l'application sur le bon formulaire.
 

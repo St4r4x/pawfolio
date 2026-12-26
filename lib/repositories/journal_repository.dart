@@ -1,13 +1,16 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/journal_entry.dart';
+import 'change.dart';
 import 'offline_copies.dart';
 
 class JournalRepository {
-  JournalRepository(this._client, {this._load = loadFromServer});
+  JournalRepository(this._client, {this._load = loadFromServer, SaveChange? save})
+    : _save = save ?? saveOn(_client);
 
   final SupabaseClient _client;
   final LoadRows _load;
+  final SaveChange _save;
 
   /// The most recent first. On the same day, those without a time come last.
   Future<List<JournalEntry>> fetchForPet(String petId) async {
@@ -24,14 +27,14 @@ class JournalRepository {
   }
 
   Future<void> create(JournalEntry entry) async {
-    await _client.from('journal_entries').upsert(entry.toInsertJson());
+    await _save(Change.put('journal_entries', entry.toInsertJson()));
   }
 
   Future<void> update(JournalEntry entry) async {
-    await _client.from('journal_entries').update(entry.toInsertJson()).eq('id', entry.id);
+    await _save(Change.update('journal_entries', entry.toInsertJson(), {'id': entry.id}));
   }
 
   Future<void> delete(String id) async {
-    await _client.from('journal_entries').delete().eq('id', id);
+    await _save(Change.delete('journal_entries', {'id': id}));
   }
 }

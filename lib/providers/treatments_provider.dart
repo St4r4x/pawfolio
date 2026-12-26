@@ -6,12 +6,14 @@ import '../models/treatment.dart';
 import '../repositories/treatments_repository.dart';
 import 'current_user_id_provider.dart';
 import 'offline_provider.dart';
+import 'outbox_provider.dart';
 import 'reminders_provider.dart';
 
 final treatmentsRepositoryProvider = Provider(
   (ref) => TreatmentsRepository(
     Supabase.instance.client,
     load: ref.watch(offlineCopiesProvider).load,
+    save: ref.watch(outboxProvider).save,
   ),
 );
 

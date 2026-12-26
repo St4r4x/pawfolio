@@ -58,7 +58,7 @@ Trois précisions :
 Sur Android, les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
 
 Une copie du carnet et de ses documents reste aussi sur ton téléphone, pour les consulter sans
-réseau. Si tu ajoutes le widget, tes prochains rappels s'affichent sur l'écran d'accueil du
+réseau, et ce que tu notes sans réseau y attend d'être envoyé. Si tu ajoutes le widget, tes prochains rappels s'affichent sur l'écran d'accueil du
 téléphone. Tout est effacé quand tu te déconnectes ou supprimes ton compte.
 
 ## Ta position

@@ -10,6 +10,7 @@ import 'favorite_vets_provider.dart';
 import 'household_provider.dart';
 import 'heats_provider.dart';
 import 'journal_provider.dart';
+import 'outbox_provider.dart';
 import 'pets_provider.dart';
 import 'rations_provider.dart';
 import 'treatments_provider.dart';
@@ -27,14 +28,18 @@ class CopyDateNotifier extends Notifier<DateTime?> {
 
 final copyDateProvider = NotifierProvider<CopyDateNotifier, DateTime?>(CopyDateNotifier.new);
 
-final offlineCopiesProvider = Provider((ref) {
+final Provider<OfflineCopies> offlineCopiesProvider = Provider((ref) {
   // Everything that is loaded depends on this provider, which can't refresh it
   // by itself: the container can.
   final container = ref.container;
   return OfflineCopies(
     userId: () => Supabase.instance.client.auth.currentUser?.id,
-    onLoaded: (copiedAt) => container.read(copyDateProvider.notifier).report(copiedAt),
+    onLoaded: (copiedAt) {
+      container.read(copyDateProvider.notifier).report(copiedAt);
+      if (copiedAt == null) container.read(outboxProvider).sendAll().ignore();
+    },
     onNewer: () => refreshEverything(container.invalidate),
+    waiting: () => container.read(outboxProvider).waiting(),
   );
 });
 

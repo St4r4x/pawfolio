@@ -5,11 +5,13 @@ import '../models/ration.dart';
 import '../repositories/rations_repository.dart';
 import 'current_user_id_provider.dart';
 import 'offline_provider.dart';
+import 'outbox_provider.dart';
 
 final rationsRepositoryProvider = Provider(
   (ref) => RationsRepository(
     Supabase.instance.client,
     load: ref.watch(offlineCopiesProvider).load,
+    save: ref.watch(outboxProvider).save,
   ),
 );
 

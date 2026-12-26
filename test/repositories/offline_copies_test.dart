@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show ClientException;
+import 'package:pawfolio/repositories/change.dart';
 import 'package:pawfolio/repositories/offline_copies.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -14,8 +15,9 @@ void main() {
   late List<DateTime?> reports;
   late int newer;
 
-  OfflineCopies copies() => OfflineCopies(
+  OfflineCopies copies({List<Change> waiting = const []}) => OfflineCopies(
     userId: () => user,
+    waiting: () async => waiting,
     onLoaded: reports.add,
     onNewer: () => newer++,
     longest: const Duration(milliseconds: 80),
@@ -124,5 +126,42 @@ void main() {
   test('an unreadable copy counts as none', () async {
     SharedPreferences.setMockInitialValues({'offline_copy/u1/pets': '{"rows":'});
     expect(await copies().load('pets', () async => [rex]), [rex]);
+  });
+
+  group('what was noted without a connection', () {
+    final renamed = Change.update('pets', {'name': 'Rexou'}, {'id': 'p1'});
+
+    test('shows on the copies, and on answers that do not have it yet', () async {
+      final offline = copies(waiting: [renamed]);
+      expect((await offline.load('pets', () async => [rex])).single['name'], 'Rexou');
+      expect((await offline.load('pets', unreachable)).single['name'], 'Rexou');
+      expect(offline.isOffline, isTrue);
+      // The copies are what the server said.
+      expect(await copies().load('pets', unreachable), [rex]);
+    });
+
+    test('joins the copies once the server has heard of it', () async {
+      await copies().load('pets', () async => [rex]);
+      await copies().load('expenses/p1', () async => []);
+      final before = reports.last;
+      await copies().made(renamed);
+      expect((await copies().load('pets', unreachable)).single['name'], 'Rexou');
+      // As old as it was: someone else may have changed something since.
+      expect(reports.last!.isBefore(DateTime.now()), isTrue);
+      expect(before, isNull);
+    });
+
+    test('can be told apart by its record', () async {
+      await copies().load('pets', () async => [rex]);
+      await copies().load('courses', () async => [
+        {'id': 't1', 'name': 'Cardalis'},
+      ]);
+      expect(await copies().find('pets', 'p1'), rex);
+      expect((await copies().find('treatments', 't1'))?['name'], 'Cardalis');
+      expect(await copies().find('pets', 't1'), isNull);
+      expect(await copies().find('pets', null), isNull);
+      user = null;
+      expect(await copies().find('pets', 'p1'), isNull);
+    });
   });
 }

@@ -5,6 +5,7 @@ import '../documents.dart';
 import '../error_message.dart';
 import '../models/pet_document.dart';
 import '../providers/documents_provider.dart';
+import '../providers/offline_provider.dart';
 import 'document_tile.dart';
 import 'inline_error.dart';
 import 'labeled_field.dart';
@@ -23,6 +24,17 @@ class DocumentsDraft {
   /// does what is left.
   Future<void> save(ProviderContainer container) async {
     if (_added.isEmpty && _removed.isEmpty) return;
+    // Unlike the rest of the form, files can't be kept for later. Known in a moment here,
+    // when sending one would first be tried again and again.
+    if (container.read(copyDateProvider) != null) {
+      await container.refresh(documentsProvider(petId).future).then((_) {}, onError: (_) {});
+      if (container.read(copyDateProvider) != null) {
+        throw const RejectedDocument(
+          'Hors ligne, les photos et documents ne peuvent pas partir. Enregistre sans eux, tu '
+          'les ajouteras plus tard.',
+        );
+      }
+    }
     final repository = container.read(documentsRepositoryProvider);
     try {
       while (_added.isNotEmpty) {

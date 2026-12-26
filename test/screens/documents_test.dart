@@ -9,6 +9,7 @@ import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/providers/documents_provider.dart';
 import 'package:pawfolio/providers/link_opener_provider.dart';
+import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/records/documents_screen.dart';
@@ -248,6 +249,21 @@ void main() {
       await tapAndSettle(tester, find.text('Choisir un PDF'));
       expect(find.text('Ordonnance.pdf'), findsOneWidget);
     }
+
+    testWidgets('wait for a connection, unlike the rest', (tester) async {
+      await fillIn(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(TextField).first));
+      container.read(copyDateProvider.notifier).report(DateTime(2026, 12, 26));
+
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.textContaining('Hors ligne, les photos et documents'), findsOneWidget);
+      expect(records.vaccinations.rows, isEmpty);
+
+      await tapAndSettle(tester, find.byTooltip('Supprimer Ordonnance.pdf'));
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(records.vaccinations.rows, hasLength(1));
+      expect(records.documents.rows, isEmpty);
+    });
 
     testWidgets('are sent with a new one, and linked to it', (tester) async {
       await fillIn(tester);
