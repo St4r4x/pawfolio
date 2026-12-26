@@ -101,7 +101,8 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - **Reminders**: a notification on the day, and the evening before a visit, at the
   times you choose, and at the exact time of a dose; one tap to say it is done and plan
   the next one; a calendar of the month; when to weigh a pet again; and a widget for the
-  phone's home screen, where a treatment is ticked without opening the app
+  phone's home screen, where a treatment is ticked without opening the app. On Android, what
+  someone else in the household has done isn't announced any more, even with the app closed
 - **Stock**: what is left of a treatment, and a reminder before it runs out
 - **Expenses**: what a pet costs each year, and what for
 - **Food**: how much to give a dog or a cat each day, from its age, its weight and what the bag
@@ -240,8 +241,10 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/travel.dart` — what each destination asks for, with its official sources
 - `lib/feeding.dart` — how much a dog or a cat should eat, with the sources of its figures
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
-- `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget; its buttons run
-  `lib/providers/widget_tick_provider.dart`, without a screen when the app is closed
+- `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget
+- `lib/providers/closed_app_provider.dart` + `ClosedApp.kt` — the app without a screen while it is
+  closed, for the widget's buttons and for `Checks.kt`, which looks at what the household did
+  before a notification, and sends what was noted without a connection
 - `web/service_worker.js` + `tool/service_worker.dart` — opens the web version without a
   connection; the tool lists the files of each build in it
 - `config/release.json` — build settings of the published versions

@@ -9,15 +9,51 @@ import '../reminders.dart';
 import '../reminders_widget.dart';
 import 'current_user_id_provider.dart';
 import 'notices_provider.dart';
+import 'offline_provider.dart';
+import 'outbox_provider.dart';
 import 'reminder_sync_provider.dart';
 import 'reminders_provider.dart';
 import 'reminders_widget_provider.dart';
 import 'treatments_provider.dart';
 
-/// Notes that what a button of the widget is about was given, as the same button in the app
-/// does, then updates the widget and the notifications. There may be no screen to say
-/// anything on: the widget does, from what is returned.
-Future<WidgetTick> tickFromWidget(ProviderContainer container, String subject) async {
+/// How long the server may take to answer a phone that was asleep.
+const _wakingUp = Duration(seconds: 10);
+
+/// Sends what was noted without a connection, then brings the notifications and the widget up
+/// to date with what the household did in the meantime. The phone asks for it while the app is
+/// closed. Returns whether there is nothing left to send.
+Future<bool> checkOnHousehold(ProviderContainer container) => _withReminders(container, (
+  latest,
+  publish,
+) async {
+  if (await container.read(currentUserIdProvider.future) == null) {
+    await publish(null);
+    return true;
+  }
+  final outbox = container.read(outboxProvider);
+  await outbox.sendAll();
+  var items = await latest();
+  // Someone who looks at the screen is shown a copy after a moment. Here, nobody is waiting,
+  // and only what is new matters.
+  final until = DateTime.now().add(_wakingUp);
+  while (container.read(copyDateProvider) != null && DateTime.now().isBefore(until)) {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    items = await latest();
+  }
+  await publish(items);
+  return (await outbox.waiting()).isEmpty;
+});
+
+/// Runs [action] with what gives the reminders as they are now, and what hands them over to
+/// the widget and to the notifications.
+Future<T> _withReminders<T>(
+  ProviderContainer container,
+  Future<T> Function(
+    Future<List<DueItem>> Function() latest,
+    Future<void> Function(List<DueItem>? items) publish,
+  )
+  action,
+) async {
   // Without someone listening, a provider that waits for another one never gets it.
   final listening = container.listen(upcomingRemindersProvider, (_, _) {});
   Future<List<DueItem>> latest() {
@@ -35,6 +71,20 @@ Future<WidgetTick> tickFromWidget(ProviderContainer container, String subject) a
   );
 
   try {
+    return await action(latest, publish);
+  } finally {
+    listening.close();
+  }
+}
+
+/// Notes that what a button of the widget is about was given, as the same button in the app
+/// does, then updates the widget and the notifications. There may be no screen to say
+/// anything on: the widget does, from what is returned.
+Future<WidgetTick> tickFromWidget(
+  ProviderContainer container,
+  String subject,
+) => _withReminders(container, (latest, publish) async {
+  try {
     if (await container.read(currentUserIdProvider.future) == null) {
       await publish(null);
       return WidgetTick.done;
@@ -51,10 +101,8 @@ Future<WidgetTick> tickFromWidget(ProviderContainer container, String subject) a
     // Tells the problems page about those that are the app's own.
     errorMessage(error);
     return isUnreachable(error) ? WidgetTick.offline : WidgetTick.failed;
-  } finally {
-    listening.close();
   }
-}
+});
 
 /// False for what takes a form.
 Future<bool> _settle(ProviderContainer container, DueItem item) async {

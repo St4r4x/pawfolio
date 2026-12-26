@@ -39,7 +39,8 @@ base. Rien ici ne coûte d'argent.
   **Fait** pour les prises. Le reste peut encore arriver avec un peu de retard.
 - 🟢 Filtrer par animal, à partir de deux. **Fait.**
 - 🔴 Tenir compte de ce qu'un proche a coché sans ouvrir l'application. Le téléphone annonce encore
-  ce qui est déjà fait.
+  ce qui est déjà fait. **Fait** sur Android : le téléphone vérifie dix minutes avant chaque
+  notification, et une fois par jour. Sans réseau à ce moment-là, il annonce quand même.
 
 ## Fiche d'un animal
 

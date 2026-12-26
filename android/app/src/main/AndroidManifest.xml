@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- To wait for a connection, and send what was noted without one. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Required by geolocator for "Utiliser ma position" (nearby vets). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
@@ -61,6 +63,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/reminders_widget" />
         </receiver>
+        <!-- What the household did, and what was noted without a connection, while the app is
+             closed: see Checks.kt. -->
+        <receiver android:name=".CheckReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".SendingService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Lets Android's installer read a downloaded version, and the user's own reader a
              document they open. Nothing else, and only what it is handed. -->
         <provider

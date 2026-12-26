@@ -7,6 +7,7 @@ import 'package:pawfolio/notices.dart';
 import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/reminders.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 import '../due_item.dart';
@@ -15,6 +16,9 @@ void main() {
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
   const question = 'requestNotificationsPermission';
   final calls = <MethodCall>[];
+
+  /// The ids of the notifications that show.
+  final shown = <int>[];
   var canBeExact = true;
   bool? accepts;
 
@@ -24,6 +28,8 @@ void main() {
     tzdata.initializeTimeZones();
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     calls.clear();
+    shown.clear();
+    SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
@@ -31,6 +37,9 @@ void main() {
             'initialize' => true,
             'canScheduleExactNotifications' => canBeExact,
             'requestNotificationsPermission' => accepts,
+            'getActiveNotifications' => [
+              for (final id in shown) {'id': id},
+            ],
             _ => null,
           };
         });
@@ -209,6 +218,67 @@ void main() {
         '3 jours de retard : C',
       ],
     );
+  });
+
+  test('leaves alone what shows and nobody has seen, unless it was done since', () async {
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
+    final due = DateTime(DateTime.now().year + 1, 1, 15);
+    final rabies = dueItem('Rage', due, recordId: 'v1');
+    final dewormer = dueItem('Milbemax', due, recordId: 't1', petId: 'p2');
+    final both = dueItem('Typhus', due, recordId: 'v2', petId: 'p2');
+    await scheduler.scheduleAll([rabies, dewormer, both], const {});
+    int idOf(String body) =>
+        calls
+                .firstWhere(
+                  (call) => call.method == 'zonedSchedule' && call.arguments['body'] == body,
+                )
+                .arguments['id']
+            as int;
+    // The last one is from an older version of the app.
+    shown.addAll([idOf('Rage'), idOf('Milbemax · Typhus'), 3]);
+
+    Future<List<int>> cancelledWith(List<DueItem> items) async {
+      calls.clear();
+      await scheduler.scheduleAll(items, const {}, seen: false);
+      expect(calls.first.method, 'cancelAllPendingNotifications');
+      expect([for (final call in calls) call.method], isNot(contains('cancelAll')));
+      final cancelled = [
+        for (final call in calls)
+          if (call.method == 'cancel') call.arguments['id'] as int,
+      ];
+      shown.removeWhere(cancelled.contains);
+      return cancelled;
+    }
+
+    final rabiesId = shown[0];
+    final togetherId = shown[1];
+    expect(await cancelledWith([rabies, dewormer, both]), isEmpty);
+    // One of the two is left to do.
+    expect(await cancelledWith([rabies, both]), isEmpty);
+    // Put off: it is announced again then.
+    expect(
+      await cancelledWith([dueItem('Rage', DateTime(due.year, 2), recordId: 'v1'), both]),
+      [rabiesId],
+    );
+    expect(await cancelledWith([]), [togetherId]);
+    expect(shown, [3]);
+  });
+
+  test('never takes the place of a notification that shows', () async {
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
+    final year = DateTime.now().year + 1;
+    Future<Set<int>> idsFor(DateTime due) async {
+      calls.clear();
+      await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due, petId: 'p2')], const {});
+      return {
+        for (final call in calls)
+          if (call.method == 'zonedSchedule') call.arguments['id'] as int,
+      };
+    }
+
+    final ids = [...await idsFor(DateTime(year, 1, 15)), ...await idsFor(DateTime(year, 1, 16))];
+    expect(ids.toSet(), hasLength(8));
+    expect(ids.every((id) => id >= 0 && id < 1 << 31), isTrue);
   });
 
   group('a tapped notification', () {

@@ -56,10 +56,12 @@ Trois précisions :
   fichier.
 
 Sur Android, les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
+Pour ne pas t'annoncer ce qu'un proche a déjà fait, l'application consulte ton carnet juste avant
+un rappel, et une fois par jour, même fermée.
 
 Une copie du carnet et de ses documents reste aussi sur ton téléphone, pour les consulter sans
-réseau, et ce que tu notes sans réseau y attend d'être envoyé. Si tu ajoutes le widget, tes prochains rappels s'affichent sur l'écran d'accueil du
-téléphone. Tout est effacé quand tu te déconnectes ou supprimes ton compte.
+réseau, et ce que tu notes sans réseau y attend d'être envoyé. Si tu ajoutes le widget, tes
+prochains rappels s'affichent sur l'écran d'accueil du téléphone. Tout est effacé quand tu te déconnectes ou supprimes ton compte.
 
 ## Ta position
 

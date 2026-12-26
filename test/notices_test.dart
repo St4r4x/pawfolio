@@ -49,6 +49,21 @@ void main() {
     expect(const NoticeTimes().on(date, time: early), isEmpty);
   });
 
+  test('are checked a little before, once a day at least', () {
+    final now = DateTime(2024, 6, 20, 8);
+    DateTime next(List<DateTime> due, DateTime now) => nextCheck(
+      noticesOf([for (final date in due) dueItem('Rage', date)], const {}, now: now),
+      now: now,
+    );
+
+    final today = DateTime(2024, 6, 20, 8, 50);
+    expect(next([DateTime(2024, 6, 21), DateTime(2024, 6, 20)], now), today);
+    // That one is under way: the next one.
+    expect(next([DateTime(2024, 6, 20), DateTime(2024, 6, 21)], today), DateTime(2024, 6, 21, 8, 50));
+    expect(next([DateTime(2024, 7, 20)], now), DateTime(2024, 6, 21, 8));
+    expect(next([], now), DateTime(2024, 6, 21, 8));
+  });
+
   test('ask once more a few days after, unless they stay silent', () {
     final date = DateTime(2024, 6, 29);
     expect(care.againAfter(date), DateTime(2024, 7, 2, 9));

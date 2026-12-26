@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,7 @@ import '../repositories/outbox.dart';
 import 'current_user_id_provider.dart';
 import 'household_provider.dart';
 import 'offline_provider.dart';
+import 'reminders_widget_provider.dart';
 
 /// How often to try again while something is waiting and the app is open.
 const _retryEvery = Duration(seconds: 30);
@@ -21,7 +23,21 @@ class WaitingNotifier extends Notifier<int> {
   @override
   int build() => 0;
 
-  void report(int count) => state = count;
+  void report(int count) {
+    if (count > state) unawaited(_sendOnceConnected());
+    state = count;
+  }
+
+  /// The app may be closed by the time the connection is back.
+  Future<void> _sendOnceConnected() async {
+    try {
+      await ref.read(remindersWidgetProvider).sendOnceConnected();
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException catch (error) {
+      debugPrint('Could not wait for a connection: $error');
+    }
+  }
 }
 
 final waitingProvider = NotifierProvider<WaitingNotifier, int>(WaitingNotifier.new);

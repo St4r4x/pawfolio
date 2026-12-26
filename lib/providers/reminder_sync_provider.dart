@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../browser.dart';
@@ -22,13 +22,22 @@ Future<bool> publishReminders(
 ) async {
   try {
     await widget.show(items);
+    final now = DateTime.now();
+    await widget.checkAt(
+      items == null ? null : nextCheck(noticesOf(items, notices, now: now), now: now),
+    );
   } on MissingPluginException {
     // Not on Android.
   } on PlatformException catch (error) {
     debugPrint('Could not update the widget: $error');
   }
   try {
-    return await scheduler.scheduleAll(items ?? const [], notices);
+    return await scheduler.scheduleAll(
+      items ?? const [],
+      notices,
+      // The phone also runs the app without showing it, see closed_app_provider.dart.
+      seen: items == null || WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+    );
   } catch (error) {
     debugPrint('Could not schedule reminder notifications: $error');
     return false;

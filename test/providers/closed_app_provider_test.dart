@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart' show TimeOfDay;
+import 'dart:async';
+
+import 'package:flutter/material.dart' show AppLifecycleState, TimeOfDay;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show ClientException;
@@ -7,12 +9,16 @@ import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/notices.dart';
 import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
+import 'package:pawfolio/providers/closed_app_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
+import 'package:pawfolio/providers/offline_provider.dart';
+import 'package:pawfolio/providers/outbox_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
-import 'package:pawfolio/providers/widget_tick_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/reminders_widget.dart';
+import 'package:pawfolio/repositories/change.dart';
+import 'package:pawfolio/repositories/outbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../due_item.dart';
@@ -21,8 +27,16 @@ import '../fake_records.dart';
 class _FakeScheduler implements ReminderScheduler {
   final runs = <List<String>>[];
 
+  /// Whether the user had the reminders in front of them, each time.
+  final seen = <bool>[];
+
   @override
-  Future<bool> scheduleAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
+  Future<bool> scheduleAll(
+    List<DueItem> items,
+    Map<NoticeKind, NoticeTimes> notices, {
+    bool seen = true,
+  }) async {
+    this.seen.add(seen);
     runs.add([for (final item in items) item.label]);
     return items.isNotEmpty;
   }
@@ -34,6 +48,11 @@ class _FakeScheduler implements ReminderScheduler {
 class _FakeWidget implements RemindersWidget {
   /// The titles and dates shown each time, or null when signed out.
   final shown = <List<(String, DateTime)>?>[];
+
+  final checks = <DateTime?>[];
+
+  @override
+  Future<void> checkAt(DateTime? at) async => checks.add(at);
 
   @override
   Future<void> show(List<DueItem>? items) async =>
@@ -48,6 +67,10 @@ void main() {
   late _FakeScheduler scheduler;
   late _FakeWidget widget;
   late ProviderContainer container;
+
+  /// Noted without a connection, and whether there is one now.
+  late List<Change> sent;
+  late bool isConnected;
   String? userId;
   Object? failure;
 
@@ -78,7 +101,10 @@ void main() {
   );
 
   setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
+    sent = [];
+    isConnected = true;
     userId = 'u1';
     failure = null;
     others = null;
@@ -92,6 +118,22 @@ void main() {
         currentUserIdProvider.overrideWith((ref) => Stream.value(userId)),
         reminderSchedulerProvider.overrideWithValue(scheduler),
         remindersWidgetProvider.overrideWithValue(widget),
+        outboxProvider.overrideWithValue(
+          Outbox(
+            userId: () => userId,
+            send: (change) async {
+              if (!isConnected) throw ClientException('no network');
+              sent.add(change);
+              return null;
+            },
+            isOffline: () => !isConnected,
+            onCount: (_) {},
+            onSent: (_) async {},
+            onTwice: (_, _) async {},
+            onRefused: (_, _) async {},
+            onCaughtUp: () {},
+          ),
+        ),
         upcomingRemindersProvider.overrideWith((ref) async {
           // As the real one, it waits for another one.
           await ref.watch(currentUserIdProvider.future);
@@ -178,6 +220,61 @@ void main() {
     expect(await tickFromWidget(container, subjectOf(dueItem('Rage', inDays(0)))), WidgetTick.failed);
     expect(await tickFromWidget(container, 'illisible'), WidgetTick.failed);
     expect(records.treatments.rows, hasLength(1));
+  });
+
+  group('while the app is closed, the phone', () {
+    test('hears of what the household did, and when to ask again', () async {
+      records.treatments.rows.add(dewormer());
+      others = [];
+
+      expect(await checkOnHousehold(container), isTrue);
+      expect(widget.shown.single, isEmpty);
+      expect(scheduler.runs.single, isEmpty);
+      expect(widget.checks.single!.difference(DateTime.now()).inHours, 23);
+    });
+
+    test('keeps what it announced, as nobody has seen it', () async {
+      final binding = TestWidgetsFlutterBinding.instance
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      addTearDown(() => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+
+      await checkOnHousehold(container);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await checkOnHousehold(container);
+      expect(scheduler.seen, [false, true]);
+    });
+
+    test('sends what was noted without a connection, or says that it is still there', () async {
+      final outbox = container.read(outboxProvider);
+      isConnected = false;
+      final change = Change.delete('expenses', {'id': 'e1'});
+      await outbox.save(change);
+      expect(await checkOnHousehold(container), isFalse);
+
+      isConnected = true;
+      expect(await checkOnHousehold(container), isTrue);
+      expect(sent.single.table, 'expenses');
+    });
+
+    test('waits for the server rather than use its copy', () async {
+      records.treatments.rows.add(dewormer());
+      container.read(copyDateProvider.notifier).report(DateTime(2026));
+      Timer(const Duration(milliseconds: 500), () {
+        records.treatments.rows.clear();
+        container.read(copyDateProvider.notifier).report(null);
+      });
+
+      expect(await checkOnHousehold(container), isTrue);
+      expect(widget.shown.single, isEmpty);
+    });
+
+    test('announces nothing any more once signed out', () async {
+      userId = null;
+      expect(await checkOnHousehold(container), isTrue);
+      expect(widget.shown, [null]);
+      expect(widget.checks, [null]);
+      expect(scheduler.runs.single, isEmpty);
+    });
   });
 
   test('empties the widget once signed out', () async {

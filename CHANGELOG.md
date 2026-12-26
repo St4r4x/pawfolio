@@ -12,6 +12,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   treatment bought again, favorite vets and the household still need one.
 - When someone else in the household had noted the same dose in the meantime, or when the server
   refuses what was noted, the app says so until it is read.
+- On Android, the phone looks at what the household did right before it announces something, and
+  once a day, while the app is closed: what someone else has done isn't announced any more, and
+  goes away if it already was. What was noted without a connection is sent the same way.
+
+### Changed
+- A notification nobody has read stays there when the widget is used, unless it is about what was
+  just done.
 
 ## [1.8.0] - 2026-12-26
 

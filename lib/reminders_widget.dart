@@ -18,8 +18,8 @@ const _keptDoses = 8;
 /// How a tap on one of its buttons went, by the names RemindersWidget.kt knows.
 enum WidgetTick { done, offline, failed }
 
-/// The reminders on the phone's home screen, outside the app. Android only: the
-/// other side is RemindersWidget.kt.
+/// The reminders on the phone's home screen, and what the phone does while the app is closed.
+/// Android only: the other side is RemindersWidget.kt, with ClosedApp.kt and Checks.kt.
 class RemindersWidget {
   const RemindersWidget();
 
@@ -29,20 +29,31 @@ class RemindersWidget {
   Future<void> show(List<DueItem>? items) =>
       _channel.invokeMethod('show', items == null ? null : widgetReminders(items));
 
+  /// Has the phone run what [listen] was given to check, at that time and no other. Never
+  /// when it is null.
+  Future<void> checkAt(DateTime? at) =>
+      _channel.invokeMethod('checkAt', at?.millisecondsSinceEpoch);
+
+  /// The same, the next time there is a connection.
+  Future<void> sendOnceConnected() => _channel.invokeMethod('sendOnceConnected');
+
   /// From now on, does what the widget's buttons are for. What each one is about is written
   /// as a notification does, see [NoticeTap]. [onTick] is for those a tap is enough for,
-  /// [onOpen] for the others, which open the app: one of them may just have.
+  /// [onOpen] for the others, which open the app: one of them may just have. [onCheck] asks
+  /// the server what is new, and returns whether everything is sent.
   Future<void> listen({
     required Future<WidgetTick> Function(String subject) onTick,
+    required Future<bool> Function() onCheck,
     void Function(String subject)? onOpen,
   }) async {
     _channel.setMethodCallHandler((call) async {
-      final subject = call.arguments as String;
       switch (call.method) {
         case 'tick':
-          return (await onTick(subject)).name;
+          return (await onTick(call.arguments as String)).name;
+        case 'check':
+          return onCheck();
         case 'open':
-          onOpen?.call(subject);
+          onOpen?.call(call.arguments as String);
       }
     });
     try {

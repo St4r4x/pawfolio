@@ -177,6 +177,21 @@ List<Notice> noticesOf(
   ];
 }
 
+/// How long before announcing something the phone checks that nobody has done it. Up to
+/// Android 11, a sleeping phone wakes up for an app every nine minutes at most: any later,
+/// the announcement itself would be late.
+const _checkedBefore = Duration(minutes: 10);
+
+/// When to check next, for what [noticesOf] announces: in a day at the latest, as someone may
+/// have added something this phone doesn't know about.
+DateTime nextCheck(Iterable<Notice> notices, {required DateTime now}) => notices
+    .map((notice) => notice.at.subtract(_checkedBefore))
+    .where((at) => at.isAfter(now))
+    .fold(
+      now.add(const Duration(days: 1)),
+      (first, at) => at.isBefore(first) ? at : first,
+    );
+
 /// One line for each day or time: "Milbemax", then "Demain à 8 h 30 : Contrôle".
 List<String> _linesOf(List<Announced> announced, DateTime at) {
   final titles = <String?, List<String>>{};
