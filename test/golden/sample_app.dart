@@ -48,6 +48,7 @@ import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
 import 'package:pawfolio/screens/tips/tips_screen.dart';
+import 'package:pawfolio/screens/travel/travel_screen.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/theme.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
@@ -351,6 +352,10 @@ GoRouter _router(String location) => GoRouter(
       path: '/pets/:id/perdu',
       builder: (_, state) => LostPetScreen(petId: state.pathParameters['id']!),
     ),
+    GoRoute(
+      path: '/pets/:id/voyage',
+      builder: (_, state) => TravelScreen(petId: state.pathParameters['id']!),
+    ),
     GoRoute(path: '/conseils', builder: (_, _) => const TipsScreen()),
     GoRoute(path: '/aliments', builder: (_, _) => const FoodsScreen()),
     GoRoute(path: '/urgence', builder: (_, _) => const EmergencyScreen()),
@@ -601,6 +606,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   ),
   'export': ('/', [_rex, find.byIcon(Icons.ios_share), find.text('Autres formats')]),
   'fiche_garde': ('/', [_rex, find.text('Faire garder Rex')]),
+  'voyage': ('/', [_rex, find.text('Prêt à voyager ?')]),
   'vetos': ('/vets', []),
   'veto_principal': ('/vets', [find.text('Clinique des Lilas')]),
   'nouveau_veto': ('/vets', [find.text('Ajouter un vétérinaire à la main')]),

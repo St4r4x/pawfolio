@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../models/pet.dart';
+import '../../../travel.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/record_tile.dart';
 import '../../home/widgets/memory_form.dart';
@@ -94,6 +95,14 @@ class PetIdentityCard extends StatelessWidget {
             'Repas, traitements, véto en une fiche',
             trailing: Icons.chevron_right,
             onTap: () => showFormSheet(context, CareSheetForm(pet: pet)),
+          ),
+        if (canCheckTravel(pet))
+          tile(
+            Icons.luggage_outlined,
+            'Prêt à voyager ?',
+            'Puce, vaccin et passeport à vérifier',
+            trailing: Icons.chevron_right,
+            onTap: () => context.push('/pets/${pet.id}/voyage'),
           ),
       ],
     );

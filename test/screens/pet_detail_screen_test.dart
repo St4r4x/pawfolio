@@ -170,7 +170,7 @@ void main() {
       Pet pet = const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
     }) async {
       tester.view
-        ..physicalSize = const Size(400, 1600)
+        ..physicalSize = const Size(400, 1700)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
