@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-26
+
 ### Added
 - A treatment can be given one day out of two, or on some days of the week. Its next days show
   as it is noted.

@@ -1,3 +1,11 @@
+# 1.8.0
+- **Combien lui donner à manger** : la ration de ton chien ou de ton chat, par jour et par repas, selon son âge et son poids.
+- **Pas tous les jours** : un traitement se note aussi un jour sur deux, ou certains jours de la semaine.
+- **Ce qu'il en reste** : le stock baisse à chaque prise, et un rappel te dit d'en racheter à temps.
+- **Dépenses** : ce qu'il te coûte dans l'année, et pourquoi.
+- **Chaleurs** : les dates d'une femelle non stérilisée, et la prochaine période pour une chienne.
+- **Les horaires de tes vétos favoris** : ils restent affichés, dans « Urgence » aussi, même sans réseau.
+
 # 1.7.0
 - **« Fait » depuis le widget** : sur Android, note une prise ou un traitement depuis ton écran d'accueil, sans ouvrir l'appli.
 - **Tes documents sans réseau** : ordonnances, passeport et PDF s'ouvrent même sans connexion.
