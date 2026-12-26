@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-26
+
 ### Added
 - A web version for iPhones, to add to the home screen from Safari: the same app, online
   along with every Android version.
