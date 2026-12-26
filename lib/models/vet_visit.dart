@@ -43,6 +43,15 @@ class VetVisit {
 
   bool isOver({DateTime? now}) => isAppointmentOver(visitDate, time, now: now);
 
+  /// What to ask the vet: until then, that is what [notes] are for, one line each.
+  List<String> get questions => [
+    for (final line in (notes ?? '').split('\n'))
+      // As written by those who make their own lists.
+      if (line.replaceFirst(RegExp(r'^\s*[-•*]\s+'), '').trim() case final question
+          when question.isNotEmpty)
+        question,
+  ];
+
   Map<String, dynamic> toInsertJson() => {
         'id': id,
         'pet_id': petId,

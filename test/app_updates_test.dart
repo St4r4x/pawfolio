@@ -6,7 +6,11 @@ import 'package:pawfolio/app_updates.dart';
 const _apk = 'https://github.com/someone/pawfolio/releases/download/build-120/pawfolio.apk';
 
 const _release =
-    '{"tag_name":"build-120","assets":['
+    '{"tag_name":"build-120","name":"Pawfolio 1.6.0",'
+    // As CI writes it: from assets/nouveautes.md, then what GitHub adds.
+    r'"body":"- **Un journal** : note tout.\r\n- **Urgence** : au même endroit.\r\n\r\n'
+    r"## What's Changed\r\n* **Add** a journal by @someone in https://github.com/pull/1"
+    '","assets":['
     '{"name":"notes.txt","browser_download_url":"https://github.com/notes.txt"},'
     '{"name":"pawfolio.apk","browser_download_url":"$_apk"}]}';
 
@@ -21,7 +25,22 @@ AppUpdates _updates(String body, {int status = 200, String repo = 'someone/pawfo
 
 void main() {
   test('offers the app of a newer release', () async {
-    expect(await _updates(_release).newerThan(119), Uri.parse(_apk));
+    final update = await _updates(_release).newerThan(119);
+    expect(update?.download, Uri.parse(_apk));
+    expect(update?.about.version, '1.6.0');
+    expect(update?.about.news, [
+      (title: 'Un journal', text: 'Note tout.'),
+      (title: 'Urgence', text: 'Au même endroit.'),
+    ]);
+  });
+
+  test('offers it all the same when it says nothing of itself', () async {
+    final update = await _updates(
+      '{"tag_name":"build-120","body":null,'
+      '"assets":[{"name":"pawfolio.apk","browser_download_url":"$_apk"}]}',
+    ).newerThan(119);
+    expect(update?.download, Uri.parse(_apk));
+    expect(update?.about.news, isEmpty);
   });
 
   test('offers nothing when the app is up to date, or ahead', () async {

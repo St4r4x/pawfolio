@@ -14,7 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final day = DateTime(2026, 12, 24);
-  final today = tipOfTheDay(day, {'cat'});
+  const cat = {(species: 'cat', stage: null)};
+  final today = tipOfTheDay(day, cat);
 
   testWidgets('the tip of the day leads from the home screen to all of them', (tester) async {
     tester.view
@@ -49,7 +50,7 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, theme.label));
       await tester.pumpAndSettle();
       for (final tip in tips) {
-        final expected = tip == today || (tip.theme == theme && tip.suits({'cat'}));
+        final expected = tip == today || (tip.theme == theme && tip.suits(cat));
         expect(find.text(tip.title), expected ? findsOneWidget : findsNothing, reason: tip.title);
       }
     }
@@ -98,5 +99,43 @@ void main() {
 
     await tap(find.byTooltip('Retirer « ${kept.title} » des favoris'));
     expect(find.textContaining('Touche le cœur'), findsOneWidget);
+  });
+
+  testWidgets('a puppy has its own page of tips', (tester) async {
+    tester.view
+      ..physicalSize = const Size(400, 6000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> open(DateTime birthDate) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            petsProvider.overrideWith(
+              (ref) async => [
+                Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog', birthDate: birthDate),
+              ],
+            ),
+            clockProvider.overrideWithValue(() => day),
+          ],
+          child: const MaterialApp(home: TipsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open(DateTime(2020));
+    expect(find.widgetWithText(ChoiceChip, 'Chiot'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'Senior'), findsNothing);
+
+    await open(DateTime(2026, 9, 1));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Chiot'));
+    await tester.pumpAndSettle();
+    const puppy = {(species: 'dog', stage: LifeStage.young)};
+    final shown = tipOfTheDay(day, puppy);
+    for (final tip in tips) {
+      final expected = tip == shown || (tip.stage != null && tip.suits(puppy));
+      expect(find.text(tip.title), expected ? findsOneWidget : findsNothing, reason: tip.title);
+    }
   });
 }

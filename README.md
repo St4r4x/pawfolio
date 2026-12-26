@@ -97,6 +97,9 @@ Safari, puis s'ajoute à l'écran d'accueil.
   the vet
 - **Household**: people who live with the same pets share their records, with a
   one-time code, and see who gave each dose
+- **At the vet's**: what to ask, written beforehand and shown on the day, then a reminder
+  to note the advice and the price
+- **Tips**: one a day, about the species and the age of your pets
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
   who to call
 - **Offline**: the record stays readable without a connection

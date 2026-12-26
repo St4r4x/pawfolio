@@ -14,9 +14,12 @@ Le dépôt est public : n'importe qui peut télécharger ces versions.
 1. Dans `pubspec.yaml`, augmenter `version` : `1.1.0` pour des nouveautés, `1.0.1` pour une
    correction seule. Le nombre après le `+` ne compte pas ici.
 2. Dans `CHANGELOG.md`, ranger ce qui est sous « Unreleased » sous ce numéro et la date.
-3. Si la version a besoin d'une mise à jour de la base (`supabase/migrations/`), l'appliquer
+3. Dans `assets/nouveautes.md`, dire en quelques lignes ce qu'elle apporte, sous `# 1.1.0` par
+   exemple. L'application le montre avant l'installation, puis une fois après. Une correction
+   seule peut s'en passer.
+4. Si la version a besoin d'une mise à jour de la base (`supabase/migrations/`), l'appliquer
    **avant**.
-4. Fusionner dans `main`. Dès que les tests passent, la version est publiée.
+5. Fusionner dans `main`. Dès que les tests passent, la version est publiée.
 
 Sans nouveau numéro, rien n'est publié, quoi qu'on fusionne. Une correction urgente se publie donc
 tout de suite, avec son propre numéro.

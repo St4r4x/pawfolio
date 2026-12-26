@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show IconData, Icons;
 
 import '../formatting.dart';
+import '../models/pet.dart';
 
 enum TipTheme {
   travel('Voyage'),
@@ -14,6 +15,25 @@ enum TipTheme {
   final String label;
 }
 
+/// What tells which tips are about a pet.
+typedef TipSubject = ({String species, LifeStage? stage});
+
+/// The pets there are still to look after.
+Set<TipSubject> tipSubjects(Iterable<Pet> pets, {DateTime? now}) => {
+  for (final pet in pets)
+    if (!pet.isInMemory) (species: pet.species, stage: pet.lifeStage(now: now)),
+};
+
+/// "Chiot", "Chaton", or "Chiot et chaton", for the young; "Senior" for the others.
+String stageLabel(LifeStage stage, Set<TipSubject> subjects) => switch (stage) {
+  LifeStage.senior => 'Senior',
+  LifeStage.young =>
+    [
+      if (subjects.contains((species: 'dog', stage: stage))) 'chiot',
+      if (subjects.contains((species: 'cat', stage: stage))) 'chaton',
+    ].join(' et ').replaceFirst('c', 'C'),
+};
+
 /// A piece of general advice, never a diagnosis or a dose. Whatever is about
 /// health here has to be common ground among vets.
 class Tip {
@@ -23,6 +43,7 @@ class Tip {
     required this.theme,
     required this.icon,
     this.species,
+    this.stage,
     this.months,
   });
 
@@ -36,6 +57,9 @@ class Tip {
   /// Which pets it is about, or null for all.
   final Set<String>? species;
 
+  /// The age it is about, or null for all. Its [species] then have to be known.
+  final LifeStage? stage;
+
   /// When it makes sense as the tip of the day, or null for all year round. Each
   /// month needs one about the season for every species.
   final Set<int>? months;
@@ -43,21 +67,38 @@ class Tip {
   bool inSeason(DateTime day) => months?.contains(day.month) ?? true;
 
   /// Anything goes for someone without a pet yet.
-  bool suits(Set<String> ownedSpecies) =>
-      species == null || ownedSpecies.isEmpty || species!.any(ownedSpecies.contains);
+  bool suits(Set<TipSubject> subjects) =>
+      subjects.isEmpty ||
+      subjects.any(
+        (subject) =>
+            (species?.contains(subject.species) ?? true) &&
+            (stage == null || stage == subject.stage),
+      );
 }
 
-/// The tip shown on [day] to someone who owns these [species]: a different
+/// The tip shown on [day] to someone whose pets are these [subjects]: a different
 /// theme each day, and the same tip all day long.
-Tip tipOfTheDay(DateTime day, Set<String> species) {
+Tip tipOfTheDay(DateTime day, Set<TipSubject> subjects) {
   final count = daysUntil(day, now: DateTime(2026));
   final theme = TipTheme.values[count % TipTheme.values.length];
+  final round = count ~/ TipTheme.values.length;
   final candidates = [
     for (final tip in tips)
-      if (tip.theme == theme && tip.suits(species) && tip.inSeason(day))
-        tip,
+      if (tip.theme == theme && tip.suits(subjects) && tip.inSeason(day)) tip,
   ];
-  return candidates[count ~/ TipTheme.values.length % candidates.length];
+  final aboutAge = [
+    for (final tip in candidates)
+      if (tip.stage != null) tip,
+  ];
+  if (subjects.isEmpty || aboutAge.isEmpty) return candidates[round % candidates.length];
+  // A puppy won't stay one until every other tip had its day: one time out of two for these.
+  final chosen = round.isEven
+      ? aboutAge
+      : [
+          for (final tip in candidates)
+            if (tip.stage == null) tip,
+        ];
+  return chosen[round ~/ 2 % chosen.length];
 }
 
 const _dog = {'dog'};
@@ -170,6 +211,26 @@ const tips = [
     theme: TipTheme.travel,
     icon: Icons.inventory_2_outlined,
     species: _small,
+  ),
+  Tip(
+    'Trop jeune pour l\'étranger',
+    'Un chiot ou un chaton ne se vaccine contre la rage qu\'à partir de 12 semaines, puis il faut '
+        'attendre 21 jours. La plupart des pays d\'Europe, dont la France, le refusent avant : '
+        'vérifie l\'âge demandé sur service-public.gouv.fr.',
+    theme: TipTheme.travel,
+    icon: Icons.child_care_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Voyager quand on vieillit',
+    'Un animal âgé supporte moins bien les changements. Prévois plus de pauses, son couchage, et '
+        'ses repas comme ses médicaments à l\'heure habituelle. Avant un long trajet, fais le '
+        'point avec ton véto.',
+    theme: TipTheme.travel,
+    icon: Icons.airline_seat_recline_extra_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.senior,
   ),
 
   // Alimentation
@@ -309,6 +370,35 @@ const tips = [
     icon: Icons.restaurant_menu_outlined,
     species: _other,
   ),
+  Tip(
+    'Des repas de petit',
+    'Un chiot ou un chaton grandit vite avec un petit ventre. Donne-lui un aliment pour son âge, en '
+        'plusieurs petits repas par jour, puis de moins en moins en grandissant.',
+    theme: TipTheme.food,
+    icon: Icons.schedule_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Un grand chien grandit lentement',
+    'Trop nourri, un chiot de grande race grandit trop vite, et ses os en souffrent. Prends un '
+        'aliment pour chiots de grande race, et demande à ton véto quand passer à celui des '
+        'adultes : souvent après un an.',
+    theme: TipTheme.food,
+    icon: Icons.trending_up_outlined,
+    species: _dog,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Sa gamelle quand il vieillit',
+    'Un animal âgé qui bouge moins grossit vite, et un autre maigrit sans bruit. Pèse-le chaque '
+        'mois, et demande à ton véto avant de passer à un aliment pour senior : tout dépend de sa '
+        'santé.',
+    theme: TipTheme.food,
+    icon: Icons.balance_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.senior,
+  ),
 
   // Bien-être
   Tip(
@@ -422,6 +512,71 @@ const tips = [
     theme: TipTheme.wellbeing,
     icon: Icons.bathtub_outlined,
     species: _bird,
+  ),
+  Tip(
+    'Un chiot découvre le monde',
+    'Ses trois premiers mois comptent le plus. Fais-lui rencontrer des gens, des bruits et des chiens '
+        'bien vaccinés, sans jamais le forcer. Ton véto te dira où l\'emmener avant la fin de ses '
+        'vaccins.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.emoji_people_outlined,
+    species: _dog,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Un chiot propre, pas à pas',
+    'Sors-le au réveil, après chaque repas et après le jeu, puis félicite-le dehors. Un accident dans '
+        'le salon ? Nettoie sans le gronder : cela prend souvent plusieurs mois.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.door_front_door_outlined,
+    species: _dog,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Un chiot qui mâchouille tout',
+    'Il perd ses dents de lait entre trois et six mois environ, et mâcher le soulage. Donne-lui des '
+        'jouets assez souples pour garder la marque de ton ongle, et range les chaussures et les '
+        'câbles.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.extension_outlined,
+    species: _dog,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Tes mains ne sont pas des jouets',
+    'Un chaton qui attaque tes doigts fait sourire. Un chat adulte, beaucoup moins. Joue toujours '
+        'avec une canne à plumes ou une balle, et ne bouge plus s\'il attrape ta main.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.pan_tool_outlined,
+    species: _cat,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Une maison pour un vieux chat',
+    'Une litière à rebord bas, une marche vers sa place préférée, et ses gamelles au même étage que '
+        'son lit : moins il a à sauter, mieux il vit.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.stairs_outlined,
+    species: _cat,
+    stage: LifeStage.senior,
+  ),
+  Tip(
+    'Un vieux chien qui glisse',
+    'Carrelage et parquet deviennent difficiles pour lui. Pose des tapis antidérapants là où il se '
+        'lève, et une rampe stable pour monter en voiture.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.layers_outlined,
+    species: _dog,
+    stage: LifeStage.senior,
+  ),
+  Tip(
+    'Plus court, mais plus souvent',
+    'Un chien âgé a encore besoin de bouger. Remplace la grande balade par plusieurs petites, à son '
+        'rythme, et parle à ton véto s\'il traîne ou s\'il boite.',
+    theme: TipTheme.wellbeing,
+    icon: Icons.directions_walk_outlined,
+    species: _dog,
+    stage: LifeStage.senior,
   ),
 
   // Santé
@@ -551,6 +706,97 @@ const tips = [
     theme: TipTheme.health,
     icon: Icons.soup_kitchen_outlined,
     species: _bird,
+  ),
+  Tip(
+    'Ses premiers vaccins vont en série',
+    'Un chiot ou un chaton en reçoit plusieurs, à quelques semaines d\'intervalle : il n\'est bien '
+        'protégé qu\'à la fin. Note la date du prochain dans sa fiche pour ne pas la laisser passer.',
+    theme: TipTheme.health,
+    icon: Icons.vaccines_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Petit, on vermifuge plus souvent',
+    'Chiots et chatons attrapent des vers très tôt. Les vétos conseillent un vermifuge par mois '
+        'jusqu\'à six mois, puis selon son mode de vie. Le tien te dira lequel, et combien.',
+    theme: TipTheme.health,
+    icon: Icons.calendar_month_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Sa puce est obligatoire',
+    'En France, un chien doit être identifié avant quatre mois, et un chat avant sept mois. C\'est '
+        'aussi ce qui permet de te le rendre s\'il se perd.',
+    theme: TipTheme.health,
+    icon: Icons.qr_code_2_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Un chaton grandit vite',
+    'Les premières chaleurs peuvent arriver dès quatre mois. Parle de la stérilisation à ton véto à '
+        'cet âge-là, pour une femelle comme pour un mâle.',
+    theme: TipTheme.health,
+    icon: Icons.hourglass_bottom_outlined,
+    species: _cat,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Range les fils et les élastiques',
+    'Ficelle, laine, ruban : avalés par un chaton, ils peuvent bloquer son intestin. S\'il en '
+        'dépasse un bout, ne tire pas dessus et appelle un véto tout de suite.',
+    theme: TipTheme.health,
+    icon: Icons.gesture_outlined,
+    species: _cat,
+    stage: LifeStage.young,
+  ),
+  Tip(
+    'Avec l\'âge, deux visites par an',
+    'Pour un chien ou un chat âgé, beaucoup de vétos conseillent un bilan tous les six mois : une '
+        'année est longue à son âge, et un souci trouvé tôt se soigne mieux.',
+    theme: TipTheme.health,
+    icon: Icons.event_note_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.senior,
+  ),
+  Tip(
+    'Il a l\'air perdu la nuit ?',
+    'Un animal âgé qui tourne en rond, appelle la nuit ou se perd chez toi ne fait pas de caprice. '
+        'Parles-en à ton véto : cela se soulage souvent, et une douleur peut se cacher derrière.',
+    theme: TipTheme.health,
+    icon: Icons.explore_outlined,
+    species: _dogOrCat,
+    stage: LifeStage.senior,
+  ),
+  Tip(
+    'Un vieux chat qui ne saute plus',
+    'Il hésite, choisit des endroits plus bas, se toilette moins ? Ce n\'est pas seulement l\'âge : '
+        'il a peut-être mal. Filme-le chez toi, et montre la vidéo à ton véto.',
+    theme: TipTheme.health,
+    icon: Icons.videocam_outlined,
+    species: _cat,
+    stage: LifeStage.senior,
+  ),
+  Tip(
+    'Il mange bien, mais il maigrit',
+    'Chez un chat âgé, ce n\'est jamais normal. Prends rendez-vous sans attendre : une prise de sang '
+        'aide souvent à trouver pourquoi.',
+    theme: TipTheme.health,
+    icon: Icons.trending_down_outlined,
+    species: _cat,
+    stage: LifeStage.senior,
+  ),
+  Tip(
+    'Regarde ses griffes',
+    'Un vieux chat les use et les rentre moins bien. Trop longues, elles peuvent s\'enfoncer dans ses '
+        'coussinets : jette un œil chaque semaine, et demande à ton véto de te montrer comment les '
+        'couper.',
+    theme: TipTheme.health,
+    icon: Icons.content_cut_outlined,
+    species: _cat,
+    stage: LifeStage.senior,
   ),
 
   // Saison

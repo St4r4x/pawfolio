@@ -5,6 +5,9 @@ import '../weights.dart';
 /// What someone looking after the pet has to know.
 typedef PetCare = ({String? meals, String? habits, String? contact});
 
+/// When it needs more care than others.
+enum LifeStage { young, senior }
+
 class Pet {
   const Pet({
     required this.id,
@@ -65,6 +68,16 @@ class Pet {
   /// Its weight then says something from one month to the next, not against a target.
   bool get isGrowing =>
       !isInMemory && const {'dog', 'cat', 'rabbit'}.contains(species) && isYoung(birthDate);
+
+  /// Null in between, without an age, and for the species it says little about. A cat gets
+  /// old later than most dogs, for which it depends on their size.
+  LifeStage? lifeStage({DateTime? now}) {
+    final birthDate = this.birthDate;
+    final seniorAt = const {'dog': 8, 'cat': 10}[species];
+    if (birthDate == null || seniorAt == null) return null;
+    if (isYoung(birthDate, now: now)) return LifeStage.young;
+    return ageInMonths(birthDate, now: now) >= seniorAt * 12 ? LifeStage.senior : null;
+  }
 
   factory Pet.fromJson(Map<String, dynamic> json) => Pet(
         id: json['id'] as String,

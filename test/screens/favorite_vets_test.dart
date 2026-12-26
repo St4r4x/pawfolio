@@ -18,6 +18,7 @@ import 'package:pawfolio/vets/geocoding_service.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
 import 'package:pawfolio/vets/vet_search_service.dart';
 import 'package:pawfolio/widgets/labeled_field.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fake_records.dart';
 
@@ -33,6 +34,7 @@ void main() {
   Object? openFailure;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     opened = [];
     openFailure = null;
   });
