@@ -1,3 +1,8 @@
+# 1.9.0
+- **Note même sans réseau** : une prise, un soin ou un poids noté sans connexion est gardé, puis envoyé tout seul.
+- **Déjà donné par un proche ?** Sur Android, le rappel ne sonne plus, même si l'appli est fermée.
+- **Des notifications sur iPhone** : appuie sur « Recevoir les rappels » sur l'accueil. Il faut iOS 16.4 ou plus récent, et Pawfolio sur ton écran d'accueil.
+
 # 1.8.0
 - **Combien lui donner à manger** : la ration de ton chien ou de ton chat, par jour et par repas, selon son âge et son poids.
 - **Pas tous les jours** : un traitement se note aussi un jour sur deux, ou certains jours de la semaine.

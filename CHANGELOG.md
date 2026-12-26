@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-26
+
 ### Added
 - What is noted without a connection is kept on the phone, shows right away, reminders and
   widget included, and is sent once the connection is back. Photos, documents, a new pet, a
