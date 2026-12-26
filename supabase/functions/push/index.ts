@@ -25,7 +25,8 @@ type Notice = {
 };
 
 const SUPABASE = Deno.env.get("SUPABASE_URL")!;
-const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+/** Supabase gives its functions every secret key of the project, by name. */
+const KEY: string = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")!).default;
 
 /** Where Apple or Google can complain about what is sent. */
 const CONTACT = "https://github.com/St4r4x/pawfolio";
@@ -41,7 +42,7 @@ const HEADERS = {
 async function database(name: string, args: Record<string, unknown> = {}) {
   const answer = await fetch(`${SUPABASE}/rest/v1/rpc/${name}`, {
     method: "POST",
-    headers: { apikey: KEY, authorization: `Bearer ${KEY}`, "content-type": "application/json" },
+    headers: { apikey: KEY, "content-type": "application/json" },
     body: JSON.stringify(args),
   });
   if (!answer.ok) throw new Error(`${name}: ${answer.status} ${await answer.text()}`);

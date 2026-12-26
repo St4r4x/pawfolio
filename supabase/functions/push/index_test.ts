@@ -78,7 +78,9 @@ Deno.test("sends what is due, that only the phone can read", async () => {
       pushed.set(path, { headers: request.headers, body });
       return new Response(null, { status: { gone: 410, busy: 503 }[path] ?? 201 });
     }
-    assertEquals(request.headers.get("apikey"), "service");
+    // Refused as a bearer: it isn't a JWT.
+    assertEquals(request.headers.get("apikey"), "sb_secret_test");
+    assertEquals(request.headers.get("authorization"), null);
     const args = await request.json();
     switch (path) {
       case "keep_push_sender":
@@ -97,7 +99,7 @@ Deno.test("sends what is due, that only the phone can read", async () => {
     env: {
       DENO_SERVE_ADDRESS: "tcp:127.0.0.1:8912",
       SUPABASE_URL: DATABASE,
-      SUPABASE_SERVICE_ROLE_KEY: "service",
+      SUPABASE_SECRET_KEYS: JSON.stringify({ default: "sb_secret_test" }),
       NO_PROXY: "127.0.0.1",
     },
   }).spawn();
