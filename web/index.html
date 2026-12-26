@@ -41,6 +41,33 @@
   </div>
   <script>
     addEventListener('flutter-first-frame', () => document.getElementById('opening')?.remove());
+
+    // Opens the app without a connection. It opens as it was the last time, while a newer
+    // version is being fetched: shown at once if nobody has touched anything yet, and the
+    // next time otherwise. Whatever is being written would be lost.
+    if ('serviceWorker' in navigator) {
+      const worker = navigator.serviceWorker;
+      const wasKept = worker.controller !== null;
+      let isUntouched = true;
+      addEventListener('pointerdown', () => { isUntouched = false; }, { capture: true, once: true });
+      worker.addEventListener('controllerchange', () => {
+        // Not while Google's answer is still in the address: it is only good once.
+        const isSigningIn = /[?&#](code|access_token)=/.test(location.href);
+        if (wasKept && isUntouched && !isSigningIn) location.reload();
+      });
+      addEventListener('load', async () => {
+        try {
+          const kept = await worker.register('service_worker.js');
+          // An iPhone rarely closes the app: it comes back to it.
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') kept.update().catch(() => {});
+          });
+        } catch (error) {
+          // A private tab may refuse. The app then needs a connection.
+          console.warn(error);
+        }
+      });
+    }
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

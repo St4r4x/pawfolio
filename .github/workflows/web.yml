@@ -33,6 +33,8 @@ jobs:
           flutter build web --release --no-web-resources-cdn --base-href /pawfolio/ \
             --build-number="$(git rev-list --count HEAD)" \
             --dart-define-from-file=config/release.json
+      # Lets the page open without a connection.
+      - run: dart run tool/service_worker.dart build/web
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
