@@ -96,6 +96,21 @@ class FakeTreatments extends _Store<Treatment> implements TreatmentsRepository {
   /// Set to have someone else tick the next dose first, which the app hasn't heard of.
   DoseTick? tickedBefore;
 
+  /// The ones whose stock was counted again.
+  final counted = <String>[];
+
+  @override
+  Future<void> update(Treatment row, {bool counted = false}) async {
+    if (counted) this.counted.add(row.id);
+    await super.update(row);
+  }
+
+  @override
+  Future<void> restock(String id, double bought) {
+    final course = rows.firstWhere((row) => row.id == id);
+    return super.update(_copy(course, stock: (course.stock ?? 0) + bought, given: course.given));
+  }
+
   @override
   Future<DoseTick?> give(String id, Dose dose) async {
     final before = tickedBefore;
@@ -109,16 +124,15 @@ class FakeTreatments extends _Store<Treatment> implements TreatmentsRepository {
   Future<void> _tick(String id, Dose dose, DoseTick? tick) {
     final course = rows.firstWhere((row) => row.id == id);
     final ticked = (day: dose.day, number: dose.number);
-    return update(
-      Treatment(
-        id: course.id,
-        petId: course.petId,
-        type: course.type,
-        name: course.name,
-        dateGiven: course.dateGiven,
-        notes: course.notes,
-        doseTimes: course.doseTimes,
-        lastDay: course.lastDay,
+    final before = course.given.containsKey(ticked) ? 1 : 0;
+    return super.update(
+      _copy(
+        course,
+        // As the database counts.
+        stock: switch (course.stock) {
+          final stock? => stock + (before - (tick == null ? 0 : 1)) * course.stockPerDose,
+          null => null,
+        },
         given: {
           for (final MapEntry(:key, :value) in course.given.entries)
             if (key != ticked) key: value,
@@ -127,6 +141,28 @@ class FakeTreatments extends _Store<Treatment> implements TreatmentsRepository {
       ),
     );
   }
+
+  static Treatment _copy(
+    Treatment course, {
+    required double? stock,
+    required Map<GivenDose, DoseTick> given,
+  }) => Treatment(
+    id: course.id,
+    petId: course.petId,
+    type: course.type,
+    name: course.name,
+    amount: course.amount,
+    dateGiven: course.dateGiven,
+    notes: course.notes,
+    doseTimes: course.doseTimes,
+    lastDay: course.lastDay,
+    everyDays: course.everyDays,
+    weekdays: course.weekdays,
+    stock: stock,
+    stockPerDose: course.stockPerDose,
+    price: course.price,
+    given: given,
+  );
 }
 
 class FakeVetVisits extends _Store<VetVisit> implements VetVisitsRepository {

@@ -60,7 +60,7 @@ List<String> treatmentFields(Treatment t) => [
         ?t.amount,
         if (t.isCourse)
           [
-            t.dailyLabel,
+            t.scheduleLabel,
             if (t.lastDay case final lastDay?) "jusqu'au ${shortDate(lastDay)}",
           ].join(', '),
         ?t.notes,

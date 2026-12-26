@@ -55,7 +55,7 @@ class _FakeTreatmentsRepository extends Fake implements TreatmentsRepository {
   Future<void> create(Treatment treatment) async {}
 
   @override
-  Future<void> update(Treatment treatment) async => onUpdate(treatment);
+  Future<void> update(Treatment treatment, {bool counted = false}) async => onUpdate(treatment);
 
   @override
   Future<void> delete(String id) async {}

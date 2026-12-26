@@ -16,6 +16,7 @@ IconData reminderIcon(ReminderSource source) => switch (source) {
   ReminderSource.treatment => Icons.medication_outlined,
   ReminderSource.vetVisit => Icons.medical_services_outlined,
   ReminderSource.weighing => Icons.monitor_weight_outlined,
+  ReminderSource.stock => Icons.inventory_2_outlined,
 };
 
 /// Which buttons a [ReminderTile] offers.
@@ -83,7 +84,7 @@ class ReminderTile extends ConsumerWidget {
         .replaceAll(RegExp(' (?=h\\b)'), '\u00a0');
     final below = [
       if (!inline) ?done,
-      if (actions == ReminderTileActions.all && !item.isAppointment && item.dose == null)
+      if (actions == ReminderTileActions.all && item.canBePostponed)
         ReminderPostponeButton(item),
     ];
     final showDone = !(onHome && item.isAppointment && !isToday);
@@ -112,7 +113,7 @@ class ReminderTile extends ConsumerWidget {
           text: '${item.petName} · ',
           children: [
             TextSpan(
-              text: due[0].toLowerCase() + due.substring(1),
+              text: uncapitalized(due),
               style: TextStyle(color: tone.strong, fontWeight: FontWeight.w700),
             ),
           ],

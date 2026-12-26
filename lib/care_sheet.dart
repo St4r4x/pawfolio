@@ -31,8 +31,8 @@ typedef CareTask = ({String label, String when, String? notes});
 /// How far to look ahead when nobody said when the stay ends.
 const _defaultStay = 30;
 
-/// What is due during the stay, among a pet's own [reminders]. Vaccinations and
-/// weighings are left out: they are not for the person who keeps the pet.
+/// What is due during the stay, among a pet's own [reminders]. Vaccinations, weighings and
+/// what to buy are left out: they are not for the person who keeps the pet.
 List<CareTask> careTasks({
   required Iterable<DueItem> reminders,
   required Iterable<Treatment> treatments,
@@ -44,14 +44,18 @@ List<CareTask> careTasks({
   final last = until ?? DateTime(start.year, start.month, start.day + _defaultStay);
   final notes = {for (final treatment in treatments) treatment.id: treatment.notes};
   return [
-    // Every day comes first: there is no missing it.
+    // Every day comes first: there is no missing it. One that skips days may have none
+    // during the stay.
     for (final treatment in treatments)
-      if (treatment.isUnderWay(now: start) && daysUntil(treatment.dateGiven, now: last) <= 0)
+      if (treatment.firstDayFrom(start) case final first? when daysUntil(first, now: last) <= 0)
         (
           label: withAmount(treatment.name, treatment.amount),
           when: [
-            treatment.dailyLabel,
-            if (daysUntil(treatment.dateGiven, now: start) > 0)
+            treatment.scheduleLabel,
+            // Nothing else tells which days, for one out of two.
+            if (treatment.everyDays != null)
+              'à partir du ${weekdayDate(first)}'
+            else if (daysUntil(treatment.dateGiven, now: start) > 0)
               'à partir du ${weekdayDate(treatment.dateGiven)}',
             if (treatment.lastDay case final lastDay? when daysUntil(lastDay, now: last) <= 0)
               "jusqu'au ${weekdayDate(lastDay)} inclus",
@@ -61,6 +65,7 @@ List<CareTask> careTasks({
     for (final item in reminders)
       if (item.source != ReminderSource.vaccination &&
           item.source != ReminderSource.weighing &&
+          item.source != ReminderSource.stock &&
           item.dose == null &&
           daysUntil(item.dueDate, now: start) >= 0 &&
           daysUntil(item.dueDate, now: last) <= 0)

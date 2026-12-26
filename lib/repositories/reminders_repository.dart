@@ -13,8 +13,8 @@ class RemindersRepository {
   final SupabaseClient _client;
   final LoadRows _load;
 
-  /// What is due, the next dose of each treatment over several days, and the next
-  /// weighings.
+  /// What is due, the next dose of each treatment over several days, those to buy again,
+  /// and the next weighings.
   Future<List<DueItem>> fetchUpcoming(Map<String, String> petNamesById, {DateTime? now}) async {
     // Unlike the other kind of wait, this one fails with the error itself, which
     // errorMessage knows about.
@@ -33,13 +33,16 @@ class RemindersRepository {
       () => _client
           .from('treatments')
           .select('*, treatment_doses(day, number, given_by, given_at)')
-          .not('dose_times', 'is', null)
+          .or('dose_times.not.is.null,spaced_times.not.is.null')
           .or('last_day.is.null,last_day.gte.$yesterday')
           .gte('treatment_doses.day', yesterday),
     );
     return [
       for (final course in rows.map(Treatment.fromJson))
-        ?DueItem.nextDose(course, petName: petNamesById[course.petId] ?? '?', now: now),
+        if (petNamesById[course.petId] ?? '?' case final petName) ...[
+          ?DueItem.nextDose(course, petName: petName, now: now),
+          ?DueItem.restock(course, petName: petName, now: now),
+        ],
     ];
   }
 

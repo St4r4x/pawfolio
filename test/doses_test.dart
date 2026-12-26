@@ -13,6 +13,8 @@ Treatment _course({
   bool endless = false,
   List<TimeOfDay> times = const [_morning, _evening],
   Iterable<GivenDose> given = const {},
+  int? everyDays,
+  List<int> weekdays = const [],
 }) => Treatment(
   id: 't1',
   petId: 'p1',
@@ -21,6 +23,8 @@ Treatment _course({
   dateGiven: from ?? DateTime(2026, 12, 24),
   doseTimes: times,
   lastDay: endless ? null : lastDay ?? DateTime(2026, 12, 30),
+  everyDays: everyDays,
+  weekdays: weekdays,
   given: {for (final dose in given) dose: (by: null, at: null)},
 );
 
@@ -128,7 +132,7 @@ void main() {
   test('says how it goes', () {
     final course = _course(lastDay: DateTime(2027, 1, 2));
     expect(course.rhythmLabel, '2 fois par jour');
-    expect(course.dailyLabel, 'Chaque jour à 8 h et 20 h');
+    expect(course.scheduleLabel, 'Chaque jour à 8 h et 20 h');
     expect(course.periodLabel, 'du 24 déc. au 2 janv. 2027');
     expect(course.progressLabel(now: DateTime(2026, 12, 22)), 'commence le 24 déc.');
     expect(course.progressLabel(now: DateTime(2026, 12, 23)), 'commence demain');
@@ -145,5 +149,68 @@ void main() {
       '8 h, 14 h 30 et 20 h',
     );
     expect(timesLabel(const [_morning]), '8 h');
+  });
+
+  group('a treatment that skips days', () {
+    // 24 December 2026 is a Thursday.
+    List<String> days(Treatment course, {DateTime? now}) => [
+      for (final dose in course.dosesToCome(now: now ?? DateTime(2026, 12, 24)).take(5))
+        '${dose.day.day}/${dose.day.month} ${dose.time.hour} h',
+    ];
+
+    test('one day out of two counts from the first', () {
+      final course = _course(times: const [_morning], everyDays: 2, endless: true);
+      expect(days(course), ['24/12 8 h', '26/12 8 h', '28/12 8 h', '30/12 8 h', '1/1 8 h']);
+      expect(course.dosesOn(DateTime(2026, 12, 25)), isEmpty);
+      expect(course.dosesOn(DateTime(2026, 12, 26)), hasLength(1));
+      // Nor before it starts.
+      expect(course.dosesOn(DateTime(2026, 12, 22)), isEmpty);
+    });
+
+    test('keeps to its days when the clocks change', () {
+      final course = _course(
+        from: DateTime(2027, 3, 26),
+        times: const [_morning],
+        everyDays: 2,
+        endless: true,
+      );
+      expect(days(course, now: DateTime(2027, 3, 26)).take(3), [
+        '26/3 8 h',
+        '28/3 8 h',
+        '30/3 8 h',
+      ]);
+    });
+
+    test('some days of the week, until the last day', () {
+      final course = _course(weekdays: const [1, 5], lastDay: DateTime(2026, 12, 29));
+      expect(days(course), ['25/12 8 h', '25/12 20 h', '28/12 8 h', '28/12 20 h']);
+      expect(course.firstDayFrom(DateTime(2026, 12, 20)), DateTime(2026, 12, 25));
+      expect(course.firstDayFrom(DateTime(2026, 12, 26)), DateTime(2026, 12, 28));
+      expect(course.firstDayFrom(DateTime(2026, 12, 29)), isNull);
+    });
+
+    test('a dose can be given a day late, not two', () {
+      final course = _course(times: const [_morning], everyDays: 2);
+      expect(next(course, DateTime(2026, 12, 25, 7, 59)), DateTime(2026, 12, 24, 8));
+      expect(next(course, DateTime(2026, 12, 25, 8)), DateTime(2026, 12, 26, 8));
+    });
+
+    test('is over after its last dose, whatever is left of the days', () {
+      final course = _course(weekdays: const [1], lastDay: DateTime(2027, 1, 2));
+      expect(next(course, DateTime(2026, 12, 29, 12)), isNull);
+    });
+
+    test('says which days', () {
+      expect(_course(everyDays: 2, times: const [_morning]).rhythmLabel, 'un jour sur deux');
+      expect(_course(everyDays: 2).rhythmLabel, '2 fois, un jour sur deux');
+      expect(_course(everyDays: 3).daysLabel, 'tous les 3 jours');
+      expect(_course(weekdays: const [1, 3, 5]).rhythmLabel, '2 fois, lundi, mercredi et vendredi');
+      expect(_course(everyDays: 2).scheduleLabel, 'Un jour sur deux à 8 h et 20 h');
+      expect(
+        _course(weekdays: const [1, 4], times: const [_morning]).scheduleLabel,
+        'Lundi et jeudi à 8 h',
+      );
+      expect(_course(weekdays: const [7]).scheduleLabel, 'Chaque dimanche à 8 h et 20 h');
+    });
   });
 }

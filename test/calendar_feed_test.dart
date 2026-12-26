@@ -80,7 +80,16 @@ void main() {
   });
 
   group('a treatment over several days', () {
-    Treatment course({DateTime? lastDay, Iterable<GivenDose> given = const {}}) => Treatment(
+    Treatment course({
+      DateTime? lastDay,
+      Iterable<GivenDose> given = const {},
+      int? everyDays,
+      List<int> weekdays = const [],
+      double? stock,
+    }) => Treatment(
+      everyDays: everyDays,
+      weekdays: weekdays,
+      stock: stock,
       id: 't1',
       petId: 'p1',
       type: 'other',
@@ -107,6 +116,42 @@ void main() {
       expect(both.first, contains(r'SUMMARY:Rex : Cardalis\, ½ comprimé'));
       expect(both.first, contains('TRIGGER:PT0H0M'));
       expect(both.last, contains('DTSTART:20261225T200000'));
+    });
+
+    test('comes back on its own days when it skips some', () {
+      String? rule(Treatment course) => events([
+        DueItem.nextDose(course, petName: 'Rex', now: now)!,
+      ]).first.where((line) => line.startsWith('RRULE') || line.startsWith('DTSTART')).join(' ');
+
+      // From the 20th on, one day out of two: the 24th, whose evening dose is over, then
+      // the 26th.
+      expect(
+        rule(course(everyDays: 2)),
+        'DTSTART:20261226T080000 RRULE:FREQ=DAILY;INTERVAL=2',
+      );
+      expect(
+        rule(course(weekdays: const [1, 3], lastDay: DateTime(2027, 1, 31))),
+        'DTSTART:20261228T080000 RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270131T235959',
+      );
+    });
+
+    test('has a line of its own when it has to be bought again', () {
+      List<String> restock(double stock) =>
+          events([DueItem.restock(course(stock: stock), petName: 'Rex', now: now)!]).single;
+
+      // Until the 14th: said a week before.
+      expect(
+        restock(40),
+        containsAllInOrder([
+          'UID:stock-t1@pawfolio',
+          'DTSTART;VALUE=DATE:20270107',
+          'SUMMARY:Rex : Cardalis à racheter',
+          'TRIGGER:PT9H0M',
+        ]),
+      );
+      // Too late for that: two days before, then the day there is none left.
+      expect(restock(10), contains('DTSTART;VALUE=DATE:20261228'));
+      expect(restock(2), contains('DTSTART;VALUE=DATE:20261226'));
     });
 
     test('leaves out what was given', () {

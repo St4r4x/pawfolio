@@ -163,6 +163,7 @@ void main() {
         'one_tap': true,
         'subject': subject('2026-12-24', 1),
         'daily': '8 h et 20 h',
+        'days': null,
         'last_day': '2026-12-25',
         'doses': [
           for (final (day, number, time, ready, until) in [

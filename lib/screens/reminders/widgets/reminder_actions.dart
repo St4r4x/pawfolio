@@ -16,6 +16,7 @@ import '../../../providers/treatments_provider.dart';
 import '../../../providers/vaccinations_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
 import '../../../reminders.dart';
+import '../../records/restock_form.dart';
 import '../../records/treatment_form.dart';
 import '../../records/vaccination_form.dart';
 import '../../records/vet_visit_form.dart';
@@ -24,9 +25,8 @@ import '../../../widgets/already_given.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/date_field.dart';
 
-/// The main action on a reminder. A weighing opens its form. For a vaccination or a
-/// treatment, "Fait"
-/// opens the new record already filled in: saving it is the second and last
+/// The main action on a reminder. A weighing opens its form, and so does what was bought.
+/// For a vaccination or a treatment, "Fait" opens the new record already filled in: saving it is the second and last
 /// tap. A dose has nothing to fill in: one tap is enough. An appointment has
 /// nothing to renew, only details to change.
 class ReminderDoneButton extends StatefulWidget {
@@ -46,11 +46,10 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label) = switch (widget.item) {
-      DueItem(dose: _?) => (Icons.check, 'Donné'),
-      DueItem(isAppointment: true) => (Icons.edit_outlined, 'Modifier'),
-      DueItem(source: ReminderSource.weighing) => (Icons.monitor_weight_outlined, 'Peser'),
-      _ => (Icons.check, 'Fait'),
+    final icon = switch (widget.item.source) {
+      ReminderSource.vetVisit => Icons.edit_outlined,
+      ReminderSource.weighing => Icons.monitor_weight_outlined,
+      _ => Icons.check,
     };
     return _ReminderButton(
       icon: _loading
@@ -59,7 +58,7 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : Icon(icon, size: 18),
-      label: widget.label ?? label,
+      label: widget.label ?? doneLabel(widget.item),
       filled: true,
       onPressed: _loading
           ? null
@@ -112,6 +111,9 @@ Future<Widget> _formFor(ProviderContainer container, DueItem item) async => swit
     existing: await _find<VetVisit>(container, item, vetVisitsProvider, (record) => record.id),
   ),
   ReminderSource.weighing => WeightForm(petId: item.petId),
+  ReminderSource.stock => RestockForm(
+    await _find<Treatment>(container, item, treatmentsProvider, (record) => record.id),
+  ),
 };
 
 /// Ticks the doses that [items] are about, all for the same pet. Once it goes wrong or is
@@ -198,7 +200,15 @@ Future<void> _openForm(
   unawaited(HapticFeedback.mediumImpact());
   messenger
     ..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text("${item.label} : c'est noté pour ${item.petName}.")));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          item.source == ReminderSource.stock
+              ? 'Stock noté pour ${item.petName}.'
+              : "${item.label} : c'est noté pour ${item.petName}.",
+        ),
+      ),
+    );
 }
 
 /// "Reporter": the reminder comes back in a day, a week, or on a date of choice. The
@@ -238,8 +248,9 @@ Future<void> postponeReminder(BuildContext context, DueItem item) async {
         await container.read(petsRepositoryProvider).postponeWeighing(petId, until);
         container.invalidate(petsProvider);
       case ReminderSource.treatment:
-      // Not offered for an appointment.
+      // Not offered for an appointment, nor for what there is to buy.
       case ReminderSource.vetVisit:
+      case ReminderSource.stock:
         await container.read(treatmentsRepositoryProvider).snooze(recordId, until);
         container.invalidate(treatmentsProvider(petId));
     }

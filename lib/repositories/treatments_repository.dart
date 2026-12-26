@@ -39,11 +39,24 @@ class TreatmentsRepository {
             'given_at': tick.at?.toUtc().toIso8601String(),
           },
       ], ignoreDuplicates: true);
+      // Each of these was taken off what is left once more.
+      if (treatment.stock case final stock?) {
+        await _client.from('treatments').update({'stock': stock}).eq('id', treatment.id);
+      }
     }
   }
 
-  Future<void> update(Treatment treatment) async {
-    await _client.from('treatments').update(treatment.toInsertJson()).eq('id', treatment.id);
+  /// Leaves what is left of it alone, unless it was [counted] again: someone may be ticking
+  /// a dose in the meantime.
+  Future<void> update(Treatment treatment, {bool counted = false}) async {
+    final row = treatment.toInsertJson();
+    if (!counted) row.remove('stock');
+    await _client.from('treatments').update(row).eq('id', treatment.id);
+  }
+
+  /// Adds what was [bought] to what is left.
+  Future<void> restock(String id, double bought) async {
+    await _client.rpc<void>('restock_treatment', params: {'treatment': id, 'bought': bought});
   }
 
   Future<void> delete(String id) async {

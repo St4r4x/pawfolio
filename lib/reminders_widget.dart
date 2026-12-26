@@ -70,17 +70,15 @@ String widgetReminders(List<DueItem> items, {DateTime? now}) => jsonEncode([
       'appointment': item.isAppointment,
       // An appointment only has to be waited for.
       if (!item.isAppointment) ...{
-        'button': switch (item.source) {
-          ReminderSource.weighing => 'Peser',
-          _ when item.dose != null => 'Donné',
-          _ => 'Fait',
-        },
+        'button': doneLabel(item),
         'one_tap': settlesInOneTap(item),
         'subject': NoticeTap.payloadOf([(item: item, dose: item.dose)]),
       },
       // What the widget says from tomorrow on, until the app is opened again.
       if (item.course case final course?) ...{
         'daily': timesLabel(course.doseTimes),
+        // Null for every day.
+        'days': course.daysLabel,
         'last_day': course.lastDay == null ? null : dateOnly(course.lastDay!),
         'doses': [
           for (final dose in course.dosesToCome(now: now).take(_keptDoses))

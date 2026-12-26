@@ -168,6 +168,8 @@ final _heart = Treatment(
   name: 'Cardalis',
   dateGiven: DateTime(2026, 3, 2),
   amount: '½ comprimé',
+  stock: 6,
+  stockPerDose: 0.5,
   notes: 'Avec le repas',
   doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
   given: {
@@ -493,6 +495,9 @@ final _weighRex = find.byWidgetPredicate(
   (widget) => widget is Text && widget.semanticsLabel == 'Peser Rex',
 );
 
+/// The whole of it, for the page not to stop in its middle.
+final _someDays = find.widgetWithText(ChoiceChip, 'Certains jours');
+
 /// The home screen, without a connection.
 const _offline = '/?hors-ligne';
 
@@ -553,7 +558,9 @@ final datedScreens = <String, (String, List<Finder>)>{
       find.text('Traitements').first,
       find.text('Ajouter'),
       find.text('7 jours'),
-      find.text('3 fois'),
+      find.text('Un jour sur deux'),
+      // The whole of it, for the page not to stop in its middle.
+      find.widgetWithText(ChoiceChip, '3 fois'),
     ],
   ),
 };
@@ -578,6 +585,14 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'formulaire_traitement': (
     '/',
     [_rex, find.text('Traitements').first, find.text('Amoxicilline')],
+  ),
+  'formulaire_cure': (
+    '/',
+    [_rex, find.text('Traitements').first, find.text('Cardalis'), _someDays],
+  ),
+  'stock': (
+    '/',
+    [_rex, find.text('Traitements').first, find.text("J'en ai racheté")],
   ),
   'formulaire_animal': ('/', [find.text('Noisette'), find.byTooltip('Modifier Noisette')]),
   'formulaire_visite': (

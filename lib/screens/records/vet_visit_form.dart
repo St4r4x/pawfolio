@@ -23,6 +23,7 @@ import '../../widgets/documents_field.dart';
 import '../../widgets/inline_error.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
+import '../../widgets/price_field.dart';
 import '../../widgets/vet_field.dart';
 
 class VetVisitForm extends ConsumerStatefulWidget {
@@ -45,12 +46,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
   );
   late final _reason = TextEditingController(text: widget.existing?.reason);
   late final _notes = TextEditingController(text: widget.existing?.notes);
-  late final _price = TextEditingController(
-    text: switch (widget.existing?.price) {
-      final price? => priceLabel(price, unit: false),
-      null => null,
-    },
-  );
+  late final _price = PriceField.controllerFor(widget.existing?.price);
   late final _vet = switch (widget.existing) {
     VetVisit(:final vetId) => VetChoice.of(vetId),
     null => VetChoice.suggested(),
@@ -92,10 +88,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
 
   String? _problem() {
     if (_reason.text.trim().isEmpty) return 'Indique le motif du rendez-vous.';
-    if (_price.text.trim().isNotEmpty && parsePrice(_price.text) == null) {
-      return 'Vérifie le prix, par exemple 45,50.';
-    }
-    return null;
+    return PriceField.problemWith(_price);
   }
 
   /// Only a saved appointment, as it is in the app: the calendar takes over the
@@ -180,18 +173,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
           ],
         ),
         VetField(_vet, withActions: true),
-        LabeledField(
-          label: 'Prix (facultatif)',
-          child: TextField(
-            controller: _price,
-            decoration: const InputDecoration(
-              suffixText: '€',
-              // Otherwise "€" only shows once something is typed.
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-            ),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          ),
-        ),
+        PriceField(_price),
         // The same notes before and after: the answers go below the questions.
         if (isAppointmentOver(_date, _time))
           NotesField(controller: _notes, hint: 'Conseils, ordonnance…')
