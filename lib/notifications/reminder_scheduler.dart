@@ -92,16 +92,17 @@ class ReminderScheduler {
     final canBeExact = await _android?.canScheduleExactNotifications() ?? false;
     var scheduled = 0;
     for (final notice in noticesOf(items, notices, now: now)) {
-      // Its time came while the others were being scheduled. The plugin refuses it, and the
-      // next ones would be lost with it.
-      if (!notice.at.isAfter(this.now())) continue;
+      // Its time may come while the others are being scheduled, after its first version was
+      // cancelled. The plugin refuses it then, and the next ones would be lost with it.
+      final soonest = this.now().add(const Duration(seconds: 2));
+      final at = notice.at.isAfter(soonest) ? notice.at : soonest;
       final id = _idAt(notice.at, scheduled++);
       subjects['$id'] = [
         for (final (:item, :dose) in notice.announced) _subjectOf(item, dose),
       ];
       await _schedule(
         id,
-        notice.at,
+        at,
         title: notice.petName,
         lines: notice.lines,
         shownFor: notice.until?.difference(notice.at),
@@ -126,8 +127,8 @@ class ReminderScheduler {
       await _schedule(
         _idAt(next.at, scheduled++),
         next.at,
-        title: 'Un traitement est en cours',
-        lines: const ['Ouvre Pawfolio pour continuer à recevoir ses rappels.'],
+        title: pausedTitle,
+        lines: const [pausedText],
       );
     }
     await prefs.setString(_subjectsKey, jsonEncode(subjects));

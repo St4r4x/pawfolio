@@ -16,6 +16,7 @@ import 'providers/notices_provider.dart';
 import 'providers/offline_provider.dart';
 import 'providers/outbox_provider.dart';
 import 'providers/problems_provider.dart';
+import 'providers/push_provider.dart';
 import 'providers/reminder_sync_provider.dart';
 import 'providers/reminders_widget_provider.dart';
 import 'providers/resume_refresh_provider.dart';
@@ -102,6 +103,7 @@ class PawfolioApp extends ConsumerWidget {
       if (asked) askAboutNotices(ref);
     });
     ref.watch(calendarSyncProvider);
+    ref.watch(pushSyncProvider);
     ref.watch(resumeRefreshProvider);
     ref.watch(offlineRecordsProvider);
     ref.watch(outboxRetryProvider);

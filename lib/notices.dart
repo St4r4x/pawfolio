@@ -192,25 +192,37 @@ DateTime nextCheck(Iterable<Notice> notices, {required DateTime now}) => notices
       (first, at) => at.isBefore(first) ? at : first,
     );
 
-/// One line for each day or time: "Milbemax", then "Demain à 8 h 30 : Contrôle".
-List<String> _linesOf(List<Announced> announced, DateTime at) {
-  final titles = <String?, List<String>>{};
-  for (final (:item, :dose) in announced) {
-    final day = switch (item) {
+/// What the phone says once there are too many doses to plan them all. The app has to be
+/// opened again.
+const pausedTitle = 'Un traitement est en cours';
+const pausedText = 'Ouvre Pawfolio pour continuer à recevoir ses rappels.';
+
+/// What is said [at] that time about one of the things announced together, and the day or time
+/// to say it with. Null for what is to be done today.
+({String? day, String text}) partOf(Announced announced, DateTime at) {
+  final (:item, :dose) = announced;
+  return (
+    day: switch (item) {
       _ when dose != null => 'À donner à ${timeLabel(dose.time)}',
       // An appointment is only useful with its day and time.
       DueItem(isAppointment: true) => dueLabel(item, now: at),
       // Nothing is due yet: how long is left is said with it.
       DueItem(source: ReminderSource.stock) => null,
       _ => daysUntil(item.dueDate, now: at) == 0 ? null : dueLabel(item, now: at),
-    };
-    titles
-        .putIfAbsent(day, () => [])
-        .add(
-          item.source == ReminderSource.stock
-              ? '${item.title}, ${uncapitalized(dueLabel(item, now: at))}'
-              : item.title,
-        );
+    },
+    text: item.source == ReminderSource.stock
+        ? '${item.title}, ${uncapitalized(dueLabel(item, now: at))}'
+        : item.title,
+  );
+}
+
+/// One line for each day or time: "Milbemax", then "Demain à 8 h 30 : Contrôle". The function
+/// take_due_push_notices, in the database, does the same.
+List<String> _linesOf(List<Announced> announced, DateTime at) {
+  final titles = <String?, List<String>>{};
+  for (final one in announced) {
+    final (:day, :text) = partOf(one, at);
+    titles.putIfAbsent(day, () => []).add(text);
   }
   return [
     // To be done today, it doesn't say so. After the others, it would seem to be for

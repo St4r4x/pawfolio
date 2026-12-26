@@ -28,12 +28,23 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
+  # What the server sends to the phones that use the web version.
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.10
+      - run: deno test -A supabase/functions/push
+
   # Builds the app when pubspec.yaml on main has a new version: changes wait there
   # to be published together, so that people don't download the app for each one.
   # The signing key stays out of this job: every package and action used here could
   # read it.
   build:
-    needs: test
+    needs: [test, push]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30

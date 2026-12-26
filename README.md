@@ -82,14 +82,17 @@ Safari, puis s'ajoute à l'écran d'accueil.
 2. Touche **Partager**, puis **Sur l'écran d'accueil**, puis **Ajouter**.
 3. Ouvre Pawfolio depuis sa nouvelle icône, et touche **Continuer avec Google**.
 4. Ajoute ton animal et ses premiers rappels, puis touche **Recevoir les rappels** sur
-   l'accueil : ils arrivent dans le calendrier de l'iPhone, avec une alerte.
+   l'accueil, et **Autoriser**. L'iPhone te prévient alors, même Pawfolio fermé.
+
+Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une alerte.
 
 **Mises à jour.** Il n'y a rien à faire : c'est toujours la dernière version qui s'ouvre.
 
 **Ce qui change par rapport à Android :**
 
-- les rappels passent par le calendrier, qui peut mettre quelques heures à suivre un
-  changement ;
+- les rappels ont besoin de réseau pour arriver, à cinq minutes près ;
+- ce qu'un proche ajoute n'est annoncé qu'une fois Pawfolio rouvert sur ton iPhone. Ce qu'il a
+  coché, lui, ne l'est plus ;
 - pas de widget ni de lecteur de code-barres ;
 - sans réseau, un PDF s'ouvre en le partageant avec une autre app.
 
@@ -101,8 +104,8 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - **Reminders**: a notification on the day, and the evening before a visit, at the
   times you choose, and at the exact time of a dose; one tap to say it is done and plan
   the next one; a calendar of the month; when to weigh a pet again; and a widget for the
-  phone's home screen, where a treatment is ticked without opening the app. On Android, what
-  someone else in the household has done isn't announced any more, even with the app closed
+  phone's home screen, where a treatment is ticked without opening the app. What someone else
+  in the household has done isn't announced any more, even with the app closed
 - **Stock**: what is left of a treatment, and a reminder before it runs out
 - **Expenses**: what a pet costs each year, and what for
 - **Food**: how much to give a dog or a cat each day, from its age, its weight and what the bag
@@ -144,8 +147,9 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - Flutter + Riverpod + go_router
 - Supabase (auth, Postgres) via `supabase_flutter`
 - Local notifications (`flutter_local_notifications`) for upcoming reminders
-- On an iPhone, the same app built for the web, with a calendar to subscribe to in place of
-  notifications
+- On an iPhone, the same app built for the web. A browser can't plan a notification: the app
+  leaves what to announce in the database, which has an Edge Function (`supabase/functions/push`)
+  send it in time, encrypted (Web Push). Older iPhones subscribe to a calendar instead
 - A home screen widget in Kotlin, without a package
 
 ## Getting started
@@ -174,7 +178,13 @@ change, redraw them and look at the result:
 flutter test --update-goldens test/golden
 ```
 
-CI runs `flutter analyze` and `flutter test` on every push. When `main` has a new
+The function that sends the notifications of the web version has a test of its own:
+
+```bash
+deno test -A supabase/functions/push
+```
+
+CI runs `flutter analyze` and both tests on every push. When `main` has a new
 `version` in `pubspec.yaml`, it then builds the app, signs it, and publishes it as
 a GitHub release, which the installed app offers to download. Changes merged in
 between wait for the next version. The web version goes online along with it, on GitHub
@@ -188,7 +198,11 @@ shipping the matching app version:
 
 ```bash
 supabase db push
+supabase functions deploy push    # sends the notifications of the web version
 ```
+
+The function makes its own key pair the first time the app asks for the public one, and keeps it
+in the database, which then calls it every five minutes when something is due.
 
 For the links in emails to reopen the Android app, add
 `com.pawfolio.pawfolio://reset-password` and

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../error_message.dart';
 import '../providers/calendar_feed_provider.dart';
 import '../providers/link_opener_provider.dart';
+import '../providers/push_provider.dart';
 import 'confirm_dialog.dart';
 
 /// Offers to follow the reminders in the phone's calendar, where a browser can't send
@@ -131,8 +132,11 @@ class _CalendarSheet extends ConsumerWidget {
             Text('Tes rappels dans ton calendrier', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(
-              "Ici, Pawfolio ne peut pas t'envoyer de notification. Ton calendrier, si : "
-              'abonne-toi une fois, et il suivra tes rappels.',
+              ref.watch(pushProvider).value == PushState.on
+                  ? 'Pawfolio te prévient déjà par des notifications. Avec les alertes de ton '
+                        "calendrier, tu l'es deux fois : tu peux arrêter celles-ci."
+                  : "Ici, Pawfolio ne peut pas t'envoyer de notification. Ton calendrier, si : "
+                        'abonne-toi une fois, et il suivra tes rappels.',
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),

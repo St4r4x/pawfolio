@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -16,31 +18,51 @@ import 'reminders_provider.dart';
 import 'reminders_widget_provider.dart';
 import 'treatments_provider.dart';
 
-/// How long the server may take to answer a phone that was asleep.
-const _wakingUp = Duration(seconds: 10);
-
 /// Sends what was noted without a connection, then brings the notifications and the widget up
 /// to date with what the household did in the meantime. The phone asks for it while the app is
 /// closed. Returns whether there is nothing left to send.
-Future<bool> checkOnHousehold(ProviderContainer container) => _withReminders(container, (
-  latest,
-  publish,
-) async {
+///
+/// The server has [patience] to answer a phone that was asleep, everything included: after less
+/// than a minute, Android stops what the app does out of sight.
+Future<bool> checkOnHousehold(
+  ProviderContainer container, {
+  Duration patience = const Duration(seconds: 15),
+}) => _withReminders(container, (latest, publish) async {
   if (await container.read(currentUserIdProvider.future) == null) {
     await publish(null);
     return true;
   }
   final outbox = container.read(outboxProvider);
-  await outbox.sendAll();
-  var items = await latest();
-  // Someone who looks at the screen is shown a copy after a moment. Here, nobody is waiting,
-  // and only what is new matters.
-  final until = DateTime.now().add(_wakingUp);
-  while (container.read(copyDateProvider) != null && DateTime.now().isBefore(until)) {
-    await Future<void>.delayed(const Duration(seconds: 1));
-    items = await latest();
+  final until = DateTime.now().add(patience);
+  Duration left() => until.difference(DateTime.now());
+
+  // Goes on by itself past that, for as long as the phone lets it.
+  await outbox.sendAll().timeout(left(), onTimeout: () {});
+  List<DueItem>? items;
+  try {
+    items = await latest().timeout(left());
+    // Someone who looks at the screen is shown a copy after a moment. Here, nobody is waiting,
+    // and only what is new matters.
+    while (container.read(copyDateProvider) != null && !left().isNegative) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      items = await latest().timeout(left());
+    }
+  } on TimeoutException {
+    // As without an answer.
   }
-  await publish(items);
+  if (items != null) {
+    if (container.read(copyDateProvider) == null) {
+      await publish(items);
+    } else {
+      // The phone announces what the copy says already. Doing it all again could only be
+      // stopped halfway, and lose some of it.
+      await planNextCheck(
+        container.read(remindersWidgetProvider),
+        items,
+        await container.read(noticesProvider.future),
+      );
+    }
+  }
   return (await outbox.waiting()).isEmpty;
 });
 

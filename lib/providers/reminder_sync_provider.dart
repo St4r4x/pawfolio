@@ -22,10 +22,7 @@ Future<bool> publishReminders(
 ) async {
   try {
     await widget.show(items);
-    final now = DateTime.now();
-    await widget.checkAt(
-      items == null ? null : nextCheck(noticesOf(items, notices, now: now), now: now),
-    );
+    await planNextCheck(widget, items, notices);
   } on MissingPluginException {
     // Not on Android.
   } on PlatformException catch (error) {
@@ -42,6 +39,18 @@ Future<bool> publishReminders(
     debugPrint('Could not schedule reminder notifications: $error');
     return false;
   }
+}
+
+/// Has the phone look again at what the household did shortly before it announces something.
+Future<void> planNextCheck(
+  RemindersWidget widget,
+  List<DueItem>? items,
+  Map<NoticeKind, NoticeTimes> notices,
+) {
+  final now = DateTime.now();
+  return widget.checkAt(
+    items == null ? null : nextCheck(noticesOf(items, notices, now: now), now: now),
+  );
 }
 
 /// Keeps the device's scheduled notifications, and the widget on its home

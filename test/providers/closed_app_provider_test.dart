@@ -268,6 +268,17 @@ void main() {
       expect(widget.shown.single, isEmpty);
     });
 
+    test('leaves alone what is planned when the server is out of reach', () async {
+      records.treatments.rows.add(dewormer());
+      container.read(copyDateProvider.notifier).report(DateTime(2026));
+
+      expect(await checkOnHousehold(container, patience: const Duration(seconds: 1)), isTrue);
+      expect(scheduler.runs, isEmpty);
+      expect(widget.shown, isEmpty);
+      // It tries again before the next one.
+      expect(widget.checks.single, isNotNull);
+    });
+
     test('announces nothing any more once signed out', () async {
       userId = null;
       expect(await checkOnHousehold(container), isTrue);

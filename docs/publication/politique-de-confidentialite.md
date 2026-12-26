@@ -54,6 +54,10 @@ Trois précisions :
   tes animaux, leurs soins et leurs rendez-vous à venir. Il s'ouvre avec un lien impossible à
   deviner, mais toute personne à qui tu le donnerais pourrait le lire. « Arrêter » efface le
   fichier.
+- **Notifications de la version web** : si tu les actives, ce qu'il y a à te rappeler attend chez
+  Supabase, avec l'adresse que ton navigateur donne pour te joindre. Le service de notifications
+  de ton navigateur (Apple, Google, Mozilla ou Microsoft) te l'apporte sans pouvoir le lire : seul
+  ton appareil le peut. Désactiver les notifications ou te déconnecter efface tout cela.
 
 Sur Android, les rappels sont programmés sur ton téléphone, sans passer par un service extérieur.
 Pour ne pas t'annoncer ce qu'un proche a déjà fait, l'application consulte ton carnet juste avant
@@ -80,6 +84,7 @@ Certaines fonctions interrogent un service extérieur, qui reçoit alors ton adr
 | Afficher la carte | OpenStreetMap | La zone affichée |
 | Ouvrir la version web | GitHub, qui l'héberge, et Google, pour son bouton de connexion | Rien d'autre |
 | Suivre les rappels dans un calendrier | Le fournisseur de ce calendrier (Apple, Google…) | Les rappels à venir |
+| Recevoir les notifications de la version web | Le service de notifications de ton navigateur (Apple, Google, Mozilla ou Microsoft) | Les rappels, chiffrés |
 | Itinéraire | Google Maps, ouvert à ta demande | L'adresse du vétérinaire |
 | Scanner un produit | UPCitemdb | Le code-barres |
 

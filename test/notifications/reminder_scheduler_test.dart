@@ -66,10 +66,13 @@ void main() {
       FlutterLocalNotificationsPlugin(),
       now: () => times.length > 1 ? times.removeAt(0) : times.single,
     ).scheduleAll([dueItem('Rage', DateTime(year, 1, 15))], const {});
-    final left = calls.where((call) => call.method == 'zonedSchedule').single;
     expect(
-      DateTime.parse('${(left.arguments as Map)['scheduledDateTime']}Z').toLocal(),
-      DateTime(year, 1, 18, 9),
+      [
+        for (final call in calls.where((call) => call.method == 'zonedSchedule'))
+          DateTime.parse('${(call.arguments as Map)['scheduledDateTime']}Z').toLocal(),
+      ],
+      // A little late rather than never.
+      [DateTime(year, 1, 15, 9, 0, 3), DateTime(year, 1, 18, 9)],
     );
   });
 

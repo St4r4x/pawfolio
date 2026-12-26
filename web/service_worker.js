@@ -57,6 +57,32 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// A reminder, sent by supabase/functions/push. An iPhone takes the permission back from those
+// that receive one without showing anything.
+self.addEventListener('push', (event) => {
+  const { title = 'Pawfolio', body = 'Un rappel est à faire.' } = event.data?.json() ?? {};
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      lang: 'fr',
+      icon: 'icons/apple-touch-icon.png',
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const [page] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (!page) return self.clients.openWindow(`${SCOPE}#/reminders`);
+      // Told where to go rather than sent there: it would lose what is being written.
+      page.postMessage({ open: '#/reminders' });
+      return page.focus();
+    })(),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);

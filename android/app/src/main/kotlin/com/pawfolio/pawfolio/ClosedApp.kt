@@ -9,7 +9,7 @@ import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
 import io.flutter.plugin.common.MethodChannel
 
 /** Android gives a widget, or an alarm, a minute, app start included. */
-private const val TIMEOUT_MILLIS = 30_000L
+private const val TIMEOUT_MILLIS = 45_000L
 
 private val main = Handler(Looper.getMainLooper())
 

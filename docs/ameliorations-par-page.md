@@ -128,8 +128,9 @@ base. Rien ici ne coûte d'argent.
   vérifier sur un vrai iPhone : l'abonnement depuis l'icône, et les alertes.
 - 🟡 **Ouvrir la version web sans réseau.** Le carnet y est gardé, mais pas l'application elle-même.
   **Fait.** À vérifier sur un vrai iPhone.
-- 🔴 🗄️ **Vraies notifications sur la version web.** Il faut iOS 16.4, l'application ajoutée à
-  l'écran d'accueil, et un envoi chaque jour depuis Supabase.
+- 🔴 🗄️ **Vraies notifications sur la version web.** Il faut iOS 16.4 et l'application ajoutée à
+  l'écran d'accueil. **Fait**, avec un envoi toutes les cinq minutes depuis Supabase. À vérifier
+  sur un vrai iPhone.
 - 🔴 **Application sur l'App Store ou TestFlight.** Demande le compte développeur d'Apple, à
   99 dollars par an. Attend une décision sur le budget.
 

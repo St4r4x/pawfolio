@@ -29,7 +29,7 @@ class HomeScreenHint extends ConsumerWidget {
           title: Text('Installe Pawfolio'),
           subtitle: Text(
             "Dans Safari, touche Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite "
-            'Pawfolio depuis son icône.',
+            'Pawfolio depuis son icône, pour recevoir ses rappels.',
           ),
         ),
       ),

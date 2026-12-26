@@ -10,6 +10,7 @@ import '../repositories/calendar_repository.dart';
 import 'clock_provider.dart';
 import 'current_user_id_provider.dart';
 import 'notices_provider.dart';
+import 'push_provider.dart';
 import 'reminders_provider.dart';
 
 final calendarRepositoryProvider = Provider<CalendarRepository>(
@@ -83,15 +84,17 @@ final calendarSyncProvider = Provider<void>((ref) {
 });
 
 /// Whether something will tell the user when the time comes: always in the Android app, and
-/// in a browser once the calendar is there.
+/// in a browser once it receives notifications, or once the calendar is there.
 final remindersAnnouncedProvider = Provider<bool>(
   (ref) =>
-      ref.watch(browserProvider) == null || ref.watch(calendarFeedProvider).value != null,
+      ref.watch(browserProvider) == null ||
+      ref.watch(pushProvider).value == PushState.on ||
+      ref.watch(calendarFeedProvider).value != null,
 );
 
 const _prefsKey = 'calendar_offer_closed';
 
-/// Whether the home screen still offers the calendar.
+/// Whether the home screen still offers notifications, or the calendar where there are none.
 class CalendarOfferNotifier extends AsyncNotifier<bool> {
   @override
   Future<bool> build() async {
@@ -100,6 +103,7 @@ class CalendarOfferNotifier extends AsyncNotifier<bool> {
     if (browser == null || browser.isApple && !browser.isOnHomeScreen) return false;
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_prefsKey) ?? false) return false;
+    if (await ref.watch(pushProvider.future) case PushState.on || PushState.blocked) return false;
     if (await ref.watch(calendarFeedProvider.future) != null) return false;
     // Before that, there is no telling what it is about.
     return (await ref.watch(upcomingRemindersProvider.future)).isNotEmpty;
