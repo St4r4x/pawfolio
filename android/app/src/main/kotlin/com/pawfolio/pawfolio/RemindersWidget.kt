@@ -50,7 +50,7 @@ private const val MIN_WIDTH_WITH_BUTTONS = 200
  * The next reminders, on the phone's home screen. The app leaves them here each time they change;
  * how far away each one is gets worked out here, every day, whether the app is opened or not.
  *
- * What a tap is enough for is noted without opening the app, by WidgetTick.kt. A first tap only
+ * What a tap is enough for is noted without opening the app, by ClosedApp.kt. A first tap only
  * asks, as a home screen is easily touched by mistake.
  */
 class RemindersWidget : AppWidgetProvider() {
@@ -67,7 +67,7 @@ class RemindersWidget : AppWidgetProvider() {
             Tapped(subject, Step.ASKED) -> {
                 show(context, Tapped(subject, Step.SAVING))
                 val broadcast = goAsync()
-                tick(context, subject) { outcome ->
+                askApp(context, "tick", subject) { outcome ->
                     show(
                         context,
                         when (outcome) {
@@ -118,6 +118,14 @@ class RemindersWidget : AppWidgetProvider() {
                 when (call.method) {
                     "show" -> {
                         keep(context, call.arguments as String?)
+                        result.success(null)
+                    }
+                    "checkAt" -> {
+                        planCheck(context, (call.arguments as Number?)?.toLong())
+                        result.success(null)
+                    }
+                    "sendOnceConnected" -> {
+                        sendOnceConnected(context)
                         result.success(null)
                     }
                     "canAdd" -> result.success(canAdd(context))

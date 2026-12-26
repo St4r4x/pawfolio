@@ -14,6 +14,7 @@ import '../../providers/clock_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
 import '../../providers/pets_provider.dart';
+import '../../providers/push_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
@@ -25,6 +26,7 @@ import '../../widgets/home_screen_hint.dart';
 import '../../widgets/large_text.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
+import '../../widgets/push_tile.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
@@ -75,9 +77,9 @@ class HomeScreen extends ConsumerWidget {
                 Padding(
                   padding: _sidePadding + const EdgeInsets.only(bottom: 14),
                   child: Card(
-                    child: CalendarTile(
-                      onClose: ref.read(calendarOfferProvider.notifier).close,
-                    ),
+                    child: ref.watch(pushProvider).value == PushState.unavailable
+                        ? CalendarTile(onClose: ref.read(calendarOfferProvider.notifier).close)
+                        : PushTile(onClose: ref.read(calendarOfferProvider.notifier).close),
                   ),
                 ),
               ...pets.when(

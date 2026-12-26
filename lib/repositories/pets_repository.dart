@@ -5,13 +5,14 @@ import '../date_only.dart';
 import '../models/pet.dart';
 import '../pet_photos.dart';
 import '../weights.dart';
+import 'change.dart';
 import 'documents_repository.dart';
 import 'offline_copies.dart';
 
 abstract class PetsRepository {
   Future<List<Pet>> fetchAll();
   Future<Pet> create(Pet pet);
-  Future<Pet> update(Pet pet);
+  Future<void> update(Pet pet);
 
   /// Sets the range a pet's weight should stay in, or removes it.
   Future<void> setTargetWeight(String petId, WeightRange? range);
@@ -33,10 +34,15 @@ abstract class PetsRepository {
 }
 
 class SupabasePetsRepository implements PetsRepository {
-  SupabasePetsRepository(this._client, {this._load = loadFromServer});
+  SupabasePetsRepository(this._client, {this._load = loadFromServer, SaveChange? save})
+    : _save = save ?? saveOn(_client);
 
   final SupabaseClient _client;
   final LoadRows _load;
+  final SaveChange _save;
+
+  Future<void> _change(String petId, Map<String, dynamic> values) =>
+      _save(Change.update('pets', values, {'id': petId}));
 
   @override
   Future<List<Pet>> fetchAll() async {
@@ -55,55 +61,32 @@ class SupabasePetsRepository implements PetsRepository {
   }
 
   @override
-  Future<Pet> update(Pet pet) async {
-    final row = await _client
-        .from('pets')
-        .update(pet.toInsertJson(ownerId: pet.ownerId))
-        .eq('id', pet.id)
-        .select()
-        .single();
-    return Pet.fromJson(row);
-  }
+  Future<void> update(Pet pet) => _change(pet.id, pet.toInsertJson(ownerId: pet.ownerId));
 
   @override
-  Future<void> setTargetWeight(String petId, WeightRange? range) async {
-    await _client
-        .from('pets')
-        .update({'target_weight_min': range?.min, 'target_weight_max': range?.max})
-        .eq('id', petId);
-  }
+  Future<void> setTargetWeight(String petId, WeightRange? range) =>
+      _change(petId, {'target_weight_min': range?.min, 'target_weight_max': range?.max});
 
   @override
-  Future<void> setCare(String petId, PetCare care) async {
-    await _client
-        .from('pets')
-        .update({'meals': care.meals, 'habits': care.habits, 'care_contact': care.contact})
-        .eq('id', petId);
-  }
+  Future<void> setCare(String petId, PetCare care) => _change(petId, {
+    'meals': care.meals,
+    'habits': care.habits,
+    'care_contact': care.contact,
+  });
 
   @override
-  Future<void> setWeighing(String petId, WeighingPlan? plan) async {
-    await _client
-        .from('pets')
-        .update({
-          'weigh_every': plan?.every.name,
-          'weighing_from': plan == null ? null : dateOnly(plan.from),
-        })
-        .eq('id', petId);
-  }
+  Future<void> setWeighing(String petId, WeighingPlan? plan) => _change(petId, {
+    'weigh_every': plan?.every.name,
+    'weighing_from': plan == null ? null : dateOnly(plan.from),
+  });
 
   @override
-  Future<void> postponeWeighing(String petId, DateTime until) async {
-    await _client.from('pets').update({'weighing_from': dateOnly(until)}).eq('id', petId);
-  }
+  Future<void> postponeWeighing(String petId, DateTime until) =>
+      _change(petId, {'weighing_from': dateOnly(until)});
 
   @override
-  Future<void> setDiedOn(String petId, DateTime? date) async {
-    await _client
-        .from('pets')
-        .update({'died_on': date == null ? null : dateOnly(date)})
-        .eq('id', petId);
-  }
+  Future<void> setDiedOn(String petId, DateTime? date) =>
+      _change(petId, {'died_on': date == null ? null : dateOnly(date)});
 
   @override
   Future<void> delete(Pet pet) async {

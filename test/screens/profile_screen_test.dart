@@ -11,6 +11,7 @@ import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/providers/outbox_provider.dart';
 import 'package:pawfolio/providers/problems_provider.dart';
 import 'package:pawfolio/providers/theme_mode_provider.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
@@ -143,6 +144,23 @@ void main() {
     await tap(tester, 'Se déconnecter');
     await tap(tester, 'Me déconnecter');
     expect(account.calls, ['déconnexion']);
+  });
+
+  testWidgets('signing out warns about what is not sent yet, and leaves none of it', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'outbox/u1/00000001-a': '{}',
+      'outbox_reports/u1': ['Pesée'],
+      'autre': 'x',
+    });
+    final container = await open(tester);
+    container.read(waitingProvider.notifier).report(2);
+    await tester.pump();
+    await tap(tester, 'Se déconnecter');
+    expect(find.textContaining('serait perdu : 2 notes à envoyer'), findsOneWidget);
+    await tap(tester, 'Me déconnecter');
+    expect(account.calls, ['déconnexion']);
+    expect((await SharedPreferences.getInstance()).getKeys(), {'autre'});
+    expect(container.read(waitingProvider), 0);
   });
 
   testWidgets('the password can change, once typed twice', (tester) async {

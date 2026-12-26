@@ -108,12 +108,13 @@ void main() {
           ticked.add(subject);
           return WidgetTick.offline;
         },
+        onCheck: () async => false,
         onOpen: opened.add,
       );
     }
 
     /// What the Android side gets back.
-    Future<Object?> send(String method, String subject) async {
+    Future<Object?> send(String method, [String? subject]) async {
       final answer = await messenger.handlePlatformMessage(
         channel.name,
         channel.codec.encodeMethodCall(MethodCall(method, subject)),
@@ -125,6 +126,7 @@ void main() {
     await listen(null);
     expect(opened, isEmpty);
     expect(await send('tick', 'a'), 'offline');
+    expect(await send('check'), false);
     await send('open', 'b');
     await listen('c');
     expect(ticked, ['a']);
@@ -132,7 +134,27 @@ void main() {
 
     // On a phone without that widget.
     messenger.setMockMethodCallHandler(channel, null);
-    await const RemindersWidget().listen(onTick: (_) async => WidgetTick.done);
+    await const RemindersWidget().listen(
+      onTick: (_) async => WidgetTick.done,
+      onCheck: () async => true,
+    );
+  });
+
+  test('says when to check on the household, and to wait for a connection', () async {
+    final calls = <(String, Object?)>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add((call.method, call.arguments));
+      return null;
+    });
+    final at = DateTime(2026, 12, 25, 8, 50);
+    await const RemindersWidget().checkAt(at);
+    await const RemindersWidget().checkAt(null);
+    await const RemindersWidget().sendOnceConnected();
+    expect(calls, [
+      ('checkAt', at.millisecondsSinceEpoch),
+      ('checkAt', null),
+      ('sendOnceConnected', null),
+    ]);
   });
 
   test('hands over the next doses of a treatment over several days', () {

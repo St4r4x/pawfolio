@@ -32,7 +32,11 @@ class _FakeScheduler implements ReminderScheduler {
   Future<void> init({required void Function(NoticeTap? tap) onOpened}) async {}
 
   @override
-  Future<bool> scheduleAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
+  Future<bool> scheduleAll(
+    List<DueItem> items,
+    Map<NoticeKind, NoticeTimes> notices, {
+    bool seen = true,
+  }) async {
     runs.add([for (final item in items) item.label]);
     times = notices;
     if (fails) throw StateError('no notification plugin');
@@ -54,6 +58,11 @@ class _FakeWidget implements RemindersWidget {
     if (fails) throw PlatformException(code: 'x');
   }
 
+  final checks = <DateTime?>[];
+
+  @override
+  Future<void> checkAt(DateTime? at) async => checks.add(at);
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -66,6 +75,7 @@ void main() {
   late ProviderContainer container;
 
   setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     userIds = StreamController<String?>.broadcast();
     scheduler = _FakeScheduler();
@@ -104,6 +114,9 @@ void main() {
     await pumpEventQueue();
     expect(scheduler.runs.last, isEmpty);
     expect(widget.shown, [['Rage'], ['Rage', 'Milbemax'], null]);
+    // What the household does is looked at every day while someone is signed in.
+    expect(widget.checks, [isNotNull, isNotNull, null]);
+    expect(widget.checks.first!.difference(DateTime.now()).inHours, 23);
   });
 
   test('never schedules the previous account\'s reminders for the next one', () async {

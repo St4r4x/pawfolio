@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show HandshakeException;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
@@ -13,6 +14,8 @@ void main() {
     expect(errorMessage(AuthRetryableFetchException()), expected);
     // The server's own proxy answers, not the database.
     expect(errorMessage(const PostgrestException(message: '', code: '503')), expected);
+    // A Wi-Fi with a page of its own to go through first.
+    expect(errorMessage(const HandshakeException('certificate')), expected);
   });
 
   test('anything else stays generic and hides the technical cause', () {

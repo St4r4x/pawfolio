@@ -39,7 +39,8 @@ base. Rien ici ne coûte d'argent.
   **Fait** pour les prises. Le reste peut encore arriver avec un peu de retard.
 - 🟢 Filtrer par animal, à partir de deux. **Fait.**
 - 🔴 Tenir compte de ce qu'un proche a coché sans ouvrir l'application. Le téléphone annonce encore
-  ce qui est déjà fait.
+  ce qui est déjà fait. **Fait** sur Android : le téléphone vérifie dix minutes avant chaque
+  notification, et une fois par jour. Sans réseau à ce moment-là, il annonce quand même.
 
 ## Fiche d'un animal
 
@@ -127,14 +128,18 @@ base. Rien ici ne coûte d'argent.
   vérifier sur un vrai iPhone : l'abonnement depuis l'icône, et les alertes.
 - 🟡 **Ouvrir la version web sans réseau.** Le carnet y est gardé, mais pas l'application elle-même.
   **Fait.** À vérifier sur un vrai iPhone.
-- 🔴 🗄️ **Vraies notifications sur la version web.** Il faut iOS 16.4, l'application ajoutée à
-  l'écran d'accueil, et un envoi chaque jour depuis Supabase.
+- 🔴 🗄️ **Vraies notifications sur la version web.** Il faut iOS 16.4 et l'application ajoutée à
+  l'écran d'accueil. **Fait**, avec un envoi toutes les cinq minutes depuis Supabase. À vérifier
+  sur un vrai iPhone.
 - 🔴 **Application sur l'App Store ou TestFlight.** Demande le compte développeur d'Apple, à
   99 dollars par an. Attend une décision sur le budget.
 
 ## Partout
 
-- 🔴 Noter sans réseau, et envoyer au retour de la connexion. Hors ligne, on peut seulement lire.
+- 🔴 Noter sans réseau, et envoyer au retour de la connexion. **Fait** pour les vaccins, les
+  traitements et leurs prises, les rendez-vous, le poids, le journal, les dépenses, les chaleurs,
+  la ration et la fiche de l'animal. Il faut encore du réseau pour les photos, les documents, un
+  nouvel animal, un stock racheté, les vétos favoris et le foyer.
 - 🟡 « Fait » directement depuis le widget. **Fait** pour les traitements et leurs prises, en deux
   touchers. Un vaccin ou une pesée ouvre l'application sur le bon formulaire.
 

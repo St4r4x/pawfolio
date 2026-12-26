@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'formatting.dart';
+import 'outbox_reports.dart';
 import 'providers/offline_provider.dart';
+import 'providers/outbox_provider.dart';
 import 'providers/reminders_provider.dart';
 import 'reminders.dart';
 
@@ -24,7 +26,8 @@ class AppShell extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (ref.watch(copyDateProvider) case final copiedAt?) _OfflineBar(copiedAt),
+            const _ReportsBar(),
+            const _OfflineBar(),
             NavigationBar(
               selectedIndex: navigationShell.currentIndex,
               onDestinationSelected: (index) => navigationShell.goBranch(
@@ -61,36 +64,122 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-/// Says that what is on screen comes from the phone, and how old it is.
+/// Says that what is on screen comes from the phone and how old it is, and what is still to
+/// be sent.
 class _OfflineBar extends ConsumerWidget {
-  const _OfflineBar(this.copiedAt);
-
-  final DateTime copiedAt;
+  const _OfflineBar();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurfaceVariant;
+    final copiedAt = ref.watch(copyDateProvider);
+    final waiting = ref.watch(waitingProvider);
+    if (copiedAt == null && waiting == 0) return const SizedBox.shrink();
+    return _Bar(
+      icon: copiedAt == null ? Icons.cloud_upload_outlined : Icons.cloud_off_outlined,
+      text: [
+        if (copiedAt == null)
+          waitingLabel(waiting)
+        else ...[
+          waiting == 0 ? 'Hors ligne' : 'Hors ligne, ${waitingLabel(waiting)}',
+          'Carnet du ${withTime(dayMonth(copiedAt), TimeOfDay.fromDateTime(copiedAt))}',
+        ],
+      ].join('\n'),
+      action: 'Réessayer',
+      onPressed: () {
+        ref.read(outboxProvider).sendAll().ignore();
+        refreshEverything(ref.invalidate);
+      },
+    );
+  }
+}
+
+/// Says that something noted without a connection didn't go as expected, until it is read.
+class _ReportsBar extends ConsumerWidget {
+  const _ReportsBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reports = ref.watch(outboxReportsProvider).value ?? const [];
+    if (reports.isEmpty) return const SizedBox.shrink();
+    return _Bar(
+      icon: Icons.error_outline,
+      text: reports.length == 1
+          ? '1 note prise sans connexion est à vérifier'
+          : '${reports.length} notes prises sans connexion sont à vérifier',
+      action: 'Voir',
+      onPressed: () => _show(context, ref, reports),
+      stressed: true,
+    );
+  }
+
+  static Future<void> _show(BuildContext context, WidgetRef ref, List<String> reports) async {
+    final read = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('À vérifier'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: [for (final report in reports) Text(report)],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text("C'est vu"),
+          ),
+        ],
+      ),
+    );
+    if (read ?? false) await ref.read(outboxReportsProvider.notifier).markAsRead();
+  }
+}
+
+/// A line above the tabs, on every page.
+class _Bar extends StatelessWidget {
+  const _Bar({
+    required this.icon,
+    required this.text,
+    required this.action,
+    required this.onPressed,
+    this.stressed = false,
+  });
+
+  final IconData icon;
+  final String text;
+  final String action;
+  final VoidCallback onPressed;
+
+  /// Whether it matters more than the rest of the page.
+  final bool stressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData(:colorScheme, :textTheme) = Theme.of(context);
+    final color = stressed ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant;
     return Semantics(
       container: true,
       liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.only(left: 20, right: 8),
-        child: Row(
-          spacing: 10,
-          children: [
-            Icon(Icons.cloud_off_outlined, size: 18, color: color),
-            Expanded(
-              child: Text(
-                'Hors ligne\nCarnet du ${withTime(dayMonth(copiedAt), TimeOfDay.fromDateTime(copiedAt))}',
-                style: theme.textTheme.bodySmall!.copyWith(color: color),
+      child: Material(
+        color: stressed ? colorScheme.primaryContainer : Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 20, right: 8),
+          child: Row(
+            spacing: 10,
+            children: [
+              Icon(icon, size: 18, color: color),
+              Expanded(
+                child: Text(text, style: textTheme.bodySmall!.copyWith(color: color)),
               ),
-            ),
-            TextButton(
-              onPressed: () => refreshEverything(ref.invalidate),
-              child: const Text('Réessayer'),
-            ),
-          ],
+              TextButton(
+                onPressed: onPressed,
+                style: stressed ? TextButton.styleFrom(foregroundColor: color) : null,
+                child: Text(action),
+              ),
+            ],
+          ),
         ),
       ),
     );

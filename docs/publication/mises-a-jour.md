@@ -18,7 +18,8 @@ Le dépôt est public : n'importe qui peut télécharger ces versions.
    exemple. L'application le montre avant l'installation, puis une fois après. Une correction
    seule peut s'en passer.
 4. Si la version a besoin d'une mise à jour de la base (`supabase/migrations/`), l'appliquer
-   **avant**.
+   **avant**. Même chose pour la fonction qui envoie les notifications de la version web
+   (`supabase/functions/push`), quand elle change.
 5. Fusionner dans `main`. Dès que les tests passent, la version est publiée.
 
 Sans nouveau numéro, rien n'est publié, quoi qu'on fusionne. Une correction urgente se publie donc

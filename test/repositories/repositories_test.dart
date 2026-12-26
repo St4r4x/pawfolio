@@ -256,7 +256,11 @@ void main() {
       httpClient: MockClient((request) async {
         methods.add('${request.method} ${request.url.pathSegments.last}');
         bodies[request.url.pathSegments.last] = jsonDecode(request.body);
-        return Response('', 201, request: request);
+        return Response(
+          request.url.pathSegments.last == 'treatment_doses' ? '[{"number":0}]' : '',
+          201,
+          request: request,
+        );
       }),
     );
     addTearDown(client.dispose);
@@ -282,15 +286,13 @@ void main() {
     // The database took these doses off what was left, which already was without them.
     expect(methods, ['POST treatments', 'POST treatment_doses', 'PATCH treatments']);
     expect(bodies['treatments'], {'stock': 9});
-    expect(bodies['treatment_doses'], [
-      {
-        'treatment_id': 't1',
-        'day': '2026-12-24',
-        'number': 0,
-        'given_by': 'u2',
-        'given_at': '2026-12-24T07:12:00.000Z',
-      },
-    ]);
+    expect(bodies['treatment_doses'], {
+      'treatment_id': 't1',
+      'day': '2026-12-24',
+      'number': 0,
+      'given_by': 'u2',
+      'given_at': '2026-12-24T07:12:00.000Z',
+    });
   });
 
   test('deleting a pet also deletes its files, and survives a storage failure', () async {

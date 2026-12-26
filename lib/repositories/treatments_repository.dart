@@ -3,13 +3,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../date_only.dart';
 import '../doses.dart';
 import '../models/treatment.dart';
+import 'change.dart';
 import 'offline_copies.dart';
 
 class TreatmentsRepository {
-  TreatmentsRepository(this._client, {this._load = loadFromServer});
+  TreatmentsRepository(this._client, {this._load = loadFromServer, SaveChange? save})
+    : _save = save ?? saveOn(_client);
 
   final SupabaseClient _client;
   final LoadRows _load;
+  final SaveChange _save;
 
   /// With the doses ticked since yesterday: earlier ones are not shown anywhere, and
   /// a treatment for life would bring thousands.
@@ -28,20 +31,20 @@ class TreatmentsRepository {
   }
 
   Future<void> create(Treatment treatment) async {
-    await _client.from('treatments').upsert(treatment.toInsertJson());
+    await _save(Change.put('treatments', treatment.toInsertJson()));
     // One that was deleted comes back as it was.
     if (treatment.given.isNotEmpty) {
-      await _client.from('treatment_doses').upsert([
-        for (final MapEntry(key: dose, value: tick) in treatment.given.entries)
-          {
-            ..._doseKey(treatment.id, dose.day, dose.number),
-            'given_by': tick.by,
-            'given_at': tick.at?.toUtc().toIso8601String(),
-          },
-      ], ignoreDuplicates: true);
+      for (final MapEntry(key: dose, value: tick) in treatment.given.entries) {
+        await _save(
+          Change.give(
+            _doseKey(treatment.id, dose.day, dose.number),
+            tick: {'given_by': tick.by, 'given_at': tick.at?.toUtc().toIso8601String()},
+          ),
+        );
+      }
       // Each of these was taken off what is left once more.
       if (treatment.stock case final stock?) {
-        await _client.from('treatments').update({'stock': stock}).eq('id', treatment.id);
+        await _save(Change.update('treatments', {'stock': stock}, {'id': treatment.id}));
       }
     }
   }
@@ -51,10 +54,11 @@ class TreatmentsRepository {
   Future<void> update(Treatment treatment, {bool counted = false}) async {
     final row = treatment.toInsertJson();
     if (!counted) row.remove('stock');
-    await _client.from('treatments').update(row).eq('id', treatment.id);
+    await _save(Change.update('treatments', row, {'id': treatment.id}));
   }
 
-  /// Adds what was [bought] to what is left.
+  /// Adds what was [bought] to what is left. Unlike the rest, not without a connection: see
+  /// [Change].
   Future<void> restock(String id, double bought) async {
     await _client.rpc<void>('restock_treatment', params: {'treatment': id, 'bought': bought});
   }
@@ -66,25 +70,14 @@ class TreatmentsRepository {
   /// Saves [renewed] and settles the reminder of the record it follows, both
   /// or neither.
   Future<void> renew(String previousId, Treatment renewed) async {
-    await _client.rpc<void>(
-      'renew_treatment',
-      params: {'previous_id': previousId, 'renewed': renewed.toInsertJson()},
-    );
+    await _save(Change.renew('treatments', previousId, renewed.toInsertJson()));
   }
 
   /// Notes that a dose was given. Someone else in the household may have in the meantime:
-  /// what they noted stays, and is returned.
+  /// what they noted stays, and is returned. Without a connection, nobody knows yet.
   Future<DoseTick?> give(String id, Dose dose) async {
-    // The database adds who and when.
-    final key = _doseKey(id, dose.day, dose.number);
-    final added = await _client
-        .from('treatment_doses')
-        .upsert(key, ignoreDuplicates: true)
-        .select('number');
-    if (added.isNotEmpty) return null;
-    return doseTickFromJson(
-      await _client.from('treatment_doses').select('given_by, given_at').match(key).single(),
-    );
+    final before = await _save(Change.give(_doseKey(id, dose.day, dose.number)));
+    return before == null ? null : doseTickFromJson(before);
   }
 
   static Map<String, Object> _doseKey(String id, DateTime day, int number) => {
@@ -95,17 +88,11 @@ class TreatmentsRepository {
 
   /// Takes back [give].
   Future<void> takeBack(String id, Dose dose) async {
-    await _client
-        .from('treatment_doses')
-        .delete()
-        .match(_doseKey(id, dose.day, dose.number));
+    await _save(Change.delete(Change.dosesTable, _doseKey(id, dose.day, dose.number)));
   }
 
   /// Postpones a record's reminder. Its due date stays as it was.
   Future<void> snooze(String id, DateTime until) async {
-    await _client
-        .from('treatments')
-        .update({'snoozed_until': dateOnly(until)})
-        .eq('id', id);
+    await _save(Change.update('treatments', {'snoozed_until': dateOnly(until)}, {'id': id}));
   }
 }

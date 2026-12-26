@@ -5,13 +5,16 @@ import '../../app_config.dart';
 import '../../browser.dart';
 import '../../error_message.dart';
 import '../../export/pet_exporter.dart';
+import '../../outbox_reports.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/app_version_provider.dart';
 import '../../providers/calendar_feed_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
+import '../../providers/outbox_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/problems_provider.dart';
+import '../../providers/push_provider.dart';
 import '../../providers/reminders_widget_provider.dart';
 import '../../providers/theme_mode_provider.dart';
 import '../../providers/whats_new_provider.dart';
@@ -284,6 +287,15 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
   );
 }
 
+/// Whoever uses this browser next has nothing to do with these reminders.
+Future<void> _stopPush(ProviderContainer container) async {
+  try {
+    await container.read(pushProvider.notifier).stop();
+  } catch (error) {
+    debugPrint('Could not stop the notifications: $error');
+  }
+}
+
 class _SignOutTile extends ConsumerWidget {
   const _SignOutTile();
 
@@ -293,20 +305,29 @@ class _SignOutTile extends ConsumerWidget {
     title: const Text('Se déconnecter'),
     onTap: () async {
       final account = ref.read(accountRepositoryProvider);
+      final lost = ref.read(waitingProvider);
       final confirmed = await confirm(
         context,
         title: 'Te déconnecter ?',
-        message: ref.read(browserProvider) == null
+        message: lost > 0
+            ? "Ce que tu as noté sans connexion n'est pas encore envoyé, et serait perdu : "
+                  "${waitingLabel(lost)}. Attends d'avoir du réseau."
+            : ref.read(browserProvider) == null
             ? "Tes animaux t'attendront dans ton compte, mais ce téléphone n'annoncera plus "
                   'leurs rappels.'
             : ref.read(calendarFeedProvider).value == null
-            ? "Tes animaux t'attendront dans ton compte."
+            ? ref.read(pushProvider).value == PushState.on
+                  ? "Tes animaux t'attendront dans ton compte, mais ce téléphone n'annoncera plus "
+                        'leurs rappels.'
+                  : "Tes animaux t'attendront dans ton compte."
             : "Tes animaux t'attendront dans ton compte. Ton calendrier garde tes rappels, "
                   'mais ne suivra plus leurs changements.',
         action: 'Me déconnecter',
-        destructive: false,
+        destructive: lost > 0,
       );
-      if (!confirmed) return;
+      if (!confirmed || !context.mounted) return;
+      final container = ProviderScope.containerOf(context, listen: false);
+      await _stopPush(container);
       try {
         await account.signOut();
       } catch (error) {
@@ -314,6 +335,7 @@ class _SignOutTile extends ConsumerWidget {
         // heard about it.
         debugPrint('Could not end the session on the server: $error');
       }
+      await forgetOutbox(container);
     },
   );
 }
@@ -340,10 +362,13 @@ class _DeleteAccountTileState extends ConsumerState<_DeleteAccountTile> {
     );
     if (!confirmed || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final account = ref.read(accountRepositoryProvider);
     setState(() => _busy = true);
     try {
       await account.delete();
+      await _stopPush(container);
+      await forgetOutbox(container);
       messenger.showSnackBar(const SnackBar(content: Text('Ton compte a été supprimé.')));
     } catch (error) {
       messenger.showSnackBar(

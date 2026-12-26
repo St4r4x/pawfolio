@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../date_only.dart';
+import '../doses.dart';
 import '../notices.dart';
 import '../reminders.dart';
 import 'notice_tap.dart';
@@ -54,30 +58,80 @@ class ReminderScheduler {
   /// Replaces every scheduled notification with those of [items], at the times
   /// chosen in [notices]. Returns whether there is any.
   ///
+  /// Those that already show go away as well when the user has [seen] the reminders in the
+  /// app. Otherwise only those about something done since: nobody has read the others. Android
+  /// may then stop the app at any time, so what doesn't change is left alone, and nothing is
+  /// cancelled before the rest is planned.
+  ///
   /// Calls run one after the other: two overlapping runs would mix their
   /// cancellations and schedules.
-  Future<bool> scheduleAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) {
-    final run = _lastRun.then((_) => _replaceAll(items, notices));
+  Future<bool> scheduleAll(
+    List<DueItem> items,
+    Map<NoticeKind, NoticeTimes> notices, {
+    bool seen = true,
+  }) {
+    final run = _lastRun.then((_) => _replaceAll(items, notices, seen: seen));
     _lastRun = run.then<void>((_) {}, onError: (_) {});
     return run;
   }
 
-  Future<bool> _replaceAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
-    await _plugin.cancelAll();
+  Future<bool> _replaceAll(
+    List<DueItem> items,
+    Map<NoticeKind, NoticeTimes> notices, {
+    required bool seen,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final subjects = <String, Object?>{};
+    final planned = <int, PendingNotificationRequest>{};
+    if (seen) {
+      await _plugin.cancelAll();
+    } else {
+      for (final request in await _plugin.pendingNotificationRequests()) {
+        planned[request.id] = request;
+      }
+      subjects.addAll(
+        await _clearSettled(items, jsonDecode(prefs.getString(_subjectsKey) ?? '{}') as Map),
+      );
+    }
     final now = this.now();
     final canBeExact = await _android?.canScheduleExactNotifications() ?? false;
-    var scheduled = 0;
-    for (final notice in noticesOf(items, notices, now: now)) {
-      // Its time came while the others were being scheduled. The plugin refuses it, and the
-      // next ones would be lost with it.
-      if (!notice.at.isAfter(this.now())) continue;
+    final sameTime = <DateTime, int>{};
+    final wanted = {
+      for (final notice in noticesOf(items, notices, now: now))
+        _idAt(notice.at, sameTime.update(notice.at, (count) => count + 1, ifAbsent: () => 0)):
+            notice,
+    };
+    for (final MapEntry(key: id, value: notice) in wanted.entries) {
+      subjects['$id'] = [
+        for (final (:item, :dose) in notice.announced) _subjectOf(item, dose),
+      ];
+    }
+    await prefs.setString(_subjectsKey, jsonEncode(subjects));
+
+    /// Whether [id] says it already. No longer in [planned] from then on.
+    bool isPlanned(int id, String title, List<String> lines, String? payload) =>
+        switch (planned.remove(id)) {
+          final request? =>
+            request.title == title &&
+                request.body == _onOneLine(lines) &&
+                (request.payload ?? '') == (payload ?? ''),
+          null => false,
+        };
+
+    for (final MapEntry(key: id, value: notice) in wanted.entries) {
+      final payload = NoticeTap.payloadOf(notice.announced);
+      if (isPlanned(id, notice.petName, notice.lines, payload)) continue;
+      // Its time may come while the others are being scheduled, after its first version was
+      // cancelled. The plugin refuses it then, and the next ones would be lost with it.
+      final soonest = this.now().add(const Duration(seconds: 2));
+      final at = notice.at.isAfter(soonest) ? notice.at : soonest;
       await _schedule(
-        scheduled++,
-        notice.at,
+        id,
+        at,
         title: notice.petName,
         lines: notice.lines,
         shownFor: notice.until?.difference(notice.at),
-        payload: NoticeTap.payloadOf(notice.announced),
+        payload: payload,
         buttons: switch (notice.announced) {
           [(item: _, dose: _?)] => const {NoticeAction.done: 'Donné'},
           [(item: _, dose: _?), ...] => const {NoticeAction.done: 'Tout est donné'},
@@ -95,14 +149,54 @@ class ReminderScheduler {
     }
     // Better than falling silent on a treatment for life.
     if (dosesToAnnounce(items, now: now).next case final next?) {
-      await _schedule(
-        scheduled++,
-        next.at,
-        title: 'Un traitement est en cours',
-        lines: const ['Ouvre Pawfolio pour continuer à recevoir ses rappels.'],
-      );
+      final id = _idAt(next.at, 999);
+      if (!isPlanned(id, pausedTitle, const [pausedText], null)) {
+        await _schedule(id, next.at, title: pausedTitle, lines: const [pausedText]);
+      }
     }
-    return scheduled > 0;
+    for (final id in planned.keys) {
+      await _plugin.cancel(id: id);
+    }
+    return wanted.isNotEmpty;
+  }
+
+  /// What each notification is about, by its id: Android doesn't tell.
+  static const _subjectsKey = 'notice_subjects';
+
+  /// Not the same any more once [item] is put off, or done and due again.
+  static String _subjectOf(DueItem item, Dose? dose) => [
+    item.source.json,
+    item.recordId,
+    dateOnly(dose?.day ?? item.dueDate),
+    ?dose?.number,
+  ].join(' ');
+
+  static String _onOneLine(List<String> lines) => lines.join(' · ');
+
+  /// The same number each time for the same moment, and another one than any notification that
+  /// already shows, which it would replace: those are from earlier. Less than a thousand come
+  /// at once, and Android wants a number that fits in 31 bits.
+  static int _idAt(DateTime at, int index) =>
+      (at.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute) % (1 << 21) * 1000 + index;
+
+  /// Takes away the notifications that show and are about something done since. Returns what
+  /// the others are about, out of [subjects].
+  Future<Map<String, Object?>> _clearSettled(
+    List<DueItem> items,
+    Map<dynamic, dynamic> subjects,
+  ) async {
+    final due = {for (final item in items) _subjectOf(item, item.dose)};
+    final left = <String, Object?>{};
+    for (final shown in await _plugin.getActiveNotifications()) {
+      final about = subjects['${shown.id}'] as List?;
+      if (about == null) continue;
+      if (about.any(due.contains)) {
+        left['${shown.id}'] = about;
+      } else {
+        await _plugin.cancel(id: shown.id!);
+      }
+    }
+    return left;
   }
 
   /// Unless it is [exact], Android picks its moment to spare the battery, up to an hour
@@ -120,7 +214,7 @@ class ReminderScheduler {
     id: id,
     title: title,
     // On a single line, until it is unfolded.
-    body: lines.join(' · '),
+    body: _onOneLine(lines),
     payload: payload,
     // DateTime resolved it in the device's own timezone, clock changes
     // included. It is then handed over in UTC, which names the same instant

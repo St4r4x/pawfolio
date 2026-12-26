@@ -55,6 +55,10 @@
         const isSigningIn = /[?&#](code|access_token)=/.test(location.href);
         if (wasKept && isUntouched && !isSigningIn) location.reload();
       });
+      // A notification was tapped.
+      worker.addEventListener('message', ({ data }) => {
+        if (data?.open) location.hash = data.open;
+      });
       addEventListener('load', async () => {
         try {
           const kept = await worker.register('service_worker.js');

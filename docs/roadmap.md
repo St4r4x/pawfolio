@@ -130,7 +130,7 @@ Idées qui prolongent naturellement l'app, à prioriser selon l'usage réel :
 - **Export/sauvegarde des données** 🟢 — export CSV/JSON de l'historique complet,
   utile pour la portabilité et la tranquillité d'esprit (pas de verrouillage chez
   un seul fournisseur).
-- **Mode hors-ligne basique** 🔴 — mise en cache locale + file d'attente de
+- **Mode hors-ligne basique** 🔴 — **Fait.** Mise en cache locale + file d'attente de
   synchronisation pour ajouter une pesée ou un traitement sans connexion (utile en
   salle d'attente vétérinaire, souvent mal couverte). Chantier technique
   significatif (conflict resolution avec Supabase) — à envisager seulement si les

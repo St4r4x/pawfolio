@@ -18,6 +18,7 @@ import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
+import 'package:pawfolio/outbox_reports.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
@@ -26,10 +27,12 @@ import 'package:pawfolio/providers/first_name_provider.dart';
 import 'package:pawfolio/providers/google_accounts_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/offline_provider.dart';
+import 'package:pawfolio/providers/outbox_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/providers/whats_new_provider.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
+import 'package:pawfolio/repositories/change.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/auth/forgot_password_screen.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
@@ -499,6 +502,19 @@ Future<void> openSampleApp(
         copyDateProvider.overrideWithBuild(
           (ref, _) => location == _offline ? DateTime(2026, 12, 23, 18, 5) : null,
         ),
+        waitingProvider.overrideWithBuild((ref, _) => location == _offline ? 2 : 0),
+        outboxReportsProvider.overrideWithBuild(
+          (ref, _) async => [
+            if (location == _toCheck)
+              twiceReport(
+                _doseNotedTwice,
+                (by: 'u2', at: DateTime(2026, 12, 23, 19, 12)),
+                course: 'Cardalis',
+                petName: 'Rex',
+                names: const {'u2': 'Alix'},
+              ),
+          ],
+        ),
         householdRepositoryProvider.overrideWithValue(
           FakeHousehold([
             (userId: 'u1', firstName: 'Camille'),
@@ -583,6 +599,14 @@ const _heats = '/pets/nala/chaleurs';
 /// The home screen, without a connection.
 const _offline = '/?hors-ligne';
 
+/// The home screen, back from where there was no connection.
+const _toCheck = '/?a-verifier';
+
+final _doseNotedTwice = Change.fromJson({
+  ...Change.give({'treatment_id': 't1', 'day': '2026-12-23', 'number': 1}).toJson(),
+  'at': DateTime(2026, 12, 23, 19, 5).toIso8601String(),
+})!;
+
 /// The home screen, between the appointment of the day and yesterday's.
 const _appointments = '/?rendez-vous';
 
@@ -651,6 +675,8 @@ final datedScreens = <String, (String, List<Finder>)>{
 final sampleScreens = <String, (String, List<Finder>)>{
   'accueil': ('/', []),
   'hors_ligne': (_offline, []),
+  'a_verifier': (_toCheck, []),
+  'note_a_verifier': (_toCheck, [find.text('Voir')]),
   'accueil_rendez_vous': (_appointments, []),
   'accueil_mis_a_jour': (_updated, []),
   'nouveautes': (_updated, [find.text('Pawfolio a été mis à jour')]),

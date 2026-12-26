@@ -40,6 +40,7 @@ class DueItem {
     this.amount,
     this.course,
     this.dose,
+    this.stock,
     this.isReady = true,
   });
 
@@ -53,6 +54,7 @@ class DueItem {
       amount = null,
       course = null,
       dose = null,
+      stock = null,
       isReady = true;
 
   /// The next dose of a treatment over several days. Null when none is left.
@@ -86,6 +88,7 @@ class DueItem {
       dueDate: missing.day,
       source: ReminderSource.stock,
       recordId: course.id,
+      stock: course.stock,
     );
   }
 
@@ -103,6 +106,9 @@ class DueItem {
 
   /// How much to give, when a treatment says so.
   final String? amount;
+
+  /// How much is left of a treatment to buy again.
+  final double? stock;
 
   /// What it is, for whoever has to give it.
   String get title => withAmount(label, amount);

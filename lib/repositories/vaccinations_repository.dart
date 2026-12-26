@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../date_only.dart';
 import '../models/vaccination.dart';
+import 'change.dart';
 import 'offline_copies.dart';
 
 abstract class VaccinationsRepository {
@@ -21,10 +22,12 @@ abstract class VaccinationsRepository {
 }
 
 class SupabaseVaccinationsRepository implements VaccinationsRepository {
-  SupabaseVaccinationsRepository(this._client, {this._load = loadFromServer});
+  SupabaseVaccinationsRepository(this._client, {this._load = loadFromServer, SaveChange? save})
+    : _save = save ?? saveOn(_client);
 
   final SupabaseClient _client;
   final LoadRows _load;
+  final SaveChange _save;
 
   @override
   Future<List<Vaccination>> fetchForPet(String petId) async {
@@ -41,32 +44,26 @@ class SupabaseVaccinationsRepository implements VaccinationsRepository {
 
   @override
   Future<void> create(Vaccination vaccination) async {
-    await _client.from('vaccinations').upsert(vaccination.toInsertJson());
+    await _save(Change.put('vaccinations', vaccination.toInsertJson()));
   }
 
   @override
   Future<void> update(Vaccination vaccination) async {
-    await _client.from('vaccinations').update(vaccination.toInsertJson()).eq('id', vaccination.id);
+    await _save(Change.update('vaccinations', vaccination.toInsertJson(), {'id': vaccination.id}));
   }
 
   @override
   Future<void> delete(String id) async {
-    await _client.from('vaccinations').delete().eq('id', id);
+    await _save(Change.delete('vaccinations', {'id': id}));
   }
 
   @override
   Future<void> renew(String previousId, Vaccination renewed) async {
-    await _client.rpc<void>(
-      'renew_vaccination',
-      params: {'previous_id': previousId, 'renewed': renewed.toInsertJson()},
-    );
+    await _save(Change.renew('vaccinations', previousId, renewed.toInsertJson()));
   }
 
   @override
   Future<void> snooze(String id, DateTime until) async {
-    await _client
-        .from('vaccinations')
-        .update({'snoozed_until': dateOnly(until)})
-        .eq('id', id);
+    await _save(Change.update('vaccinations', {'snoozed_until': dateOnly(until)}, {'id': id}));
   }
 }

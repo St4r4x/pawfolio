@@ -14,12 +14,14 @@ import 'notifications/reminder_scheduler.dart';
 import 'providers/calendar_feed_provider.dart';
 import 'providers/notices_provider.dart';
 import 'providers/offline_provider.dart';
+import 'providers/outbox_provider.dart';
 import 'providers/problems_provider.dart';
+import 'providers/push_provider.dart';
 import 'providers/reminder_sync_provider.dart';
 import 'providers/reminders_widget_provider.dart';
 import 'providers/resume_refresh_provider.dart';
 import 'providers/theme_mode_provider.dart';
-import 'providers/widget_tick_provider.dart';
+import 'providers/closed_app_provider.dart';
 import 'supabase_config.dart';
 import 'theme.dart';
 import 'widgets/notices_question.dart';
@@ -52,6 +54,7 @@ Future<void> _start() async {
         .read(remindersWidgetProvider)
         .listen(
           onTick: (subject) => tickFromWidget(container, subject),
+          onCheck: () => checkOnHousehold(container),
           onOpen: (subject) =>
               open(NoticeTap.parse(action: NoticeAction.done.name, payload: subject)),
         );
@@ -59,16 +62,19 @@ Future<void> _start() async {
   runApp(UncontrolledProviderScope(container: container, child: const PawfolioApp()));
 }
 
-/// What RemindersWidget.kt starts when one of its buttons is tapped while the app is closed:
-/// the app, without a screen, until it has answered.
+/// What ClosedApp.kt starts while the app is closed, for a button of the widget or for a
+/// check: the app, without a screen, until it has answered.
 @pragma('vm:entry-point')
-Future<void> widgetMain() async {
+Future<void> closedAppMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   final container = await _connect();
   await container.read(reminderSchedulerProvider).init(onOpened: (_) {});
   await container
       .read(remindersWidgetProvider)
-      .listen(onTick: (subject) => tickFromWidget(container, subject));
+      .listen(
+        onTick: (subject) => tickFromWidget(container, subject),
+        onCheck: () => checkOnHousehold(container),
+      );
 }
 
 Future<ProviderContainer> _connect() async {
@@ -97,8 +103,10 @@ class PawfolioApp extends ConsumerWidget {
       if (asked) askAboutNotices(ref);
     });
     ref.watch(calendarSyncProvider);
+    ref.watch(pushSyncProvider);
     ref.watch(resumeRefreshProvider);
     ref.watch(offlineRecordsProvider);
+    ref.watch(outboxRetryProvider);
     return MaterialApp.router(
       title: 'Pawfolio',
       theme: pawfolioTheme,

@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-26
+
+### Added
+- What is noted without a connection is kept on the phone, shows right away, reminders and
+  widget included, and is sent once the connection is back. Photos, documents, a new pet, a
+  treatment bought again, favorite vets and the household still need one.
+- When someone else in the household had noted the same dose in the meantime, or when the server
+  refuses what was noted, the app says so until it is read.
+- On Android, the phone looks at what the household did right before it announces something, and
+  once a day, while the app is closed: what someone else has done isn't announced any more, and
+  goes away if it already was. What was noted without a connection is sent the same way.
+- Notifications in the web version, on an iPhone from iOS 16.4 once Pawfolio is on the home
+  screen, and in the browsers that can: the server sends them, within five minutes, and leaves
+  out what someone else in the household has done since. The calendar stays for older iPhones.
+
+### Changed
+- A notification nobody has read stays there when the widget is used, unless it is about what was
+  just done.
+
+### Fixed
+- A reminder whose time came at the very moment reminders were being updated was lost.
+
 ## [1.8.0] - 2026-12-26
 
 ### Added

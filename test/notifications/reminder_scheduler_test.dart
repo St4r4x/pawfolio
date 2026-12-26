@@ -7,6 +7,7 @@ import 'package:pawfolio/notices.dart';
 import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
 import 'package:pawfolio/reminders.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 import '../due_item.dart';
@@ -15,6 +16,12 @@ void main() {
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
   const question = 'requestNotificationsPermission';
   final calls = <MethodCall>[];
+
+  /// The ids of the notifications that show.
+  final shown = <int>[];
+
+  /// Those still to come, by their ids.
+  final pending = <int, Map<dynamic, dynamic>>{};
   var canBeExact = true;
   bool? accepts;
 
@@ -24,13 +31,35 @@ void main() {
     tzdata.initializeTimeZones();
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     calls.clear();
+    shown.clear();
+    pending.clear();
+    SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
+          switch (call.method) {
+            case 'zonedSchedule':
+              pending[call.arguments['id'] as int] = call.arguments as Map;
+            case 'cancel':
+              pending.remove(call.arguments['id']);
+            case 'cancelAll':
+              pending.clear();
+          }
           return switch (call.method) {
             'initialize' => true,
             'canScheduleExactNotifications' => canBeExact,
             'requestNotificationsPermission' => accepts,
+            'getActiveNotifications' => [
+              for (final id in shown) {'id': id},
+            ],
+            'pendingNotificationRequests' => [
+              for (final MapEntry(key: id, value: one) in pending.entries)
+                if (!shown.contains(id))
+                  {
+                    'id': id,
+                    for (final field in ['title', 'body', 'payload']) field: one[field],
+                  },
+            ],
             _ => null,
           };
         });
@@ -57,10 +86,13 @@ void main() {
       FlutterLocalNotificationsPlugin(),
       now: () => times.length > 1 ? times.removeAt(0) : times.single,
     ).scheduleAll([dueItem('Rage', DateTime(year, 1, 15))], const {});
-    final left = calls.where((call) => call.method == 'zonedSchedule').single;
     expect(
-      DateTime.parse('${(left.arguments as Map)['scheduledDateTime']}Z').toLocal(),
-      DateTime(year, 1, 18, 9),
+      [
+        for (final call in calls.where((call) => call.method == 'zonedSchedule'))
+          DateTime.parse('${(call.arguments as Map)['scheduledDateTime']}Z').toLocal(),
+      ],
+      // A little late rather than never.
+      [DateTime(year, 1, 15, 9, 0, 3), DateTime(year, 1, 18, 9)],
     );
   });
 
@@ -209,6 +241,124 @@ void main() {
         '3 jours de retard : C',
       ],
     );
+  });
+
+  test('leaves alone what shows and nobody has seen, unless it was done since', () async {
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
+    final due = DateTime(DateTime.now().year + 1, 1, 15);
+    final rabies = dueItem('Rage', due, recordId: 'v1');
+    final dewormer = dueItem('Milbemax', due, recordId: 't1', petId: 'p2');
+    final both = dueItem('Typhus', due, recordId: 'v2', petId: 'p2');
+    await scheduler.scheduleAll([rabies, dewormer, both], const {});
+    int idOf(String body) =>
+        calls
+                .firstWhere(
+                  (call) => call.method == 'zonedSchedule' && call.arguments['body'] == body,
+                )
+                .arguments['id']
+            as int;
+    // The last one is from an older version of the app.
+    shown.addAll([idOf('Rage'), idOf('Milbemax · Typhus'), 3]);
+
+    Future<List<int>> cancelledWith(List<DueItem> items) async {
+      calls.clear();
+      await scheduler.scheduleAll(items, const {}, seen: false);
+      expect([for (final call in calls) call.method], isNot(contains('cancelAll')));
+      final cancelled = [
+        for (final call in calls)
+          if (call.method == 'cancel' && shown.contains(call.arguments['id']))
+            call.arguments['id'] as int,
+      ];
+      shown.removeWhere(cancelled.contains);
+      return cancelled;
+    }
+
+    final rabiesId = shown[0];
+    final togetherId = shown[1];
+    expect(await cancelledWith([rabies, dewormer, both]), isEmpty);
+    // One of the two is left to do.
+    expect(await cancelledWith([rabies, both]), isEmpty);
+    // Put off: it is announced again then.
+    expect(
+      await cancelledWith([dueItem('Rage', DateTime(due.year, 2), recordId: 'v1'), both]),
+      [rabiesId],
+    );
+    expect(await cancelledWith([]), [togetherId]);
+    expect(shown, [3]);
+  });
+
+  test('out of sight, only touches what changes, as Android may stop it halfway', () async {
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
+    final due = DateTime(DateTime.now().year + 1, 1, 15);
+    final rabies = dueItem('Rage', due, recordId: 'v1');
+    final typhus = dueItem('Typhus', due, recordId: 'v2', petId: 'p2');
+    final tablets = DueItem.nextDose(
+      Treatment(
+        id: 't1',
+        petId: 'p1',
+        type: 'other',
+        name: 'Cardalis',
+        dateGiven: inDays(0),
+        doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+      ),
+      petName: 'Rex',
+    )!;
+    Future<List<String>> changesWith(List<DueItem> items) async {
+      calls.clear();
+      await scheduler.scheduleAll(items, const {}, seen: false);
+      return [
+        for (final call in calls)
+          if (call.method == 'zonedSchedule')
+            '+ ${call.arguments['body']}'
+          else if (call.method.startsWith('cancel'))
+            call.method,
+      ];
+    }
+
+    // A treatment for life: as many as there can be, and the one that asks to open the app.
+    expect(await changesWith([rabies, typhus, tablets]), hasLength(greaterThan(40)));
+    final before = {...pending};
+    expect(await changesWith([rabies, typhus, tablets]), isEmpty);
+    expect(pending, before);
+
+    // Done by someone else: the other pet takes its number, before anything goes away.
+    expect(await changesWith([typhus, tablets]), [
+      '+ Typhus',
+      '+ 3 jours de retard : Typhus',
+      'cancel',
+      'cancel',
+    ]);
+    expect(pending, hasLength(before.length - 2));
+
+    // Put off.
+    final later = dueItem('Typhus', DateTime(due.year, 2), recordId: 'v2', petId: 'p2');
+    expect(await changesWith([later, tablets]), [
+      '+ Typhus',
+      '+ 3 jours de retard : Typhus',
+      'cancel',
+      'cancel',
+    ]);
+    // What the app says once open doesn't depend on what was there.
+    final left = {...pending};
+    await scheduler.scheduleAll([later, tablets], const {});
+    expect(pending.keys.toSet(), left.keys.toSet());
+  });
+
+  test('never takes the place of a notification that shows', () async {
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
+    final year = DateTime.now().year + 1;
+    Future<Set<int>> idsFor(DateTime due) async {
+      calls.clear();
+      await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due, petId: 'p2')], const {});
+      return {
+        for (final call in calls)
+          if (call.method == 'zonedSchedule') call.arguments['id'] as int,
+      };
+    }
+
+    final ids = [...await idsFor(DateTime(year, 1, 15)), ...await idsFor(DateTime(year, 1, 16))];
+    expect(ids.toSet(), hasLength(8));
+    expect(ids.every((id) => id >= 0 && id < 1 << 31), isTrue);
   });
 
   group('a tapped notification', () {

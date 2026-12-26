@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:pawfolio/browser.dart';
 import 'package:pawfolio/google_accounts.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/vet_visit.dart';
+import 'package:pawfolio/notices.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/calendar_feed_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
@@ -16,9 +19,12 @@ import 'package:pawfolio/providers/documents_provider.dart';
 import 'package:pawfolio/providers/favorite_vets_provider.dart';
 import 'package:pawfolio/providers/link_opener_provider.dart';
 import 'package:pawfolio/providers/location_provider.dart';
+import 'package:pawfolio/providers/notices_provider.dart';
 import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
+import 'package:pawfolio/providers/push_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/push_device.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
@@ -33,6 +39,7 @@ import 'package:url_launcher_platform_interface/url_launcher_platform_interface.
 
 import 'due_item.dart';
 import 'fake_calendar.dart';
+import 'fake_push.dart';
 
 // What changes for those who open Pawfolio in a browser, on an iPhone most of the time.
 
@@ -71,14 +78,26 @@ class _BrowserPosition extends GeolocatorPlatform {
       answer is Position ? answer as Position : throw answer;
 }
 
+class _PrivateTab extends FakePush {
+  _PrivateTab() : super(permission: PushPermission.granted);
+
+  @override
+  Future<PushAddress?> address() => throw TimeoutException('no worker');
+}
+
 void main() {
   late FakeCalendar calendar;
+  late FakePush push;
   late List<DueItem> reminders;
   late List<Uri> opened;
+  String? userId;
 
   setUp(() {
+    userId = 'u1';
     SharedPreferences.setMockInitialValues({});
     calendar = FakeCalendar();
+    // As before iOS 16.4.
+    push = FakePush()..isSupported = false;
     reminders = [dueItem('Rage', DateTime(2030))];
     opened = [];
   });
@@ -86,7 +105,9 @@ void main() {
   List<Override> overrides(Browser? browser) => [
     browserProvider.overrideWithValue(browser),
     calendarRepositoryProvider.overrideWithValue(calendar),
-    currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+    pushDeviceProvider.overrideWithValue(push),
+    pushRepositoryProvider.overrideWithValue(push),
+    currentUserIdProvider.overrideWith((ref) => Stream.value(userId)),
     upcomingRemindersProvider.overrideWith((ref) async => [...reminders]),
     linkOpenerProvider.overrideWithValue((link) async => opened.add(link)),
     favoriteVetsProvider.overrideWith((ref) async => const []),
@@ -227,6 +248,118 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       calendar.path = 'u1/secret.ics';
       expect(await containerIn(_icon).read(calendarOfferProvider.future), isFalse);
+    });
+  });
+
+  group('notifications', () {
+    setUp(() => push.isSupported = true);
+
+    final tile = find.text('Recevoir les rappels');
+
+    testWidgets('start from the profile, once the user agrees', (tester) async {
+      await show(tester, _icon, const NoticesSection());
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      // Safari only asks right after the tap: nothing may come before.
+      expect(push.calls, ['ask', 'key', 'subscribe k']);
+      expect((push.plans.single.first['parts'] as List).single, containsPair('text', 'Rage'));
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      expect(find.textContaining('te préviendra'), findsOneWidget);
+    });
+
+    testWidgets('stop when asked to, even without a connection', (tester) async {
+      for (final failure in [null, Exception('no network')]) {
+        push = FakePush(permission: PushPermission.granted, isOn: true)..failure = failure;
+        await tester.pumpWidget(const SizedBox());
+        await show(tester, _icon, const NoticesSection());
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+
+        expect(await push.address(), isNull);
+        expect(push.forgotten, hasLength(failure == null ? 1 : 0));
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      }
+    });
+
+    testWidgets('say how to get them back once refused', (tester) async {
+      push.answer = PushPermission.denied;
+      await show(tester, _icon, const NoticesSection());
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notifications bloquées'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing);
+      expect(find.textContaining("changer d'avis"), findsOneWidget);
+      expect(push.calls, ['ask']);
+    });
+
+    testWidgets('are not said to be on when nothing would come', (tester) async {
+      push.failure = Exception('boom');
+      await show(tester, _icon, const NoticesSection());
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      expect(await push.address(), isNull);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
+    });
+
+    testWidgets('leave the calendar to those who follow it already', (tester) async {
+      calendar.path = 'u1/secret.ics';
+      await show(tester, _icon, const NoticesSection());
+      expect(tile, findsOneWidget);
+      expect(find.text('Rappels dans ton calendrier'), findsOneWidget);
+    });
+
+    test('follow the reminders, and the hours chosen', () async {
+      push = FakePush(permission: PushPermission.granted, isOn: true);
+      final container = containerIn(_icon)..listen(pushSyncProvider, (_, _) {});
+      await pumpEventQueue();
+      expect(push.plans, hasLength(1));
+      expect(container.read(remindersAnnouncedProvider), isTrue);
+
+      reminders.clear();
+      container.invalidate(upcomingRemindersProvider);
+      await pumpEventQueue();
+      expect(push.plans.last, isEmpty);
+
+      reminders.add(dueItem('Rage', DateTime(2030)));
+      container.invalidate(upcomingRemindersProvider);
+      await pumpEventQueue();
+      await container.read(noticesProvider.notifier).change(NoticeKind.care, const NoticeTimes());
+      await pumpEventQueue();
+      expect(push.plans.last, isEmpty);
+    });
+
+    test('plan nothing as long as nobody asked for them, nor on Android', () async {
+      containerIn(_icon).listen(pushSyncProvider, (_, _) {});
+      push = FakePush(permission: PushPermission.granted, isOn: true);
+      containerIn(null).listen(pushSyncProvider, (_, _) {});
+      await pumpEventQueue();
+      expect(push.plans, isEmpty);
+    });
+
+    test('are for whoever is signed in only', () async {
+      push = FakePush(permission: PushPermission.granted, isOn: true);
+      userId = null;
+      final container = containerIn(_icon)..listen(pushProvider, (_, _) {});
+      expect(await container.read(pushProvider.future), PushState.off);
+      expect(await push.address(), isNull);
+    });
+
+    test('leave the calendar where the browser never answers', () async {
+      push = _PrivateTab();
+      final container = containerIn(_icon)..listen(pushProvider, (_, _) {});
+      expect(await container.read(pushProvider.future), PushState.unavailable);
+    });
+
+    test('take the place of the calendar on the home page', () async {
+      final container = containerIn(_icon);
+      expect(await container.read(calendarOfferProvider.future), isTrue);
+      await container.read(pushProvider.future);
+      await container.read(pushProvider.notifier).start();
+      expect(await container.read(calendarOfferProvider.future), isFalse);
     });
   });
 

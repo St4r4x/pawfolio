@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/providers/outbox_provider.dart';
 import 'package:pawfolio/widgets/app_form_sheet.dart';
 import 'package:pawfolio/widgets/labeled_field.dart';
 
@@ -84,4 +85,45 @@ void main() {
       expect(find.text('Titre'), findsNothing);
     });
   }
+
+  testWidgets('says that something waits for a connection, once kept on the phone', (tester) async {
+    var waiting = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showFormSheet(
+                  context,
+                  AppFormSheet(
+                    title: 'Nouvelle pesée',
+                    fields: const [],
+                    validate: () => null,
+                    onSave: (container) async =>
+                        container.read(waitingProvider.notifier).report(waiting),
+                  ),
+                ),
+                child: const Text('Ouvrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> save() async {
+      await tester.tap(find.text('Ouvrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nouvelle pesée'), findsNothing);
+    }
+
+    final message = find.textContaining("C'est noté sur ce téléphone");
+    await save();
+    expect(message, findsNothing);
+    waiting = 1;
+    await save();
+    expect(message, findsOneWidget);
+  });
 }

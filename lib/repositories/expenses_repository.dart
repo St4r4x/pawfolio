@@ -1,13 +1,16 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/expense.dart';
+import 'change.dart';
 import 'offline_copies.dart';
 
 class ExpensesRepository {
-  ExpensesRepository(this._client, {this._load = loadFromServer});
+  ExpensesRepository(this._client, {this._load = loadFromServer, SaveChange? save})
+    : _save = save ?? saveOn(_client);
 
   final SupabaseClient _client;
   final LoadRows _load;
+  final SaveChange _save;
 
   /// The most recent first.
   Future<List<Expense>> fetchForPet(String petId) async {
@@ -24,14 +27,14 @@ class ExpensesRepository {
   }
 
   Future<void> create(Expense expense) async {
-    await _client.from('expenses').upsert(expense.toInsertJson());
+    await _save(Change.put('expenses', expense.toInsertJson()));
   }
 
   Future<void> update(Expense expense) async {
-    await _client.from('expenses').update(expense.toInsertJson()).eq('id', expense.id);
+    await _save(Change.update('expenses', expense.toInsertJson(), {'id': expense.id}));
   }
 
   Future<void> delete(String id) async {
-    await _client.from('expenses').delete().eq('id', id);
+    await _save(Change.delete('expenses', {'id': id}));
   }
 }

@@ -21,6 +21,7 @@ class WeightEntry {
       );
 
   Map<String, dynamic> toInsertJson() => {
+        'id': id,
         'pet_id': petId,
         'weight_kg': weightKg,
         'recorded_at': dateOnly(recordedAt),

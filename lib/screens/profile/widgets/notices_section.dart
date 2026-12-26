@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../browser.dart';
 import '../../../notices.dart';
 import '../../../notifications/reminder_scheduler.dart';
+import '../../../providers/calendar_feed_provider.dart';
 import '../../../providers/notices_provider.dart';
+import '../../../providers/push_provider.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/calendar_tile.dart';
 import '../../../widgets/date_field.dart';
+import '../../../widgets/push_tile.dart';
 import '../../../widgets/record_tile.dart';
 
 /// When the phone announces reminders, and whether it may.
@@ -17,10 +20,16 @@ class NoticesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notices = ref.watch(noticesProvider).value;
+    final inBrowser = ref.watch(browserProvider) != null;
+    final push = ref.watch(pushProvider).value;
     final colors = Theme.of(context).colorScheme;
     return TileCard(
       tiles: [
-        if (ref.watch(browserProvider) != null) const CalendarTile(),
+        if (push != null && push != PushState.unavailable) const PushTile(),
+        // For the iPhones that are too old. Those that already follow it can still stop.
+        if (inBrowser &&
+            (push == PushState.unavailable || ref.watch(calendarFeedProvider).value != null))
+          const CalendarTile(),
         if (ref.watch(noticesAllowedProvider).value == false)
           ListTile(
             leading: const Icon(Icons.notifications_off_outlined),
@@ -71,7 +80,9 @@ class _NoticeFormState extends ConsumerState<_NoticeForm> {
   Widget build(BuildContext context) {
     // The only kind with both times.
     final suggestions = NoticeKind.appointment.usual;
-    final inBrowser = ref.watch(browserProvider) != null;
+    final byCalendar =
+        ref.watch(browserProvider) != null && ref.watch(pushProvider).value == PushState.unavailable;
+    final byAndroid = ref.watch(browserProvider) == null;
     final onlyOnTheDay =
         widget.kind == NoticeKind.appointment && _dayBefore == null && _sameDay != null;
     return AppFormSheet(
@@ -97,11 +108,9 @@ class _NoticeFormState extends ConsumerState<_NoticeForm> {
         ),
         Text(
           [
-            if (inBrowser)
-              'Ce sont les alertes des rappels que tu suis dans ton calendrier.'
-            else
-              "Android peut les envoyer jusqu'à une heure plus tard.",
-            if (!inBrowser && widget.kind == NoticeKind.care && (_dayBefore ?? _sameDay) != null)
+            if (byCalendar) 'Ce sont les alertes des rappels que tu suis dans ton calendrier.',
+            if (byAndroid) "Android peut les envoyer jusqu'à une heure plus tard.",
+            if (!byCalendar && widget.kind == NoticeKind.care && (_dayBefore ?? _sameDay) != null)
               'Ce qui est toujours à faire est rappelé une fois, ${NoticeTimes.daysLate} jours après.',
             if (onlyOnTheDay)
               'Un rendez-vous trop tôt pour être annoncé le jour même le sera la veille au soir.',
