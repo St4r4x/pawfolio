@@ -19,6 +19,9 @@ void main() {
 
   /// The ids of the notifications that show.
   final shown = <int>[];
+
+  /// Those still to come, by their ids.
+  final pending = <int, Map<dynamic, dynamic>>{};
   var canBeExact = true;
   bool? accepts;
 
@@ -29,16 +32,33 @@ void main() {
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     calls.clear();
     shown.clear();
+    pending.clear();
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
+          switch (call.method) {
+            case 'zonedSchedule':
+              pending[call.arguments['id'] as int] = call.arguments as Map;
+            case 'cancel':
+              pending.remove(call.arguments['id']);
+            case 'cancelAll':
+              pending.clear();
+          }
           return switch (call.method) {
             'initialize' => true,
             'canScheduleExactNotifications' => canBeExact,
             'requestNotificationsPermission' => accepts,
             'getActiveNotifications' => [
               for (final id in shown) {'id': id},
+            ],
+            'pendingNotificationRequests' => [
+              for (final MapEntry(key: id, value: one) in pending.entries)
+                if (!shown.contains(id))
+                  {
+                    'id': id,
+                    for (final field in ['title', 'body', 'payload']) field: one[field],
+                  },
             ],
             _ => null,
           };
@@ -243,11 +263,11 @@ void main() {
     Future<List<int>> cancelledWith(List<DueItem> items) async {
       calls.clear();
       await scheduler.scheduleAll(items, const {}, seen: false);
-      expect(calls.first.method, 'cancelAllPendingNotifications');
       expect([for (final call in calls) call.method], isNot(contains('cancelAll')));
       final cancelled = [
         for (final call in calls)
-          if (call.method == 'cancel') call.arguments['id'] as int,
+          if (call.method == 'cancel' && shown.contains(call.arguments['id']))
+            call.arguments['id'] as int,
       ];
       shown.removeWhere(cancelled.contains);
       return cancelled;
@@ -265,6 +285,63 @@ void main() {
     );
     expect(await cancelledWith([]), [togetherId]);
     expect(shown, [3]);
+  });
+
+  test('out of sight, only touches what changes, as Android may stop it halfway', () async {
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
+    final due = DateTime(DateTime.now().year + 1, 1, 15);
+    final rabies = dueItem('Rage', due, recordId: 'v1');
+    final typhus = dueItem('Typhus', due, recordId: 'v2', petId: 'p2');
+    final tablets = DueItem.nextDose(
+      Treatment(
+        id: 't1',
+        petId: 'p1',
+        type: 'other',
+        name: 'Cardalis',
+        dateGiven: inDays(0),
+        doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+      ),
+      petName: 'Rex',
+    )!;
+    Future<List<String>> changesWith(List<DueItem> items) async {
+      calls.clear();
+      await scheduler.scheduleAll(items, const {}, seen: false);
+      return [
+        for (final call in calls)
+          if (call.method == 'zonedSchedule')
+            '+ ${call.arguments['body']}'
+          else if (call.method.startsWith('cancel'))
+            call.method,
+      ];
+    }
+
+    // A treatment for life: as many as there can be, and the one that asks to open the app.
+    expect(await changesWith([rabies, typhus, tablets]), hasLength(greaterThan(40)));
+    final before = {...pending};
+    expect(await changesWith([rabies, typhus, tablets]), isEmpty);
+    expect(pending, before);
+
+    // Done by someone else: the other pet takes its number, before anything goes away.
+    expect(await changesWith([typhus, tablets]), [
+      '+ Typhus',
+      '+ 3 jours de retard : Typhus',
+      'cancel',
+      'cancel',
+    ]);
+    expect(pending, hasLength(before.length - 2));
+
+    // Put off.
+    final later = dueItem('Typhus', DateTime(due.year, 2), recordId: 'v2', petId: 'p2');
+    expect(await changesWith([later, tablets]), [
+      '+ Typhus',
+      '+ 3 jours de retard : Typhus',
+      'cancel',
+      'cancel',
+    ]);
+    // What the app says once open doesn't depend on what was there.
+    final left = {...pending};
+    await scheduler.scheduleAll([later, tablets], const {});
+    expect(pending.keys.toSet(), left.keys.toSet());
   });
 
   test('never takes the place of a notification that shows', () async {
