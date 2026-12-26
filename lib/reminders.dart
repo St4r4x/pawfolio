@@ -4,6 +4,7 @@ import 'doses.dart';
 import 'formatting.dart';
 import 'models/treatment.dart';
 import 'models/vet_visit.dart';
+import 'stock.dart';
 import 'weights.dart';
 
 /// What a reminder can be about, by its name in the database.
@@ -13,7 +14,11 @@ enum ReminderSource {
   vetVisit('vet_visit'),
 
   /// Worked out by the app from the last one: the record is the pet itself.
-  weighing('weighing');
+  weighing('weighing'),
+
+  /// What is left of a treatment runs out. Worked out by the app too: the record is the
+  /// treatment.
+  stock('stock');
 
   const ReminderSource(this.json);
 
@@ -69,6 +74,21 @@ class DueItem {
     );
   }
 
+  /// A treatment to buy again, by the first day there isn't enough left for. Null when that
+  /// is not known, or too far to say anything.
+  static DueItem? restock(Treatment course, {required String petName, DateTime? now}) {
+    final missing = course.firstMissing(now: now);
+    if (missing == null || daysUntil(missing.day, now: now) > _restockAhead) return null;
+    return DueItem(
+      petId: course.petId,
+      petName: petName,
+      label: '${course.name} à racheter',
+      dueDate: missing.day,
+      source: ReminderSource.stock,
+      recordId: course.id,
+    );
+  }
+
   final String petId;
   final String petName;
   final String label;
@@ -100,6 +120,19 @@ class DueItem {
   /// Whether it can be dealt with already. Only a dose can be too far away.
   final bool isReady;
 
+  /// Whether it can wait. Not an appointment, nor a dose, nor what there soon won't be any
+  /// of.
+  bool get canBePostponed => !isAppointment && dose == null && source != ReminderSource.stock;
+
+  /// The days to say so on the phone. Something to buy takes time to get: a week before,
+  /// then two days before.
+  List<DateTime> get announcedOn => source == ReminderSource.stock
+      ? [
+          for (final days in const [7, 2])
+            DateTime(dueDate.year, dueDate.month, dueDate.day - days),
+        ]
+      : [dueDate];
+
   ReminderUrgency get urgency => reminderUrgency(dueDate);
 
   /// What its color should say. An appointment is booked: however close, there
@@ -107,6 +140,10 @@ class DueItem {
   /// morning.
   ReminderUrgency get status => isAppointment || !isReady ? ReminderUrgency.later : urgency;
 }
+
+/// How many days before it runs out a treatment to buy again is worth a line, as far as
+/// notifications are planned.
+const _restockAhead = 30;
 
 /// Sorts reminders by due date, overdue ones first, leaving out past
 /// appointments.
@@ -140,18 +177,27 @@ ReminderUrgency reminderUrgency(DateTime dueDate, {DateTime? now}) {
 
 /// When it is due, as shown under a reminder: "35 jours de retard", "Demain à
 /// 8 h 30", "Dans 4 jours", and the date itself once it is more than a month away.
-String dueLabel(DueItem item, {DateTime? now}) => withTime(
-  switch (daysUntil(item.dueDate, now: now)) {
-    -1 when item.dose != null => 'Hier',
-    -1 => '1 jour de retard',
-    < 0 && final days => '${-days} jours de retard',
-    0 => "Aujourd'hui",
-    1 => 'Demain',
-    <= 30 && final days => 'Dans $days jours',
-    _ => shortDate(item.dueDate),
-  },
-  item.time,
-);
+String dueLabel(DueItem item, {DateTime? now}) => item.source == ReminderSource.stock
+    ? _leftLabel(daysUntil(item.dueDate, now: now))
+    : withTime(
+        switch (daysUntil(item.dueDate, now: now)) {
+          -1 when item.dose != null => 'Hier',
+          -1 => '1 jour de retard',
+          < 0 && final days => '${-days} jours de retard',
+          0 => "Aujourd'hui",
+          1 => 'Demain',
+          <= 30 && final days => 'Dans $days jours',
+          _ => shortDate(item.dueDate),
+        },
+        item.time,
+      );
+
+/// How long what is left will do, [days] before the first dose without any.
+String _leftLabel(int days) => switch (days) {
+  <= 0 => "Il n'en reste plus assez",
+  1 => 'À racheter pour demain',
+  _ => 'Il en reste pour $days jours',
+};
 
 /// The same, short enough for a pill: "35 j de retard", "Prévu le 12 janv.".
 String shortDueLabel(DueItem item, {DateTime? now}) {
@@ -189,7 +235,7 @@ DateTime? renewedDueDate({
 }
 
 /// [last] given again on [doneOn]: the same thing, for as many days, and due again after the
-/// same interval. The notes were about that time.
+/// same interval. The notes, the price and what was left were about that time.
 Treatment renewedTreatment(Treatment last, {required String id, required DateTime doneOn}) =>
     Treatment(
       id: id,
@@ -203,7 +249,10 @@ Treatment renewedTreatment(Treatment last, {required String id, required DateTim
       },
       reference: last.reference,
       amount: last.amount,
+      stockPerDose: last.stockPerDose,
       doseTimes: last.doseTimes,
+      everyDays: last.everyDays,
+      weekdays: last.weekdays,
       lastDay: switch (last.lastDay) {
         final day? => DateTime(
           day.year,
@@ -217,6 +266,15 @@ Treatment renewedTreatment(Treatment last, {required String id, required DateTim
 /// Whether "done" says all there is to say about [item]. The others have a form: a vaccine
 /// has a vet and a certificate, a weighing has a weight.
 bool settlesInOneTap(DueItem item) => item.source == ReminderSource.treatment;
+
+/// What the button that deals with [item] says, wherever it is.
+String doneLabel(DueItem item) => switch (item.source) {
+  ReminderSource.vetVisit => 'Modifier',
+  ReminderSource.weighing => 'Peser',
+  ReminderSource.stock => 'Racheté',
+  _ when item.dose != null => 'Donné',
+  _ => 'Fait',
+};
 
 /// The date a reminder is postponed to: [days] after it is due, or after today
 /// when that has passed.

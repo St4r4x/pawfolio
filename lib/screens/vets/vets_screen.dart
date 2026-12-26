@@ -85,8 +85,10 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
   }
 
   Future<void> _searchNear(LatLng center) async {
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _state = const _Loading());
     final clinics = await ref.read(vetSearchServiceProvider).nearby(center);
+    keepFavoriteHours(container, clinics).ignore();
     if (!mounted) return;
     setState(() {
       _state = _Success(center: center, clinics: clinics);

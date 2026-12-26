@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
@@ -33,10 +34,14 @@ void main() {
   late List<Uri> opened;
   Object? openFailure;
 
+  /// What the search says of the clinic besides its name and number.
+  late String tags;
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     opened = [];
     openFailure = null;
+    tags = '';
   });
 
   Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
@@ -66,7 +71,7 @@ void main() {
               client: MockClient(
                 (_) async => http.Response(
                   '{"elements":[{"type":"node","id":1,"lat":48.5,"lon":2.25,'
-                  '"tags":{"name":"Clinique du Parc","phone":"01 42 00 00 00"}}]}',
+                  '"tags":{"name":"Clinique du Parc","phone":"01 42 00 00 00"$tags}}]}',
                   200,
                 ),
               ),
@@ -98,6 +103,57 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('Effacer la recherche'));
       expect(find.text('Mes vétérinaires'), findsOneWidget);
       expect(find.text('Clinique du Parc'), findsOneWidget);
+    });
+
+    testWidgets('keeps its opening hours, renewed by each search that finds it', (tester) async {
+      records = FakeRecords(
+        favoriteVets: [
+          FavoriteVet(
+            id: '1',
+            hoursSeenOn: DateTime(2025, 3, 2),
+            clinic: const VetClinic(
+              id: 'node/1',
+              name: 'Mon véto',
+              hours: '08:00-12:00',
+              latitude: 48.5,
+              longitude: 2.25,
+            ),
+          ),
+        ],
+      );
+      tags = ',"opening_hours":"09:00-18:00","emergency":"yes"';
+      await pumpScreen(tester, const VetsScreen());
+      expect(find.textContaining('8\u00a0h – 12\u00a0h'), findsOneWidget);
+      expect(find.textContaining('Vu sur OpenStreetMap le 2 mars 2025'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Paris');
+      await tapAndSettle(tester, find.byIcon(Icons.search));
+      // Just read: there is no need for a date.
+      expect(find.textContaining('9\u00a0h – 18\u00a0h'), findsOneWidget);
+      expect(find.textContaining('Vu sur OpenStreetMap'), findsNothing);
+
+      await tapAndSettle(tester, find.byTooltip('Effacer la recherche'));
+      expect(find.text('Mon véto'), findsOneWidget);
+      expect(find.textContaining('9\u00a0h – 18\u00a0h'), findsOneWidget);
+      expect(find.textContaining('Prend les urgences'), findsOneWidget);
+      expect(find.textContaining('le ${shortDate(DateTime.now())}'), findsOneWidget);
+    });
+
+    testWidgets('a search that no longer says when it is open changes nothing', (tester) async {
+      records = FakeRecords(
+        favoriteVets: [
+          FavoriteVet(
+            id: '1',
+            hoursSeenOn: DateTime(2025, 3, 2),
+            clinic: const VetClinic(id: 'node/1', name: 'Mon véto', hours: '08:00-12:00'),
+          ),
+        ],
+      );
+      await pumpScreen(tester, const VetsScreen());
+      await tester.enterText(find.byType(TextField), 'Paris');
+      await tapAndSettle(tester, find.byIcon(Icons.search));
+      expect(find.textContaining('Vu sur OpenStreetMap le 2 mars 2025'), findsOneWidget);
+      expect(records.favoriteVets.rows.single.clinic.hours, '08:00-12:00');
     });
 
     testWidgets('calls a favorite, and shows the way there', (tester) async {

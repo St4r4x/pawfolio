@@ -10,8 +10,13 @@ import '../../../formatting.dart';
 import '../../../models/treatment.dart';
 import '../../../providers/household_provider.dart';
 import '../../../providers/treatments_provider.dart';
+import '../../../reminders.dart';
+import '../../../stock.dart';
+import '../../../theme.dart';
 import '../../../widgets/already_given.dart';
+import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/record_tile.dart';
+import '../restock_form.dart';
 
 /// A treatment under way, with today's doses to tick. Unlike a reminder, which only
 /// shows the next one, this is also where one is ticked early or taken back.
@@ -55,6 +60,8 @@ class _CourseTileState extends ConsumerState<CourseTile> {
     final course = widget.course;
     final colors = Theme.of(context).colorScheme;
     final today = course.dosesOn(DateTime.now());
+    // Said nowhere else on this page for a treatment that skips days.
+    final next = today.isEmpty ? course.dosesToCome().firstOrNull : null;
     final small = Theme.of(context).textTheme.bodySmall;
     final names = ref.watch(householdNamesProvider);
     return Column(
@@ -72,6 +79,14 @@ class _CourseTileState extends ConsumerState<CourseTile> {
           ],
           onEdit: widget.onEdit,
         ),
+        if (next != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
+            child: Text(
+              'Prochaine prise : ${withTime(weekdayDate(next.day), next.time)}',
+              style: small,
+            ),
+          ),
         if (today.isNotEmpty)
           Padding(
             // Lined up with the text above.
@@ -108,7 +123,52 @@ class _CourseTileState extends ConsumerState<CourseTile> {
               ],
             ),
           ),
+        if (course.stock != null) _StockLine(course),
       ],
     );
   }
+}
+
+/// What is left of [course], in the color of a reminder once it is time to buy some.
+class _StockLine extends StatelessWidget {
+  const _StockLine(this.course);
+
+  final Treatment course;
+
+  @override
+  Widget build(BuildContext context) {
+    final restock = DueItem.restock(course, petName: '');
+    final style = Theme.of(context).textTheme.bodySmall!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(72, 0, 8, 4),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(
+            [course.stockLabel!, if (restock != null && course.stock! > 0) _enoughFor(restock)].join(' · '),
+            style: switch (restock?.urgency) {
+              null || ReminderUrgency.later => style,
+              final urgency => style.copyWith(
+                color: StatusColors.of(context).forUrgency(urgency).strong,
+                fontWeight: FontWeight.w700,
+              ),
+            },
+          ),
+          TextButton(
+            style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 8)),
+            onPressed: () => showFormSheet(context, RestockForm(course)),
+            child: Text("J'en ai racheté", semanticsLabel: "J'ai racheté ${course.name}"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "pour 5 jours": the start is said already.
+  static String _enoughFor(DueItem restock) => switch (daysUntil(restock.dueDate)) {
+    <= 0 => 'pas assez',
+    1 => "pour aujourd'hui",
+    final days => 'pour $days jours',
+  };
 }

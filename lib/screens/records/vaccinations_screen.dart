@@ -54,6 +54,7 @@ class VaccinationsScreen extends ConsumerWidget {
                   if (vaccination.nextDueDate case final due? when !inMemory)
                     'rappel le ${shortDate(due)}',
                   ?vetNames[vaccination.vetId],
+                  if (vaccination.price case final price?) priceLabel(price),
                   ?vaccination.notes,
                   ?documentCountLabel(documents, (source: DocumentSource.vaccination, id: vaccination.id)),
                 ],

@@ -7,10 +7,13 @@ import 'package:go_router/go_router.dart';
 import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/google_accounts.dart';
+import 'package:pawfolio/models/expense.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
+import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
@@ -38,9 +41,11 @@ import 'package:pawfolio/screens/lost/lost_pet_screen.dart';
 import 'package:pawfolio/screens/lost/lost_poster.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/journal_card.dart';
+import 'package:pawfolio/screens/pet_detail/widgets/more_records_card.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:pawfolio/screens/records/documents_screen.dart';
+import 'package:pawfolio/screens/records/expenses_screen.dart';
+import 'package:pawfolio/screens/records/heats_screen.dart';
 import 'package:pawfolio/screens/records/journal_screen.dart';
 import 'package:pawfolio/screens/records/treatments_screen.dart';
 import 'package:pawfolio/screens/records/vaccinations_screen.dart';
@@ -48,6 +53,7 @@ import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
 import 'package:pawfolio/screens/tips/tips_screen.dart';
+import 'package:pawfolio/screens/ration/ration_screen.dart';
 import 'package:pawfolio/screens/travel/travel_screen.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/theme.dart';
@@ -78,7 +84,7 @@ final _pets = [
     targetWeight: (min: 30, max: 32),
     weighing: (every: WeighingRhythm.month, from: DateTime(2026, 12, 2)),
     care: (
-      meals: "Matin et soir, 180 g de croquettes. Le sac est sous l'évier.",
+      meals: "Matin et soir, 200 g de croquettes. Le sac est sous l'évier.",
       habits: 'Trois promenades par jour. Il a peur des feux d\'artifice.',
       contact: 'Camille, 06 00 00 00 00',
     ),
@@ -168,6 +174,8 @@ final _heart = Treatment(
   name: 'Cardalis',
   dateGiven: DateTime(2026, 3, 2),
   amount: '½ comprimé',
+  stock: 6,
+  stockPerDose: 0.5,
   notes: 'Avec le repas',
   doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
   given: {
@@ -228,21 +236,60 @@ final _visits = [
   ),
 ];
 
-const _vets = [
+final _expenses = [
+  for (final (index, (date, kind, price, label)) in [
+    (DateTime(2026, 12, 18), ExpenseKind.food, 64.9, 'Croquettes 12 kg'),
+    (DateTime(2026, 12, 5), ExpenseKind.insurance, 24.5, null),
+    (DateTime(2026, 11, 14), ExpenseKind.grooming, 42.0, null),
+    (DateTime(2026, 11, 3), ExpenseKind.food, 64.9, 'Croquettes 12 kg'),
+    (DateTime(2025, 12, 5), ExpenseKind.insurance, 23.0, null),
+  ].indexed)
+    Expense(id: 'e$index', petId: 'rex', date: date, kind: kind, price: price, label: label),
+];
+
+const _nala = Pet(
+  id: 'nala',
+  ownerId: 'u1',
+  name: 'Nala',
+  species: 'dog',
+  sex: 'female',
+  neutered: false,
+);
+
+final _nalasHeats = [
+  Heat(
+    id: 'h3',
+    petId: 'nala',
+    startedOn: DateTime(2026, 10, 28),
+    endedOn: DateTime(2026, 11, 16),
+    notes: 'Plus calme que la dernière fois',
+  ),
+  Heat(
+    id: 'h2',
+    petId: 'nala',
+    startedOn: DateTime(2026, 4, 9),
+    endedOn: DateTime(2026, 4, 28),
+  ),
+  Heat(id: 'h1', petId: 'nala', startedOn: DateTime(2025, 9, 20)),
+];
+
+final _vets = [
   FavoriteVet(
     id: 'lilas',
     isMain: true,
-    clinic: VetClinic(
+    hoursSeenOn: DateTime(2026, 12, 12),
+    clinic: const VetClinic(
       id: 'node/1',
       name: 'Clinique des Lilas',
       address: '12 rue des Lilas, Lyon',
       phone: '04 72 00 00 00',
       onCallPhone: '06 00 00 00 00',
+      hours: 'Mo-Fr 08:30-19:00; Sa 09:00-12:00',
       latitude: 45.75,
       longitude: 4.85,
     ),
   ),
-  FavoriteVet(
+  const FavoriteVet(
     id: 'nac',
     clinic: VetClinic(
       id: 'node/2',
@@ -293,6 +340,17 @@ final _journal = [
       symptom: symptom,
       notes: notes,
     ),
+];
+
+const _rations = [
+  Ration(
+    petId: 'rex',
+    food: PetFood.dry,
+    meals: 2,
+    foodName: 'Croquettes Medium Adult',
+    dryKcal: 380,
+    activity: PetActivity.normal,
+  ),
 ];
 
 final _weights = [
@@ -347,6 +405,18 @@ GoRouter _router(String location) => GoRouter(
     GoRoute(
       path: '/pets/:id/journal',
       builder: (_, state) => JournalScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/chaleurs',
+      builder: (_, state) => HeatsScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/depenses',
+      builder: (_, state) => ExpensesScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/ration',
+      builder: (_, state) => RationScreen(petId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/pets/:id/perdu',
@@ -413,7 +483,11 @@ Future<void> openSampleApp(
       key: UniqueKey(),
       overrides: [
         petsProvider.overrideWith(
-          (ref) async => location == _birthday ? [_miaTurningSix] : _pets,
+          (ref) async => switch (location) {
+            _birthday => [_miaTurningSix],
+            _heats => const [_nala],
+            _ => _pets,
+          },
         ),
         upcomingRemindersProvider.overrideWith(
           (ref) async => location == _appointments ? [..._reminders.skip(1), _checkUp] : _reminders,
@@ -449,6 +523,9 @@ Future<void> openSampleApp(
           vetVisits: location == _appointments ? _aroundToday : _visits,
           weights: _weights,
           journal: _journal,
+          expenses: _expenses,
+          heats: _nalasHeats,
+          rations: _rations,
           documents: _documents,
           favoriteVets: _vets,
         ).overrides,
@@ -469,7 +546,7 @@ Future<void> openSampleApp(
   for (final target in taps) {
     // Lists only build what is near the screen.
     if (target.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(target, 100, scrollable: _page);
+      await tester.scrollUntilVisible(target, 100, scrollable: _page, maxScrolls: 100);
     }
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
@@ -488,10 +565,20 @@ final _page = find
 
 final _rex = find.text('Rex');
 
+/// The way from a pet's page to its journal, expenses…
+Finder _records(String title) =>
+    find.descendant(of: find.byType(MoreRecordsCard), matching: find.text(title));
+
 /// Every card has such a button.
 final _weighRex = find.byWidgetPredicate(
   (widget) => widget is Text && widget.semanticsLabel == 'Peser Rex',
 );
+
+/// The whole of it, for the page not to stop in its middle.
+final _someDays = find.widgetWithText(ChoiceChip, 'Certains jours');
+
+/// The heats of a dog, the only pet that time.
+const _heats = '/pets/nala/chaleurs';
 
 /// The home screen, without a connection.
 const _offline = '/?hors-ligne';
@@ -543,7 +630,7 @@ final datedScreens = <String, (String, List<Finder>)>{
   'calendrier': ('/reminders', [find.byTooltip('Voir le calendrier')]),
   'nouveau_journal': (
     '/',
-    [_rex, find.byType(JournalCard), find.text('Ajouter')],
+    [_rex, _records('Journal'), find.text('Ajouter')],
   ),
   'nouveau_vaccin': ('/', [_rex, find.text('Vaccins').first, find.text('Ajouter')]),
   'nouveau_traitement': (
@@ -553,7 +640,9 @@ final datedScreens = <String, (String, List<Finder>)>{
       find.text('Traitements').first,
       find.text('Ajouter'),
       find.text('7 jours'),
-      find.text('3 fois'),
+      find.text('Un jour sur deux'),
+      // The whole of it, for the page not to stop in its middle.
+      find.widgetWithText(ChoiceChip, '3 fois'),
     ],
   ),
 };
@@ -579,6 +668,14 @@ final sampleScreens = <String, (String, List<Finder>)>{
     '/',
     [_rex, find.text('Traitements').first, find.text('Amoxicilline')],
   ),
+  'formulaire_cure': (
+    '/',
+    [_rex, find.text('Traitements').first, find.text('Cardalis'), _someDays],
+  ),
+  'stock': (
+    '/',
+    [_rex, find.text('Traitements').first, find.text("J'en ai racheté")],
+  ),
   'formulaire_animal': ('/', [find.text('Noisette'), find.byTooltip('Modifier Noisette')]),
   'formulaire_visite': (
     '/',
@@ -594,11 +691,20 @@ final sampleScreens = <String, (String, List<Finder>)>{
   // From below, to stop between two cards rather than in the middle of one.
   'identite': ('/', [_rex, find.text('Historique'), find.text('Poulet')]),
   'recherche': ('/', [_rex, find.byTooltip("Chercher dans l'historique")]),
-  'journal': ('/', [_rex, find.byType(JournalCard)]),
+  'journal': ('/', [_rex, _records('Journal')]),
   'formulaire_journal': (
     '/',
-    [_rex, find.byType(JournalCard), find.text('Boiterie')],
+    [_rex, _records('Journal'), find.text('Boiterie')],
   ),
+  'chaleurs': (_heats, []),
+  'formulaire_chaleurs': (_heats, [find.textContaining('28 oct.')]),
+  'depenses': ('/', [_rex, _records('Dépenses')]),
+  'formulaire_depense': (
+    '/',
+    [_rex, _records('Dépenses'), find.textContaining('14 nov.')],
+  ),
+  'ration': ('/', [_rex, _records('Ration')]),
+  'formulaire_ration': ('/', [_rex, _records('Ration'), find.text('Modifier')]),
   'documents': ('/', [_rex, find.text('Documents')]),
   'options_document': (
     '/',

@@ -22,6 +22,7 @@ void main() {
     });
     expect(vet.clinic.position, isNull);
     expect(vet.clinic.onCallPhone, '06 00 00 00 00');
+    expect((vet.clinic.saysWhen, vet.hoursSeenOn), (false, null));
   });
 
   test('a clinic added by two people of a household shows once', () {
@@ -30,6 +31,22 @@ void main() {
     expect(onePerClinic(vets).map((vet) => vet.id), ['a', 'b']);
     // The copy a visit points to is the one that must be found.
     expect(onePerClinic(vets, keep: 'c').map((vet) => vet.id), ['c', 'b']);
+  });
+
+  test('the opening hours stay with their date, main clinic or not', () {
+    final vet = FavoriteVet.fromJson({
+      'id': 'a',
+      'place_id': 'node/1',
+      'name': 'Clinique',
+      'opening_hours': 'Mo-Fr 08:30-19:00',
+      'takes_emergencies': true,
+      'hours_seen_on': '2026-12-12',
+    });
+    for (final shown in [vet, ...onePerClinic([vet])]) {
+      expect(shown.clinic.hours, 'Mo-Fr 08:30-19:00');
+      expect(shown.clinic.takesEmergencies, isTrue);
+      expect(shown.hoursSeenOn, DateTime(2026, 12, 12));
+    }
   });
 
   test('the main clinic comes first, whoever chose it, and there is only one', () {

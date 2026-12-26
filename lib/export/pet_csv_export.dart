@@ -26,6 +26,25 @@ String buildPetExportCsv(PetExportData data) {
       ],
     for (final e in data.journal)
       ['Journal', e.symptom.label, dateAndTime(e.date, e.time), '', e.notes ?? ''],
+    for (final h in data.heats)
+      [
+        'Chaleurs',
+        '',
+        dateOnly(h.startedOn),
+        '',
+        [
+          if (h.endedOn case final end?) "jusqu'au ${shortDate(end)}",
+          ?h.notes,
+        ].join(' · '),
+      ],
+    for (final e in data.expenses)
+      [
+        'Dépense',
+        e.label ?? e.kind.label,
+        dateOnly(e.date),
+        '',
+        [if (e.label != null) e.kind.label, priceLabel(e.price)].join(' · '),
+      ],
   ];
   return Csv().encode(rows);
 }

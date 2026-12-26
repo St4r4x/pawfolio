@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../error_message.dart';
+import '../../../formatting.dart';
 import '../../../models/favorite_vet.dart';
 import '../../../providers/clock_provider.dart';
 import '../../../providers/favorite_vets_provider.dart';
@@ -51,7 +52,7 @@ class VetCard extends ConsumerStatefulWidget {
   /// Set when this clinic is one of the user's favorites.
   final FavoriteVet? favorite;
 
-  /// What the search says about it, which may have its opening hours.
+  /// What the search says about it, whose opening hours are the latest.
   final VetClinic? found;
   final String? distance;
 
@@ -93,10 +94,18 @@ class _VetCardState extends ConsumerState<VetCard> {
       ?clinic.address,
       ?distance,
     ].join(' · ');
-    final opening = openingAt(found?.hours, ref.watch(clockProvider)());
+    // Those a favorite keeps are only as good as the last search that found it.
+    final isFresh = found != null && found.saysWhen;
+    final source = isFresh ? found : clinic;
+    final opening = openingAt(source.hours, ref.watch(clockProvider)());
+    final lines = [
+      ...?openingHoursLines(source.hours),
+      if (source.takesEmergencies) 'Prend les urgences',
+    ];
     final hours = [
-      ...?openingHoursLines(found?.hours),
-      if (found?.takesEmergencies ?? false) 'Prend les urgences',
+      ...lines,
+      if (!isFresh && lines.isNotEmpty)
+        if (favorite?.hoursSeenOn case final day?) 'Vu sur OpenStreetMap le ${shortDate(day)}',
     ];
     return Card(
       shape: RoundedRectangleBorder(

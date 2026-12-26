@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../doses.dart';
 import '../../../formatting.dart';
+import '../../../heats.dart';
 import '../../../models/pet.dart';
 import '../../../models/pet_document.dart';
 import '../../../models/treatment.dart';
@@ -12,6 +13,7 @@ import '../../../weights.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/record_tile.dart';
+import '../../records/heat_form.dart';
 import '../../records/journal_form.dart';
 import '../../records/treatment_form.dart';
 import '../../records/vaccination_form.dart';
@@ -23,7 +25,8 @@ enum _Kind {
   treatment('Traitements', Icons.medication_outlined),
   visit('Rendez-vous', Icons.medical_services_outlined),
   weight('Poids', Icons.monitor_weight_outlined),
-  journal('Journal', Icons.edit_note);
+  journal('Journal', Icons.edit_note),
+  heat('Chaleurs', Icons.female);
 
   const _Kind(this.label, this.icon);
 
@@ -57,7 +60,12 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
         kind: _Kind.vaccination,
         date: vaccination.dateAdministered,
         title: vaccination.name,
-        details: ['Vaccin', ?vaccination.notes, ?documentCount(DocumentSource.vaccination, vaccination.id)],
+        details: [
+          'Vaccin',
+          if (vaccination.price case final price?) priceLabel(price),
+          ?vaccination.notes,
+          ?documentCount(DocumentSource.vaccination, vaccination.id),
+        ],
         form: VaccinationForm(petId: petId, existing: vaccination),
       ),
     for (final treatment in records.treatments)
@@ -69,6 +77,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
           treatmentTypeLabels[treatment.type] ?? 'Traitement',
           ?treatment.amount,
           if (treatment.isCourse) treatment.periodLabel,
+          if (treatment.price case final price?) priceLabel(price),
           ?treatment.notes,
           ?documentCount(DocumentSource.treatment, treatment.id),
         ],
@@ -102,6 +111,14 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
         title: entry.symptom.label,
         details: ['Journal', ?entry.notes, ?documentCount(DocumentSource.journal, entry.id)],
         form: JournalForm(petId: petId, existing: entry),
+      ),
+    for (final heat in records.heats)
+      (
+        kind: _Kind.heat,
+        date: heat.startedOn,
+        title: 'Chaleurs',
+        details: [?heat.lengthLabel, ?heat.notes],
+        form: HeatForm(petId: petId, existing: heat),
       ),
   ];
   return entries.where((entry) => daysUntil(entry.date) <= 0).toList()

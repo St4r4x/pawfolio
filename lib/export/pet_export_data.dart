@@ -5,8 +5,11 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import '../date_only.dart';
 import '../doses.dart';
 import '../formatting.dart';
+import '../models/expense.dart';
+import '../models/heat.dart';
 import '../models/journal_entry.dart';
 import '../models/pet.dart';
+import '../models/ration.dart';
 import '../models/treatment.dart';
 import '../models/vaccination.dart';
 import '../models/vet_visit.dart';
@@ -21,6 +24,9 @@ class PetExportData {
     required this.weightEntries,
     required this.vetVisits,
     this.journal = const [],
+    this.expenses = const [],
+    this.heats = const [],
+    this.ration,
     this.journalPhotos = const {},
     this.vetNames = const {},
     this.photo,
@@ -32,6 +38,9 @@ class PetExportData {
   final List<WeightEntry> weightEntries;
   final List<VetVisit> vetVisits;
   final List<JournalEntry> journal;
+  final List<Expense> expenses;
+  final List<Heat> heats;
+  final Ration? ration;
 
   /// The photos of the latest entries, by the id of the entry, for the PDF.
   final Map<String, List<Uint8List>> journalPhotos;
@@ -49,7 +58,7 @@ List<String> vaccinationFields(Vaccination v, {String? vet}) => [
       v.name,
       dateOnly(v.dateAdministered),
       v.nextDueDate == null ? '' : dateOnly(v.nextDueDate!),
-      [?vet, ?v.notes].join(' · '),
+      [?vet, if (v.price case final price?) priceLabel(price), ?v.notes].join(' · '),
     ];
 
 List<String> treatmentFields(Treatment t) => [
@@ -60,9 +69,10 @@ List<String> treatmentFields(Treatment t) => [
         ?t.amount,
         if (t.isCourse)
           [
-            t.dailyLabel,
+            t.scheduleLabel,
             if (t.lastDay case final lastDay?) "jusqu'au ${shortDate(lastDay)}",
           ].join(', '),
+        if (t.price case final price?) priceLabel(price),
         ?t.notes,
       ].join(' · '),
     ];

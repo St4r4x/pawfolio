@@ -24,6 +24,9 @@ UN CARNET COMPLET
 • Identité : race, sexe, puce, allergies
 • Ordonnances, analyses et passeport, en photo ou en PDF
 • Journal des symptômes, avec photos, à envoyer à ton vétérinaire
+• Sa ration de croquettes ou de pâtée, selon son âge et son poids
+• Ce qu'il coûte dans l'année, et pourquoi
+• Ce qu'il reste d'un traitement, avec un rappel pour en racheter
 
 TON VÉTÉRINAIRE EN UN GESTE
 • Cherche les vétérinaires près de toi

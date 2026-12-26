@@ -83,8 +83,8 @@ class ReminderScheduler {
           [(item: _, dose: _?), ...] => const {NoticeAction.done: 'Tout est donné'},
           // Nothing is left to do about an appointment.
           [(:final item, dose: _)] when !item.isAppointment => {
-            NoticeAction.done: item.source == ReminderSource.weighing ? 'Peser' : 'Fait',
-            NoticeAction.postpone: 'Reporter',
+            NoticeAction.done: doneLabel(item),
+            if (item.canBePostponed) NoticeAction.postpone: 'Reporter',
           },
           // Each has a form of its own: the reminders page is the place to start.
           _ => const {},

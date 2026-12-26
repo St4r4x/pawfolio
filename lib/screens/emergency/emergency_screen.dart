@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../data/emergency_numbers.dart';
 import '../../lost_pet.dart';
+import '../../formatting.dart';
 import '../../models/favorite_vet.dart';
 import '../../models/pet.dart';
 import '../../providers/clock_provider.dart';
@@ -204,7 +205,19 @@ class _OwnVets extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(favoriteVetsProvider)) {
     AsyncValue(value: final vets?) when vets.isNotEmpty => _Cards([
-      for (final vet in onePerClinic(vets)) _Contact.vet(vet.clinic),
+      for (final vet in onePerClinic(vets))
+        _Contact.vet(
+          vet.clinic,
+          details: [
+            if (vet.clinic.takesEmergencies) 'Prend les urgences',
+            // Only whether it is worth calling now: the rest is on the page of the vets.
+            if (openingAt(vet.clinic.hours, ref.watch(clockProvider)()) case final opening?) ...[
+              opening.label,
+              if (vet.hoursSeenOn case final day?)
+                "D'après ses horaires vus le ${shortDate(day)}",
+            ],
+          ],
+        ),
     ]),
     AsyncValue(hasValue: true) => TileCard(
       tiles: [
@@ -242,6 +255,7 @@ class _NearbyState extends ConsumerState<_Nearby> {
   ({LatLng from, List<VetClinic> clinics})? _found;
 
   Future<void> _search() async {
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() {
       _searching = true;
       _failure = null;
@@ -250,6 +264,7 @@ class _NearbyState extends ConsumerState<_Nearby> {
     final clinics = position == null
         ? null
         : await ref.read(vetSearchServiceProvider).nearby(position);
+    if (clinics != null) keepFavoriteHours(container, clinics).ignore();
     if (!mounted) return;
     setState(() {
       _searching = false;

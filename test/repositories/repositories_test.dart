@@ -4,18 +4,24 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
+import 'package:pawfolio/date_only.dart';
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
+import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
+import 'package:pawfolio/repositories/favorite_vets_repository.dart';
 import 'package:pawfolio/repositories/kept_files.dart';
 import 'package:pawfolio/repositories/offline_copies.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
+import 'package:pawfolio/repositories/rations_repository.dart';
 import 'package:pawfolio/repositories/reminders_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
+import 'package:pawfolio/vets/vet_clinic.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
 
 /// See kept_documents_test.dart.
@@ -70,7 +76,10 @@ void main() {
                     '"dose_times":["08:00:00","20:00:00"],"last_day":"2024-06-16",'
                     '"treatment_doses":[{"day":"2024-06-12","number":0}]},'
                     '{"id":"t2","pet_id":"p1","type":"other","name":"Fini","date_given":"2024-06-10",'
-                    '"dose_times":["08:00:00"],"last_day":"2024-06-11","treatment_doses":[]}]',
+                    '"dose_times":["08:00:00"],"last_day":"2024-06-11","treatment_doses":[]},'
+                    '{"id":"t3","pet_id":"p1","type":"other","name":"Apoquel","date_given":"2024-06-11",'
+                    '"dose_times":null,"spaced_times":["08:00:00"],"every_days":2,"last_day":null,'
+                    '"stock":1.00,"stock_per_dose":0.50,"treatment_doses":[]}]',
           200,
           request: request,
           headers: {'content-type': 'application/json; charset=utf-8'},
@@ -88,18 +97,25 @@ void main() {
       ('Contrôle', ReminderSource.vetVisit, 'r1'),
       ('Milbemax', ReminderSource.treatment, 't9'),
       ('Amoxicilline', ReminderSource.treatment, 't1'),
+      ('Apoquel', ReminderSource.treatment, 't3'),
+      ('Apoquel à racheter', ReminderSource.stock, 't3'),
     ]);
     expect(items[2].title, 'Milbemax, 2 comprimés');
-    expect(items.last.dose?.at, DateTime(2024, 6, 12, 20));
-    expect(items.last.petName, 'Rex');
+    expect(items[3].dose?.at, DateTime(2024, 6, 12, 20));
+    expect(items[3].petName, 'Rex');
+    // The 11th and the 13th, then nothing is left for the 15th.
+    expect(items[4].dose?.at, DateTime(2024, 6, 13, 8));
+    expect(items.last.dueDate, DateTime(2024, 6, 17));
     // Those that are over, and doses nothing shows, stay on the server.
     expect(
-      requests.singleWhere((url) => url.path.endsWith('/treatments')).queryParameters,
+      requests.singleWhere((url) => url.path.endsWith('/treatments')).queryParametersAll,
       {
-        'select': '*,treatment_doses(day,number,given_by,given_at)',
-        'dose_times': 'not.is.null',
-        'or': '(last_day.is.null,last_day.gte.2024-06-11)',
-        'treatment_doses.day': 'gte.2024-06-11',
+        'select': ['*,treatment_doses(day,number,given_by,given_at)'],
+        'or': [
+          '(dose_times.not.is.null,spaced_times.not.is.null)',
+          '(last_day.is.null,last_day.gte.2024-06-11)',
+        ],
+        'treatment_doses.day': ['gte.2024-06-11'],
       },
     );
   });
@@ -187,12 +203,58 @@ void main() {
     expect(preferences.first, contains('resolution=ignore-duplicates'));
   });
 
-  test('a deleted treatment comes back with its doses', () async {
-    final bodies = <String, Object?>{};
+  test('what is left of a treatment is only written when it was counted again', () async {
+    final requests = <String>[];
+    final bodies = <Object?>[];
     final client = SupabaseClient(
       'http://localhost',
       'key',
       httpClient: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}');
+        bodies.add(jsonDecode(request.body));
+        return Response('', 204, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = TreatmentsRepository(client);
+    final treatment = Treatment(
+      id: 't1',
+      petId: 'p1',
+      type: 'other',
+      name: 'Apoquel',
+      dateGiven: DateTime(2026, 12, 24),
+      doseTimes: const [TimeOfDay(hour: 8, minute: 0)],
+      weekdays: const [1, 4],
+      stock: 6,
+    );
+
+    await repository.update(treatment);
+    await repository.update(treatment, counted: true);
+    await repository.restock('t1', 30);
+
+    expect(bodies.first, isNot(contains('stock')));
+    // Versions of the app from before would give it every day.
+    expect(
+      bodies.first,
+      allOf(
+        containsPair('dose_times', null),
+        containsPair('spaced_times', ['08:00']),
+        containsPair('weekdays', [1, 4]),
+      ),
+    );
+    expect(bodies[1], containsPair('stock', 6));
+    expect(requests.last, 'POST /rest/v1/rpc/restock_treatment');
+    expect(bodies.last, {'treatment': 't1', 'bought': 30});
+  });
+
+  test('a deleted treatment comes back with its doses', () async {
+    final bodies = <String, Object?>{};
+    final methods = <String>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        methods.add('${request.method} ${request.url.pathSegments.last}');
         bodies[request.url.pathSegments.last] = jsonDecode(request.body);
         return Response('', 201, request: request);
       }),
@@ -206,6 +268,7 @@ void main() {
         type: 'other',
         name: 'Amoxicilline',
         dateGiven: DateTime(2026, 12, 24),
+        stock: 9,
         doseTimes: const [TimeOfDay(hour: 8, minute: 0)],
         given: {
           (day: DateTime(2026, 12, 24), number: 0): (
@@ -216,7 +279,9 @@ void main() {
       ),
     );
 
-    expect(bodies.keys, ['treatments', 'treatment_doses']);
+    // The database took these doses off what was left, which already was without them.
+    expect(methods, ['POST treatments', 'POST treatment_doses', 'PATCH treatments']);
+    expect(bodies['treatments'], {'stock': 9});
     expect(bodies['treatment_doses'], [
       {
         'treatment_id': 't1',
@@ -310,7 +375,13 @@ void main() {
           'reference': null,
           'amount': null,
           'dose_times': null,
+          'spaced_times': null,
+          'every_days': null,
+          'weekdays': null,
           'last_day': null,
+          'stock': null,
+          'stock_per_dose': 1,
+          'price': null,
         },
       },
       {'snoozed_until': '2026-12-25'},
@@ -422,6 +493,69 @@ void main() {
       expect(requests.last.method, 'DELETE');
       expect(requests.last.body, contains(upload(requests).url.path.split('/pet-documents/').last));
     });
+  });
+
+  test('a ration is saved whole, the first time as the next', () async {
+    final requests = <String>[];
+    final bodies = <String>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}?${request.url.query}');
+        bodies.add(request.body);
+        return request.method == 'GET'
+            ? Response('[]', 200, request: request)
+            : Response('', 204, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = RationsRepository(client);
+    const ration = Ration(petId: 'p1', food: PetFood.dry, meals: 2);
+
+    expect(await repository.fetchForPet('p1'), isNull);
+    await repository.save(ration);
+    await repository.delete('p1');
+    expect(requests, [
+      'GET /rest/v1/rations?select=%2A&pet_id=eq.p1',
+      'POST /rest/v1/rations?',
+      'DELETE /rest/v1/rations?pet_id=eq.p1',
+    ]);
+    expect(jsonDecode(bodies[1]), ration.toJson());
+  });
+
+  test('a favorite vet keeps what the search said about its hours', () async {
+    final requests = <String>[];
+    final bodies = <Map<String, dynamic>>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}?${request.url.query}');
+        bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return Response('', 204, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = FavoriteVetsRepository(client);
+    const clinic = VetClinic(id: 'node/1', name: 'Clinique', hours: '24/7', takesEmergencies: true);
+
+    await repository.add(clinic);
+    await repository.noteHours(clinic);
+    await repository.add(const VetClinic(id: 'manual/1', name: 'À la main'));
+    await repository.update(const FavoriteVet(id: 'f1', clinic: clinic));
+
+    final hours = {
+      'opening_hours': '24/7',
+      'takes_emergencies': true,
+      'hours_seen_on': dateOnly(DateTime.now()),
+    };
+    expect(bodies[0], allOf([for (final it in hours.entries) containsPair(it.key, it.value)]));
+    expect(requests[1], 'PATCH /rest/v1/favorite_vets?place_id=eq.node%2F1');
+    expect(bodies[1], hours);
+    expect(bodies[2]['hours_seen_on'], isNull);
+    // Typing a number says nothing about when it is open.
+    expect(bodies[3], isNot(contains('opening_hours')));
   });
 
   test('the target weight and the care are set, and removed, on their own', () async {

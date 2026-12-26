@@ -9,8 +9,11 @@ import '../models/pet.dart';
 import '../models/pet_document.dart';
 import '../providers/clock_provider.dart';
 import '../providers/documents_provider.dart';
+import '../providers/expenses_provider.dart';
 import '../providers/favorite_vets_provider.dart';
+import '../providers/heats_provider.dart';
 import '../providers/journal_provider.dart';
+import '../providers/rations_provider.dart';
 import '../providers/treatments_provider.dart';
 import '../providers/vaccinations_provider.dart';
 import '../providers/vet_visits_provider.dart';
@@ -82,6 +85,9 @@ Future<PetExportData> _fetchExportData(
   final vetVisits = ref.read(vetVisitsProvider(pet.id).future);
   final vets = _loadVetNames(ref);
   final journal = ref.read(journalProvider(pet.id).future);
+  final expenses = ref.read(expensesProvider(pet.id).future);
+  final heats = ref.read(heatsProvider(pet.id).future);
+  final ration = ref.read(rationProvider(pet.id).future);
   final photo = withPhoto ? _loadPhoto(pet.photoUrl) : null;
   return PetExportData(
     pet: pet,
@@ -90,6 +96,9 @@ Future<PetExportData> _fetchExportData(
     weightEntries: await weightEntries,
     vetVisits: await vetVisits,
     journal: await journal,
+    expenses: await expenses,
+    heats: await heats,
+    ration: await ration,
     journalPhotos: withJournalPhotos ? await _loadJournalPhotos(ref, pet.id, await journal) : const {},
     vetNames: await vets,
     photo: await photo,

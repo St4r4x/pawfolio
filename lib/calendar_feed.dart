@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'doses.dart';
+import 'formatting.dart';
+import 'models/treatment.dart';
 import 'notices.dart';
 import 'reminders.dart';
 
@@ -39,10 +41,16 @@ Iterable<String> _events(
   final id = '${item.source.json}-${item.recordId}';
   final title = '${item.petName} : ${item.title}';
 
-  // A treatment over several days: the same time every day, without waiting for the
-  // app to be opened again.
+  // A treatment over several days: the same time on each of its days, without waiting for
+  // the app to be opened again.
   if (item.course case final course?) {
     final next = <int, Dose>{};
+    final days = switch (course) {
+      Treatment(:final everyDays?) => 'FREQ=DAILY;INTERVAL=$everyDays',
+      Treatment(weekdays: [_, ...] && final weekdays) =>
+        'FREQ=WEEKLY;BYDAY=${[for (final day in weekdays) _weekdays[day - 1]].join(',')}',
+      _ => 'FREQ=DAILY',
+    };
     // One more day than those already given or too late.
     for (final dose in course.dosesToCome(now: now).take(course.doseTimes.length * 2)) {
       next.putIfAbsent(dose.number, () => dose);
@@ -55,8 +63,8 @@ Iterable<String> _events(
         start: 'DTSTART:${_time(dose.at)}',
         length: 'DURATION:PT15M',
         rule: switch (course.lastDay) {
-          null => 'RRULE:FREQ=DAILY',
-          final last => 'RRULE:FREQ=DAILY;UNTIL=${_day(last)}T235959',
+          null => 'RRULE:$days',
+          final last => 'RRULE:$days;UNTIL=${_day(last)}T235959',
         },
         alarms: const [Duration.zero],
       );
@@ -66,7 +74,10 @@ Iterable<String> _events(
 
   final kind = item.isAppointment ? NoticeKind.appointment : NoticeKind.care;
   final time = item.isAppointment ? item.time : null;
-  final day = DateTime(item.dueDate.year, item.dueDate.month, item.dueDate.day);
+  // What there is to buy goes on the next day it is announced: once needed, it is too late.
+  final on = item.announcedOn.where((day) => daysUntil(day, now: now) >= 0).firstOrNull;
+  final DateTime(:year, :month, day: number) = on ?? item.dueDate;
+  final day = DateTime(year, month, number);
   final start = time == null
       ? day
       : DateTime(day.year, day.month, day.day, time.hour, time.minute);
@@ -111,6 +122,8 @@ Iterable<String> _event({
   ],
   'END:VEVENT',
 ];
+
+const _weekdays = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
 DateTime _onTheClock(DateTime at) =>
     DateTime.utc(at.year, at.month, at.day, at.hour, at.minute);

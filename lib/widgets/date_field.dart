@@ -35,6 +35,7 @@ class DateField extends StatelessWidget {
     required this.label,
     required this.date,
     required this.onChanged,
+    this.onCleared,
     this.firstDate,
     this.lastDate,
     super.key,
@@ -45,6 +46,9 @@ class DateField extends StatelessWidget {
   /// Null shows an invitation to choose one.
   final DateTime? date;
   final ValueChanged<DateTime> onChanged;
+
+  /// Set when there may be none: called once it is taken away.
+  final VoidCallback? onCleared;
   final DateTime? firstDate;
   final DateTime? lastDate;
 
@@ -67,11 +71,13 @@ class DateField extends StatelessWidget {
         },
         child: InputDecorator(
           decoration: InputDecoration(
-            suffixIcon: Icon(
-              Icons.calendar_today_outlined,
-              size: 20,
-              color: colors.onSurfaceVariant,
-            ),
+            suffixIcon: date == null || onCleared == null
+                ? Icon(Icons.calendar_today_outlined, size: 20, color: colors.onSurfaceVariant)
+                : IconButton(
+                    onPressed: onCleared,
+                    tooltip: 'Enlever la date',
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
           ),
           child: Text(
             date == null ? 'Choisir une date' : longDate(date),

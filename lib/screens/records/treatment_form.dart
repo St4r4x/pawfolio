@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../barcode/barcode_prefill.dart';
 import '../../barcode/barcode_scanner_page.dart';
 import '../../browser.dart';
+import '../../feeding.dart';
 import '../../formatting.dart';
 import '../../models/pet.dart';
 import '../../models/pet_document.dart';
@@ -13,7 +14,10 @@ import '../../providers/barcode_providers.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/treatments_provider.dart';
+import '../../providers/weight_entries_provider.dart';
 import '../../reminders.dart';
+import '../../stock.dart';
+import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
@@ -21,7 +25,9 @@ import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
+import '../../widgets/price_field.dart';
 import 'widgets/course_fields.dart';
+import 'widgets/stock_field.dart';
 
 class TreatmentForm extends ConsumerStatefulWidget {
   const TreatmentForm({required this.petId, this.existing, this.renews, super.key})
@@ -63,6 +69,12 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
   late DateTime? _dueDate = _start?.nextDueDate;
   late List<TimeOfDay> _times = _start?.doseTimes ?? const [];
   late DateTime? _lastDay = _start?.lastDay;
+  late CourseDays _days = CourseDays.of(_start);
+
+  /// What there was left when this form opened.
+  late final _counted = widget.existing?.stock == null ? '' : decimal(widget.existing!.stock!);
+  late final _stock = TextEditingController(text: _counted);
+  late final _price = PriceField.controllerFor(widget.existing?.price);
 
   /// The other pets it was given to, and what their own record is called: the same each
   /// time saving is tried again.
@@ -96,6 +108,8 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     _amount.dispose();
     _reference.dispose();
     _notes.dispose();
+    _stock.dispose();
+    _price.dispose();
     super.dispose();
   }
 
@@ -118,6 +132,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     final amount = _amount.text.trim();
     final reference = _reference.text.trim();
     final dueDate = _isEndless ? null : _dueDate;
+    final stock = _isCourse ? parseQuantity(_stock.text) : null;
     Treatment treatmentOf(String petId, {required String id}) => Treatment(
       id: id,
       petId: petId,
@@ -132,6 +147,12 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
       amount: amount.isEmpty ? null : amount,
       doseTimes: _times,
       lastDay: _lastDay,
+      everyDays: _isCourse ? _days.every : null,
+      weekdays: _isCourse ? _days.weekdays : const [],
+      // Each pet's own, from the same box: only this one's is counted.
+      stock: petId == widget.petId ? stock : null,
+      stockPerDose: stockUnitOf(amount).perDose,
+      price: petId == widget.petId ? parsePrice(_price.text) : null,
     );
     // Documents first: if one can't be sent, nothing is saved, and trying again
     // picks up where it stopped.
@@ -146,7 +167,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     await switch ((existing, widget.renews)) {
       (null, null) => repository.create(treatment),
       (null, final renews?) => repository.renew(renews.id, treatment),
-      _ => repository.update(treatment),
+      _ => repository.update(treatment, counted: stock != existing?.stock),
     };
     container.invalidate(treatmentsProvider(widget.petId));
     container.invalidate(upcomingRemindersProvider);
@@ -164,7 +185,13 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
       validate: () {
         if (_name.text.trim().isEmpty) return 'Indique le nom du traitement.';
         if ({..._times}.length < _times.length) return 'Deux prises sont à la même heure.';
-        return null;
+        if (_isCourse) {
+          if (_days.problem(from: _date, until: _lastDay) case final problem?) return problem;
+          if (_stock.text.trim().isNotEmpty && parseQuantity(_stock.text) == null) {
+            return "Vérifie ce qu'il en reste, par exemple 12.";
+          }
+        }
+        return PriceField.problemWith(_price);
       },
       onSave: _save,
       footer: existing == null
@@ -207,12 +234,21 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
               ],
             ),
           ),
-        LabeledField(
-          label: 'Dose (facultatif)',
-          child: TextField(
-            controller: _amount,
-            decoration: const InputDecoration(hintText: '1 comprimé, 2 ml…'),
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LabeledField(
+              label: 'Dose (facultatif)',
+              child: TextField(
+                controller: _amount,
+                decoration: const InputDecoration(hintText: '1 comprimé, 2 ml…'),
+              ),
+            ),
+            _DoseWeights([
+              for (final pet in ref.watch(petsProvider).value ?? const <Pet>[])
+                if (pet.id == widget.petId || _alsoFor.containsKey(pet.id)) pet,
+            ]),
+          ],
         ),
         LabeledField(
           label: 'Référence (facultatif)',
@@ -257,12 +293,20 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
             if (several != _isCourse) _times = several ? usualDoseTimes[2]! : const [];
           }),
         ),
-        if (_isCourse)
+        if (_isCourse) ...[
+          DaysField(
+            days: _days,
+            from: _date,
+            until: _lastDay,
+            onChanged: (days) => setState(() => _days = days),
+          ),
           DoseTimesField(
             times: _times,
             announced: _lastDay == null || daysUntil(_lastDay!) >= 0,
             onChanged: (times) => setState(() => _times = times),
           ),
+          StockField(controller: _stock, amount: _amount),
+        ],
         if (!_isEndless)
           DueDateField(
             startsOver: _isCourse,
@@ -270,9 +314,36 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
             dueDate: _dueDate,
             onChanged: (date) => setState(() => _dueDate = date),
           ),
+        PriceField(_price),
         NotesField(controller: _notes, hint: 'Avec le repas, réaction…'),
         DocumentsField(_documents),
       ],
     );
+  }
+}
+
+/// What each of these [pets] weighs. Most doses go by it, and a box is for a range of weights:
+/// the leaflet says which, not the app.
+class _DoseWeights extends ConsumerWidget {
+  const _DoseWeights(this.pets);
+
+  final List<Pet> pets;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final weights = [
+      for (final pet in pets)
+        if (ref.watch(weightEntriesProvider(pet.id)).value?.firstOrNull case final last?)
+          '${pet.name} : ${WeightUnit.of(pet.species).label(last.weightKg)} le '
+              '${shortDate(last.recordedAt)}'
+              '${isWeighingOld(last.recordedAt, pet) ? ', à peser de nouveau' : ''}',
+    ];
+    return weights.isEmpty
+        ? const SizedBox.shrink()
+        : NoticeLine(
+            '${weights.join('. ')}. La notice donne la dose selon le poids et parfois '
+            "l'âge.",
+            icon: Icons.monitor_weight_outlined,
+          );
   }
 }

@@ -80,7 +80,11 @@ class TreatmentsScreen extends ConsumerWidget {
                       for (final course in underWay)
                         CourseTile(
                           course,
-                          details: [?course.notes, ?documentCount(course)],
+                          details: [
+                            if (course.price case final price?) priceLabel(price),
+                            ?course.notes,
+                            ?documentCount(course),
+                          ],
                           onEdit: () => edit(course),
                         ),
                     ],
@@ -101,6 +105,7 @@ class TreatmentsScreen extends ConsumerWidget {
                         : 'fait le ${shortDate(treatment.dateGiven)}',
                     if (treatment.nextDueDate case final due? when !inMemory)
                       'rappel le ${shortDate(due)}',
+                    if (treatment.price case final price?) priceLabel(price),
                     ?treatment.notes,
                     ?documentCount(treatment),
                   ],

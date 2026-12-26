@@ -148,11 +148,13 @@ List<Notice> noticesOf(
   for (final item in items.where((item) => item.dose == null)) {
     final kind = item.isAppointment ? NoticeKind.appointment : NoticeKind.care;
     final times = notices[kind] ?? kind.usual;
-    for (final at in times.on(item.dueDate, time: item.time)) {
-      add(at, item);
+    for (final day in item.announcedOn) {
+      for (final at in times.on(day, time: item.time)) {
+        add(at, item);
+      }
     }
-    // An appointment is over by then.
-    if (times.againAfter(item.dueDate) case final again? when !item.isAppointment) {
+    // An appointment is over by then. What there was to buy was announced twice already.
+    if (times.againAfter(item.dueDate) case final again? when item.canBePostponed) {
       add(again, item);
     }
   }
@@ -183,9 +185,17 @@ List<String> _linesOf(List<Announced> announced, DateTime at) {
       _ when dose != null => 'À donner à ${timeLabel(dose.time)}',
       // An appointment is only useful with its day and time.
       DueItem(isAppointment: true) => dueLabel(item, now: at),
+      // Nothing is due yet: how long is left is said with it.
+      DueItem(source: ReminderSource.stock) => null,
       _ => daysUntil(item.dueDate, now: at) == 0 ? null : dueLabel(item, now: at),
     };
-    titles.putIfAbsent(day, () => []).add(item.title);
+    titles
+        .putIfAbsent(day, () => [])
+        .add(
+          item.source == ReminderSource.stock
+              ? '${item.title}, ${uncapitalized(dueLabel(item, now: at))}'
+              : item.title,
+        );
   }
   return [
     // To be done today, it doesn't say so. After the others, it would seem to be for

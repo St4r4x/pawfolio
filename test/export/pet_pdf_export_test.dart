@@ -7,6 +7,7 @@ import 'package:pawfolio/export/pet_export_data.dart';
 import 'package:pawfolio/export/pet_pdf_export.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 
@@ -48,6 +49,30 @@ void main() {
       // %PDF is the standard file signature for a valid PDF document.
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     }
+  });
+
+  test('what a pet eats is on it, once it was weighed, while it lives', () async {
+    final now = DateTime(2026, 12, 25);
+    Future<int> size({bool weighed = true, Ration? ration, DateTime? diedOn}) async =>
+        (await buildPetExportPdf(
+          PetExportData(
+            pet: Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog', diedOn: diedOn),
+            vaccinations: const [],
+            treatments: const [],
+            weightEntries: [
+              if (weighed) WeightEntry(id: 'w1', petId: 'p1', weightKg: 32, recordedAt: now),
+            ],
+            vetVisits: const [],
+            ration: ration,
+          ),
+          now: now,
+        )).length;
+
+    const ration = Ration(petId: 'p1', food: PetFood.dry, meals: 2, foodName: 'Medium Adult');
+    expect(await size(ration: ration), greaterThan(await size()));
+    expect(await size(ration: ration, weighed: false), closeTo(await size(weighed: false), 2));
+    final diedOn = DateTime(2026, 12, 20);
+    expect(await size(ration: ration, diedOn: diedOn), closeTo(await size(diedOn: diedOn), 2));
   });
 
   test('the photo is on it, when it can be read', () async {

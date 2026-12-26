@@ -26,8 +26,15 @@ class Dose {
 const _early = Duration(hours: 3);
 
 extension Course on Treatment {
-  /// Given every day for a while, as opposed to once.
+  /// Given for a while, as opposed to once.
   bool get isCourse => doseTimes.isNotEmpty;
+
+  /// Whether [day] is one it is given on, however long it lasts.
+  bool _includes(DateTime day) {
+    if (weekdays.isNotEmpty) return weekdays.contains(day.weekday);
+    final every = everyDays;
+    return every == null || daysUntil(day, now: dateGiven) % every == 0;
+  }
 
   /// Whether there are doses left to give, today or later.
   bool isUnderWay({DateTime? now}) =>
@@ -41,12 +48,24 @@ extension Course on Treatment {
   /// Every dose planned on [day], given or not.
   List<Dose> dosesOn(DateTime day) => [
     if (daysUntil(day, now: dateGiven) >= 0 &&
-        (lastDay == null || daysUntil(day, now: lastDay) <= 0))
+        (lastDay == null || daysUntil(day, now: lastDay) <= 0) &&
+        _includes(day))
       for (final (number, time) in doseTimes.indexed) Dose(_date(day), number, time),
   ];
 
+  /// The first day it is given on from [day] on, or null once it is over.
+  DateTime? firstDayFrom(DateTime day) {
+    final last = lastDay;
+    var next = _date(daysUntil(dateGiven, now: day) > 0 ? dateGiven : day);
+    while (isCourse && (last == null || daysUntil(next, now: last) <= 0)) {
+      if (_includes(next)) return next;
+      next = _date(next, plus: 1);
+    }
+    return null;
+  }
+
   /// When it is too late for [dose]: once the next one is due. Giving both would be
-  /// too much.
+  /// too much. The next day at the latest, even when that one has none.
   DateTime endOf(Dose dose) {
     final next = dose.number + 1;
     return next < doseTimes.length
@@ -61,17 +80,27 @@ extension Course on Treatment {
     final at = now ?? DateTime.now();
     // The last dose of yesterday can still be given early in the morning.
     var day = daysUntil(dateGiven, now: at) < 0 ? _date(at, plus: -1) : _date(dateGiven);
-    for (;; day = _date(day, plus: 1)) {
-      final doses = dosesOn(day);
-      if (doses.isEmpty) return;
-      for (final dose in doses) {
+    final last = lastDay;
+    for (; last == null || daysUntil(day, now: last) <= 0; day = _date(day, plus: 1)) {
+      for (final dose in dosesOn(day)) {
         if (endOf(dose).isAfter(at) && !isGiven(dose)) yield dose;
       }
     }
   }
 
-  /// "2 fois par jour"
-  String get rhythmLabel => '${doseTimes.length} fois par jour';
+  /// "un jour sur deux", or "lundi et jeudi". Null when it is every day.
+  String? get daysLabel => switch (everyDays) {
+    2 => 'un jour sur deux',
+    final every? => 'tous les $every jours',
+    null when weekdays.isEmpty => null,
+    null => listLabel([for (final day in weekdays) weekdayNames[day - 1]]),
+  };
+
+  /// "2 fois par jour", "un jour sur deux", or "2 fois, lundi et jeudi".
+  String get rhythmLabel => switch (daysLabel) {
+    null => '${doseTimes.length} fois par jour',
+    final days => [if (doseTimes.length > 1) '${doseTimes.length} fois', days].join(', '),
+  };
 
   /// "du 28 déc. au 3 janv. 2027", or "depuis le 2 mars 2026" while there is no last
   /// day.
@@ -89,8 +118,12 @@ extension Course on Treatment {
     return last == null ? null : 'jour ${1 - start} sur ${daysUntil(last, now: dateGiven) + 1}';
   }
 
-  /// "Chaque jour à 8 h et 20 h", for whoever doesn't have the app.
-  String get dailyLabel => 'Chaque jour à ${timesLabel(doseTimes)}';
+  /// "Chaque jour à 8 h et 20 h", or "Lundi et jeudi à 8 h", for whoever doesn't have the
+  /// app.
+  String get scheduleLabel => '${capitalized(switch (weekdays) {
+    [final only] => 'chaque ${weekdayNames[only - 1]}',
+    _ => daysLabel ?? 'chaque jour',
+  })} à ${timesLabel(doseTimes)}';
 }
 
 /// "noté par Alix à 8 h 12", with what to call each person by id. Someone who left the

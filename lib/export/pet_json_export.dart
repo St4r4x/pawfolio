@@ -29,6 +29,17 @@ Map<String, dynamic> _petJson(PetExportData data) {
       if (pet.targetWeight case final target?)
         'targetWeightKg': {'min': target.min, 'max': target.max},
       'weighEvery': ?pet.weighing?.every.name,
+      if (data.ration case final ration?)
+        'ration': {
+          'food': ration.food.name,
+          'name': ?ration.foodName,
+          'dryKcalPer100g': ?ration.dryKcal,
+          'wetKcalPer100g': ?ration.wetKcal,
+          'wetGramsPerDay': ?ration.wetGrams,
+          'activity': ?ration.activity?.name,
+          'mealsPerDay': ration.meals,
+          if (ration.adjustment != 0) 'adjustmentPercent': ration.adjustment,
+        },
       'meals': ?pet.care.meals,
       'habits': ?pet.care.habits,
       'careContact': ?pet.care.contact,
@@ -40,6 +51,7 @@ Map<String, dynamic> _petJson(PetExportData data) {
           'dateAdministered': dateOnly(v.dateAdministered),
           if (v.nextDueDate != null) 'nextDueDate': dateOnly(v.nextDueDate!),
           'vet': ?data.vetNames[v.vetId],
+          'price': ?v.price,
           if (v.notes != null) 'notes': v.notes,
         },
     ],
@@ -51,7 +63,11 @@ Map<String, dynamic> _petJson(PetExportData data) {
           if (t.amount != null) 'amount': t.amount,
           'dateGiven': dateOnly(t.dateGiven),
           if (t.isCourse) 'doseTimes': [for (final time in t.doseTimes) timeOnly(time)],
+          'everyDays': ?t.everyDays,
+          if (t.weekdays.isNotEmpty) 'weekdays': t.weekdays,
           if (t.lastDay != null) 'lastDay': dateOnly(t.lastDay!),
+          'stock': ?t.stock,
+          'price': ?t.price,
           if (t.nextDueDate != null) 'nextDueDate': dateOnly(t.nextDueDate!),
           if (t.notes != null) 'notes': t.notes,
         },
@@ -77,6 +93,23 @@ Map<String, dynamic> _petJson(PetExportData data) {
           'date': dateOnly(e.date),
           if (e.time != null) 'time': timeOnly(e.time!),
           'notes': ?e.notes,
+        },
+    ],
+    'heats': [
+      for (final h in data.heats)
+        {
+          'startedOn': dateOnly(h.startedOn),
+          if (h.endedOn != null) 'endedOn': dateOnly(h.endedOn!),
+          'notes': ?h.notes,
+        },
+    ],
+    'expenses': [
+      for (final e in data.expenses)
+        {
+          'kind': e.kind.name,
+          'date': dateOnly(e.date),
+          'label': ?e.label,
+          'price': e.price,
         },
     ],
   };

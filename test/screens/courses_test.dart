@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
+import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/notifications/notice_tap.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
@@ -38,8 +40,14 @@ void main() {
     int? last = 5,
     DateTime? nextDueDate,
     String? amount,
+    int? everyDays,
+    List<int> weekdays = const [],
+    double? stock,
     Map<GivenDose, DoseTick> given = const {},
   }) => Treatment(
+    everyDays: everyDays,
+    weekdays: weekdays,
+    stock: stock,
     id: id,
     petId: 'p1',
     type: 'other',
@@ -61,7 +69,7 @@ void main() {
 
   Future<void> pump(WidgetTester tester, Widget screen) async {
     tester.view
-      ..physicalSize = const Size(390, 1600)
+      ..physicalSize = const Size(390, 2200)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -73,7 +81,10 @@ void main() {
           upcomingRemindersProvider.overrideWith(
             (ref) async => [
               for (final row in records.treatments.rows)
-                ?DueItem.nextDose(row, petName: 'Rex', now: now),
+              ...[
+                  ?DueItem.nextDose(row, petName: 'Rex', now: now),
+                  ?DueItem.restock(row, petName: 'Rex', now: now),
+                ],
             ],
           ),
           ...records.overrides,
@@ -184,6 +195,31 @@ void main() {
         ('p1', 'Milbemax'),
       ]);
       expect({for (final row in records.treatments.rows) row.id}, hasLength(2));
+    });
+
+    testWidgets('shows the weight of each pet, which the dose goes by', (tester) async {
+      pets = const [
+        Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+        Pet(id: 'p2', ownerId: 'u1', name: 'Nala', species: 'dog'),
+      ];
+      await open(tester);
+      expect(find.textContaining('La notice donne la dose'), findsNothing);
+      records.weights.rows.addAll([
+        WeightEntry(id: 'w1', petId: 'p1', weightKg: 32.4, recordedAt: inDays(-3)),
+        WeightEntry(id: 'w2', petId: 'p2', weightKg: 12, recordedAt: inDays(-200)),
+      ]);
+      await tester.pumpWidget(const SizedBox());
+      await open(tester);
+      expect(
+        find.textContaining('Rex : 32,4 kg le ${shortDate(inDays(-3))}. La notice'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Nala : '), findsNothing);
+      await tap(tester, 'Nala');
+      expect(
+        find.textContaining('Nala : 12 kg le ${shortDate(inDays(-200))}, à peser de nouveau'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('is not for other pets any more once saved', (tester) async {
@@ -300,6 +336,144 @@ void main() {
       await open(tester, existing: twice);
       await tap(tester, 'Enregistrer');
       expect(find.text('Deux prises sont à la même heure.'), findsOneWidget);
+    });
+  });
+
+  group('the days', () {
+    Future<void> open(WidgetTester tester, {Treatment? existing}) =>
+        pump(tester, Scaffold(body: TreatmentForm(petId: 'p1', existing: existing)));
+    String days(Iterable<int> from) => listLabel([
+      for (final day in from) shortWeekdayDate(inDays(day)),
+    ]);
+
+    testWidgets('one out of two, from the first', (tester) async {
+      await open(tester);
+      expect(find.text('Jours'), findsNothing, reason: 'it is given once');
+      await tester.enterText(find.byType(TextField).first, 'Cortisone');
+      await tap(tester, '10 jours');
+      await tap(tester, 'Un jour sur deux');
+      expect(find.text(capitalized('${days([0, 2, 4])}…')), findsOneWidget);
+      await tap(tester, 'Enregistrer');
+
+      final saved = records.treatments.rows.single;
+      expect(saved.everyDays, 2);
+      expect(saved.weekdays, isEmpty);
+      expect(saved.rhythmLabel, '2 fois, un jour sur deux');
+    });
+
+    testWidgets('some of the week, one at least, and seven are all of them', (tester) async {
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, 'Cortisone');
+      await tap(tester, 'Sans fin');
+      await tap(tester, 'Certains jours');
+      final today = DateTime.now().weekday;
+      String chip(int weekday) => '${weekdayNames[(weekday - 1) % 7].substring(0, 3)}.';
+      // The first day is one of them, until others are.
+      await tap(tester, chip(today));
+      await tap(tester, chip(today + 1));
+      await tap(tester, chip(today));
+      await tap(tester, 'Enregistrer');
+      expect(records.treatments.rows.single.weekdays, [today % 7 + 1]);
+
+      await tester.pumpWidget(const SizedBox());
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, 'Cortisone');
+      await tap(tester, 'Sans fin');
+      await tap(tester, 'Certains jours');
+      for (var i = 1; i < 7; i++) {
+        await tap(tester, chip(today + i));
+      }
+      await tap(tester, 'Enregistrer');
+      expect(records.treatments.rows.last.weekdays, isEmpty);
+    });
+
+    testWidgets('must be some before the last', (tester) async {
+      final late = course(from: 0, last: 1, weekdays: [inDays(4).weekday]);
+      records.treatments.rows.add(late);
+      await open(tester, existing: late);
+      await tap(tester, 'Enregistrer');
+      expect(
+        find.text('Aucun des jours choisis ne tombe pendant le traitement.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without any today, the page says when the next one is', (tester) async {
+      records.treatments.rows.add(course(from: -1, everyDays: 2));
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      expect(find.text("Donné aujourd'hui"), findsNothing);
+      expect(find.text('Prochaine prise : ${weekdayDate(inDays(1))} à 8 h'), findsOneWidget);
+    });
+  });
+
+  group('what is left', () {
+    testWidgets('is typed in the unit of the dose, and only written when it changes', (
+      tester,
+    ) async {
+      await pump(tester, const Scaffold(body: TreatmentForm(petId: 'p1')));
+      await tester.enterText(find.byType(TextField).first, 'Apoquel');
+      expect(find.text('Il en reste (facultatif)'), findsNothing);
+      await tap(tester, 'Sans fin');
+      await tester.enterText(find.widgetWithText(TextField, '1 comprimé, 2 ml…'), '½ comprimé');
+      // It is counted in what the dose says.
+      await tester.pump();
+      final stock = find.widgetWithText(TextField, 'comprimés');
+      await tester.enterText(stock, 'douze');
+      await tap(tester, 'Enregistrer');
+      expect(find.text("Vérifie ce qu'il en reste, par exemple 12."), findsOneWidget);
+      await tester.enterText(stock, '12');
+      await tester.pumpAndSettle();
+      expect(find.text('0,5 comprimé de moins à chaque prise cochée'), findsOneWidget);
+      await tap(tester, 'Enregistrer');
+      final saved = records.treatments.rows.single;
+      expect((saved.stock, saved.stockPerDose), (12, 0.5));
+
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, Scaffold(body: TreatmentForm(petId: 'p1', existing: saved)));
+      await tap(tester, 'Enregistrer');
+      expect(records.treatments.counted, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, Scaffold(body: TreatmentForm(petId: 'p1', existing: saved)));
+      await tester.enterText(find.widgetWithText(TextField, '12'), '');
+      await tap(tester, 'Enregistrer');
+      expect(records.treatments.counted, [saved.id]);
+      expect(records.treatments.rows.single.stock, isNull);
+    });
+
+    testWidgets('goes down with each dose, up with what is bought', (tester) async {
+      records.treatments.rows.add(course(stock: 9, amount: '1 comprimé', last: null));
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      expect(find.textContaining('Il reste 9 comprimés · pour '), findsOneWidget);
+      await tap(tester, '8 h');
+      expect(find.textContaining('Il reste 8 comprimés'), findsOneWidget);
+
+      await tap(tester, "J'en ai racheté");
+      await tap(tester, 'Enregistrer');
+      expect(find.text('Indique combien tu en as racheté, par exemple 30.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '80');
+      await tester.pumpAndSettle();
+      expect(find.text('Ça fera 88 comprimés en tout'), findsOneWidget);
+      await tap(tester, 'Enregistrer');
+      // Enough for more than a month: nothing else to say.
+      expect(find.text('Il reste 88 comprimés'), findsOneWidget);
+    });
+
+    testWidgets('has a reminder once it runs out, which nothing can postpone', (tester) async {
+      records.treatments.rows.add(course(stock: 9, amount: '1 comprimé', last: null));
+      await pump(tester, const RemindersScreen());
+      final tile = find.ancestor(
+        of: find.text('Amoxicilline à racheter'),
+        matching: find.byType(Column),
+      );
+      expect(tile, findsWidgets);
+      expect(find.textContaining('il en reste pour 4 jours'), findsOneWidget);
+      expect(find.text('Reporter'), findsNothing);
+      await tap(tester, 'Racheté');
+      expect(find.text('Amoxicilline racheté'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '100');
+      await tap(tester, 'Enregistrer');
+      expect(find.text('Stock noté pour Rex.'), findsOneWidget);
+      expect(find.text('Amoxicilline à racheter'), findsNothing);
     });
   });
 

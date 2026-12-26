@@ -16,7 +16,7 @@ import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/journal_card.dart';
+import 'package:pawfolio/screens/pet_detail/widgets/more_records_card.dart';
 import 'package:pawfolio/screens/records/journal_screen.dart';
 
 import '../due_item.dart';
@@ -37,6 +37,12 @@ JournalEntry _entry(
   time: time,
   symptom: symptom,
   notes: notes,
+);
+
+/// The way to it from the pet's page.
+final _card = find.descendant(
+  of: find.byType(MoreRecordsCard),
+  matching: find.text('Journal'),
 );
 
 void main() {
@@ -210,7 +216,7 @@ void main() {
     records = FakeRecords(journal: [_entry('j1', Symptom.itching, daysAgo: 1)]);
     await open(tester, at: '/pets/p1');
     expect(find.text('Démangeaisons, hier'), findsOneWidget);
-    await tap(tester, find.byType(JournalCard));
+    await tap(tester, _card);
     expect(find.text('Envoyer au véto'), findsOneWidget);
   });
 
@@ -223,12 +229,12 @@ void main() {
       diedOn: DateTime(2026, 12, 3),
     );
     await open(tester, pet: pet, at: '/pets/p1');
-    expect(find.byType(JournalCard), findsNothing);
+    expect(_card, findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     records = FakeRecords(journal: [_entry('j1', Symptom.tiredness, daysAgo: 40)]);
     await open(tester, pet: pet, at: '/pets/p1');
-    expect(find.byType(JournalCard), findsOneWidget);
+    expect(_card, findsOneWidget);
   });
 
   testWidgets('the rest of the page opens without the journal, unless it was refused', (
@@ -236,12 +242,12 @@ void main() {
   ) async {
     records.journal.loadFailure = http.ClientException('down');
     await open(tester, at: '/pets/p1');
-    expect(find.byType(JournalCard), findsOneWidget);
+    expect(_card, findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     records.journal.loadFailure = StateError('refused');
     await open(tester, at: '/pets/p1');
-    expect(find.byType(JournalCard), findsNothing);
+    expect(_card, findsNothing);
     expect(find.text('Réessayer'), findsOneWidget);
   });
 }

@@ -10,6 +10,7 @@ import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/weights.dart';
+import 'package:pawfolio/widgets/record_tile.dart';
 
 import '../fake_records.dart';
 
@@ -97,6 +98,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // On its tile, then in the history.
-    expect(find.text('Rage'), findsNWidgets(2));
+    expect(find.text('Rage'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(RecordTile, 'Rage'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
   });
 }

@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../heats.dart';
+import '../../models/pet.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
+import 'expense_form.dart';
+import 'heat_form.dart';
 import 'journal_form.dart';
 import 'treatment_form.dart';
 import 'vaccination_form.dart';
 import 'vet_visit_form.dart';
 import 'weight_form.dart';
 
-/// Asks what to add, then opens its form. [pets] has the name of each pet it can be for,
-/// by id: with several, which one comes first.
-Future<void> showAddSheet(BuildContext context, Map<String, String> pets) async {
+/// Asks what to add, then opens its form. With several [pets] it can be for, which one
+/// comes first.
+Future<void> showAddSheet(BuildContext context, List<Pet> pets) async {
   final form = await showModalBottomSheet<Widget>(
     context: context,
     useRootNavigator: true,
@@ -24,14 +28,14 @@ Future<void> showAddSheet(BuildContext context, Map<String, String> pets) async 
 class _AddSheet extends StatefulWidget {
   const _AddSheet(this.pets);
 
-  final Map<String, String> pets;
+  final List<Pet> pets;
 
   @override
   State<_AddSheet> createState() => _AddSheetState();
 }
 
 class _AddSheetState extends State<_AddSheet> {
-  late String _petId = widget.pets.keys.first;
+  late Pet _pet = widget.pets.first;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -49,19 +53,21 @@ class _AddSheetState extends State<_AddSheet> {
                 Text('Ajouter', style: Theme.of(context).textTheme.titleLarge),
                 if (widget.pets.length > 1)
                   ChoiceChips(
-                    options: widget.pets,
-                    value: _petId,
-                    onChanged: (id) => setState(() => _petId = id),
+                    options: {for (final pet in widget.pets) pet: pet.name},
+                    value: _pet,
+                    onChanged: (pet) => setState(() => _pet = pet),
                   ),
               ],
             ),
           ),
           for (final (icon, label, form) in [
-            (Icons.vaccines_outlined, 'Un vaccin', VaccinationForm(petId: _petId)),
-            (Icons.medication_outlined, 'Un traitement', TreatmentForm(petId: _petId)),
-            (Icons.medical_services_outlined, 'Un rendez-vous', VetVisitForm(petId: _petId)),
-            (Icons.monitor_weight_outlined, 'Une pesée', WeightForm(petId: _petId)),
-            (Icons.edit_note, 'Un symptôme, une observation', JournalForm(petId: _petId)),
+            (Icons.vaccines_outlined, 'Un vaccin', VaccinationForm(petId: _pet.id)),
+            (Icons.medication_outlined, 'Un traitement', TreatmentForm(petId: _pet.id)),
+            (Icons.medical_services_outlined, 'Un rendez-vous', VetVisitForm(petId: _pet.id)),
+            (Icons.monitor_weight_outlined, 'Une pesée', WeightForm(petId: _pet.id)),
+            (Icons.edit_note, 'Un symptôme, une observation', JournalForm(petId: _pet.id)),
+            if (canBeInHeat(_pet)) (Icons.female, 'Des chaleurs', HeatForm(petId: _pet.id)),
+            (Icons.savings_outlined, 'Une dépense', ExpenseForm(petId: _pet.id)),
           ])
             ListTile(
               leading: Icon(icon),

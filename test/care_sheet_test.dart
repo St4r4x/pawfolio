@@ -150,7 +150,14 @@ void main() {
       ))
         (task.label, task.when),
     ];
-    Treatment course(DateTime from, [DateTime? lastDay]) => Treatment(
+    Treatment course(
+      DateTime from, [
+      DateTime? lastDay,
+      int? everyDays,
+      List<int> weekdays = const [],
+    ]) => Treatment(
+      everyDays: everyDays,
+      weekdays: weekdays,
       id: 't1',
       petId: 'p1',
       type: 'other',
@@ -189,6 +196,21 @@ void main() {
         tasks(course(DateTime(2026, 12, 20), DateTime(2026, 12, 25)), from: from, until: until),
         isEmpty,
       );
+    });
+
+    test('says which days, when it skips some', () {
+      final from = DateTime(2026, 12, 26);
+      final until = DateTime(2026, 12, 29);
+      expect(
+        tasks(course(DateTime(2026, 12, 21), null, 2), from: from, until: until).single.$2,
+        'Un jour sur deux à 8 h et 20 h, à partir du dimanche 27 décembre',
+      );
+      expect(
+        tasks(course(DateTime(2026, 12, 21), null, null, [1, 4]), from: from, until: until).single.$2,
+        'Lundi et jeudi à 8 h et 20 h',
+      );
+      // Saturday to Tuesday: none of them is a Friday.
+      expect(tasks(course(DateTime(2026, 12, 21), null, null, [5]), from: from, until: until), isEmpty);
     });
   });
 }

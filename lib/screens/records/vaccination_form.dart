@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/vaccines.dart';
+import '../../formatting.dart';
 import '../../models/pet_document.dart';
 import '../../models/vaccination.dart';
 import '../../providers/favorite_vets_provider.dart';
@@ -17,6 +18,7 @@ import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
+import '../../widgets/price_field.dart';
 import '../../widgets/vet_field.dart';
 
 class VaccinationForm extends ConsumerStatefulWidget {
@@ -46,6 +48,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
   );
   late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);
+  late final _price = PriceField.controllerFor(widget.existing?.price);
   late final _vet = switch (widget.existing) {
     Vaccination(:final vetId) => VetChoice.of(vetId),
     // The same as last time, most often.
@@ -87,6 +90,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
   void dispose() {
     _name.dispose();
     _notes.dispose();
+    _price.dispose();
     super.dispose();
   }
 
@@ -102,6 +106,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
       snoozedUntil: _dueDate == existing?.nextDueDate ? existing?.snoozedUntil : null,
       notes: notesOrNull(_notes),
       vetId: _vet.idAmong(container.read(favoriteVetsProvider).value),
+      price: parsePrice(_price.text),
     );
     // Documents first: if one can't be sent, nothing is saved, and trying again
     // picks up where it stopped.
@@ -122,7 +127,9 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
     return AppFormSheet(
       title: existing == null ? 'Nouveau vaccin' : 'Modifier le vaccin',
       petId: widget.petId,
-      validate: () => _name.text.trim().isEmpty ? 'Indique le nom du vaccin.' : null,
+      validate: () => _name.text.trim().isEmpty
+          ? 'Indique le nom du vaccin.'
+          : PriceField.problemWith(_price),
       onSave: _save,
       footer: existing == null
           ? null
@@ -164,6 +171,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
           onChanged: (date) => setState(() => _dueDate = date),
         ),
         VetField(_vet),
+        PriceField(_price),
         NotesField(controller: _notes, hint: 'Lot, réaction…'),
         DocumentsField(_documents),
       ],

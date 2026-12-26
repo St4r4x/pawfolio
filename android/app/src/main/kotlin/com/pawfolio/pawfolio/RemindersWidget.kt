@@ -225,8 +225,10 @@ private data class Reminder(
     /** "8 h 30", when an appointment or a dose has one. */
     val time: String?,
     val isAppointment: Boolean,
-    /** "8 h et 20 h", for a treatment given every day until [lastDay], if it has one. */
+    /** "8 h et 20 h", for a treatment given over several days until [lastDay], if it has one. */
     val daily: String?,
+    /** "un jour sur deux", when that isn't every day. */
+    val days: String?,
     val lastDay: LocalDate?,
     /** The next ones of that treatment. */
     val doses: List<NextDose>,
@@ -235,6 +237,8 @@ private data class Reminder(
     /** Whether that button is all it takes, without opening the app. */
     val oneTap: Boolean,
     val subject: String?,
+    /** Whether [days] is all there is to say about when it is given. */
+    val isUnsure: Boolean = false,
 ) {
     /** What it has become by [now]. Null once it is over. */
     fun at(now: LocalDateTime): Reminder? {
@@ -252,7 +256,8 @@ private data class Reminder(
             isAppointment -> takeUnless { date.isBefore(today) }
             // The app hasn't been opened for days: which dose comes next is not known any more.
             daily != null && lastDay?.isBefore(today) == true -> null
-            daily != null && date.isBefore(today) -> copy(date = today, time = daily, button = null)
+            daily != null && date.isBefore(today) ->
+                copy(date = today, time = daily, button = null, isUnsure = days != null)
             else -> copy(button = button.takeUnless { daily != null || date.isAfter(today) })
         }
     }
@@ -274,6 +279,7 @@ private fun storedReminders(context: Context): List<Reminder>? {
             time = row.text("time"),
             isAppointment = row.getBoolean("appointment"),
             daily = row.text("daily"),
+            days = row.text("days"),
             lastDay = row.text("last_day")?.let(LocalDate::parse),
             // Those left by an older version of the app have none of what follows.
             doses = row.optJSONArray("doses")?.let { doses ->
@@ -368,7 +374,11 @@ private fun row(
             }
             else -> {
                 setTextViewText(R.id.pet, "${reminder.pet} · ")
-                val day = if (days == -1 && reminder.daily != null) "hier" else dueLabel(days, reminder.date)
+                val day = when {
+                    reminder.isUnsure -> reminder.days
+                    days == -1 && reminder.daily != null -> "hier"
+                    else -> dueLabel(days, reminder.date)
+                }
                 setTextViewText(due, day + reminder.time?.let { " à $it" }.orEmpty())
                 setViewVisibility(due, View.VISIBLE)
             }
