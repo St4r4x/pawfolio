@@ -315,10 +315,9 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
     val options = manager.getAppWidgetOptions(id)
     val height = options
         .getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, FRAME_HEIGHT + 2 * ROW_HEIGHT)
-    val hasButtons = options.getInt(
-        AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
-        MIN_WIDTH_WITH_BUTTONS,
-    ) >= MIN_WIDTH_WITH_BUTTONS
+    // Zero for the launchers that don't tell.
+    val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+    val hasButtons = width == 0 || width >= MIN_WIDTH_WITH_BUTTONS
     val room = ((height - FRAME_HEIGHT) / ROW_HEIGHT).coerceIn(1, MAX_ROWS)
     val shown = reminders.orEmpty().take(room)
     val left = reminders.orEmpty().size - shown.size
