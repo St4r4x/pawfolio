@@ -52,7 +52,9 @@ base. Rien ici ne coûte d'argent.
 - 🟡 « Prêt à voyager ? » : puce, rage faite depuis 21 jours, passeport en document. **Fait**, avec
   les règles de chaque destination. À relire une fois par an : elles ont changé en avril 2026.
 - 🟢 Chercher dans l'historique : « quand a-t-il eu Milbemax ? ». **Fait.**
-- 🟡 🗄️ Chaleurs, pour une femelle non stérilisée : dates et prochaine période.
+- 🟡 🗄️ Chaleurs, pour une femelle non stérilisée : dates et prochaine période. **Fait**, au mois
+  près pour une chienne, sans date pour une chatte : les siennes reviennent toutes les 2 à 3
+  semaines à la belle saison.
 
 ## Traitements
 
@@ -61,7 +63,9 @@ base. Rien ici ne coûte d'argent.
 - ⭐ 🟢 « Aussi pour Mia » : le même vermifuge pour plusieurs animaux, saisi une fois.
   **Fait**, entre animaux de la même espèce : un antiparasitaire pour chien peut tuer un chat.
 - 🟡 🗄️ Un jour sur deux, ou certains jours de la semaine. Une cure est forcément quotidienne.
+  **Fait.**
 - 🟡 🗄️ Stock : « il reste 6 comprimés », avec un rappel pour en racheter.
+  **Fait** : chaque prise cochée en enlève.
 - 🟢 « Refaire » une ancienne cure, avec la même dose et la même durée. **Fait.**
 
 ## Rendez-vous
@@ -70,7 +74,7 @@ base. Rien ici ne coûte d'argent.
   que le rendez-vous est passé, et pendant une semaine.
 - 🟢 « À demander au véto » : une liste remplie avant, affichée le jour même. **Fait.**
 - 🟡 🗄️ Dépenses : un prix aussi pour les vaccins, les traitements et l'alimentation, avec un total
-  par animal et par an.
+  par animal et par an. **Fait**, avec l'assurance, le toilettage et le reste.
 
 ## Documents
 
@@ -87,7 +91,8 @@ base. Rien ici ne coûte d'argent.
   **Fait.**
 - 🟢 « Ouvert maintenant », à partir des horaires déjà récupérés. **Fait**, avec un filtre. Rien
   n'est dit un jour férié dont les horaires ne parlent pas.
-- 🟡 🗄️ Garder les horaires des favoris.
+- 🟡 🗄️ Garder les horaires des favoris. **Fait**, avec leur date : chaque recherche qui retrouve la
+  clinique les met à jour.
 
 ## Conseils
 

@@ -39,8 +39,7 @@ class PetTiles extends StatelessWidget {
   Widget build(BuildContext context) {
     final petId = pet.id;
     final unit = WeightUnit.of(pet.species);
-    final (:vaccinations, :treatments, :vetVisits, :weights, journal: _, documents: _, reminders: _) =
-        records;
+    final PetRecords(:vaccinations, :treatments, :vetVisits, :weights) = records;
     final (vaccination, vaccinationStatus) = _summary(ReminderSource.vaccination, switch (vaccinations.firstOrNull) {
       final last? => (last.name, 'Fait le ${shortDate(last.dateAdministered)}'),
       null => null,

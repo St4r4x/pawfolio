@@ -5,8 +5,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../repositories/offline_copies.dart';
 import 'current_user_id_provider.dart';
 import 'documents_provider.dart';
+import 'expenses_provider.dart';
 import 'favorite_vets_provider.dart';
 import 'household_provider.dart';
+import 'heats_provider.dart';
 import 'journal_provider.dart';
 import 'pets_provider.dart';
 import 'treatments_provider.dart';
@@ -54,6 +56,8 @@ final offlineRecordsProvider = Provider<void>((ref) {
           vetVisitsProvider(pet.id).future,
           weightEntriesProvider(pet.id).future,
           journalProvider(pet.id).future,
+          expensesProvider(pet.id).future,
+          heatsProvider(pet.id).future,
         ]) {
           // The page that needs them says so when they can't be loaded.
           ref.read(records).ignore();
@@ -84,6 +88,8 @@ void refreshEverything(void Function(ProviderOrFamily provider) invalidate) {
     vetVisitsProvider,
     weightEntriesProvider,
     journalProvider,
+    expensesProvider,
+    heatsProvider,
     documentsProvider,
     favoriteVetsProvider,
     householdProvider,

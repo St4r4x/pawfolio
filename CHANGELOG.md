@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- A treatment can be given one day out of two, or on some days of the week. Its next days show
+  as it is noted.
+- What is left of a treatment: each dose given takes some off, and a reminder says for how many
+  days there is enough, a week then two days before running out.
+- "Dépenses", on a pet's page: what it costs each year and what for. Vaccines and treatments now
+  have a price, as visits do, and food, insurance or grooming are noted there.
+- "Chaleurs", for a female dog or cat that isn't neutered: dates, when to expect a dog's next
+  ones from her own rhythm, and what to watch for in the two months after.
+
+### Changed
+- A favorite vet keeps the opening hours the last search found, with their date: "Urgence" says
+  whether it is open now, even without a connection.
+
 ## [1.7.0] - 2026-12-26
 
 ### Added

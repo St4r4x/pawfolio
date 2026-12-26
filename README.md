@@ -27,6 +27,11 @@ weight, with a reminder when something is due. The app speaks French.
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/aliments_sombre.png"><img src="test/golden/goldens/aliments_clair.png" width="220" alt="List of foods, each with an answer for dogs"></picture><br><sub>May they eat it?</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/traitements_sombre.png"><img src="test/golden/goldens/traitements_clair.png" width="220" alt="Treatments, with those under way first"></picture><br><sub>Treatments</sub></td>
   </tr>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/depenses_sombre.png"><img src="test/golden/goldens/depenses_clair.png" width="220" alt="Expenses of the year, by kind, then one by one"></picture><br><sub>What it costs</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/formulaire_cure_sombre.png"><img src="test/golden/goldens/formulaire_cure_clair.png" width="220" alt="A treatment given on some days of the week, with what is left of it"></picture><br><sub>Some days, and what is left</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/chaleurs_sombre.png"><img src="test/golden/goldens/chaleurs_clair.png" width="220" alt="Heats of a dog: when the next ones are due, what to watch for"></picture><br><sub>Heats</sub></td>
+  </tr>
 </table>
 
 The pictures are those the tests compare the app with, so they are always up to
@@ -85,13 +90,16 @@ Safari, puis s'ajoute à l'écran d'accueil.
 
 ## Features
 
-- **Record**: vaccinations, treatments (once, or several times a day for as long as
-  needed, with a barcode scanner), vet visits, weight, and documents such as
+- **Record**: vaccinations, treatments (once, or for as long as needed: several times a
+  day, one day out of two, some days of the week; with a barcode scanner), vet visits, weight, and documents such as
   prescriptions, for as many pets as you like: dogs, cats, rabbits, rodents, birds
 - **Reminders**: a notification on the day, and the evening before a visit, at the
   times you choose, and at the exact time of a dose; one tap to say it is done and plan
   the next one; a calendar of the month; when to weigh a pet again; and a widget for the
   phone's home screen, where a treatment is ticked without opening the app
+- **Stock**: what is left of a treatment, and a reminder before it runs out
+- **Expenses**: what a pet costs each year, and what for
+- **Heats**: when they were, when a dog's next ones are due, and what to watch for after
 - **History**: everything done for a pet, by kind or by searching for a word
 - **Journal**: symptoms and observations between two visits, with photos, to send to
   the vet
@@ -106,7 +114,7 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - **Ready to travel?**: what a dog or a cat lacks to go abroad, from its microchip, its
   rabies vaccine, and its passport, for each destination
 - **Vets**: search around you or an address, see who is open now, call, get directions,
-  keep favorites, and see what each year cost
+  and keep favorites, along with their opening hours
 - **Emergency**: whom to call, from the usual vet to the poison centers, and what to
   tell them about the pet
 - **Lost pet**: a poster with its photo to share as a picture, and whom to tell

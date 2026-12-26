@@ -83,7 +83,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   /// Without a pet, that comes first.
   void _add(List<Pet> pets) => pets.isEmpty
       ? showFormSheet(context, const PetForm())
-      : showAddSheet(context, {for (final pet in pets) pet.id: pet.name});
+      : showAddSheet(context, pets);
 
   @override
   Widget build(BuildContext context) {

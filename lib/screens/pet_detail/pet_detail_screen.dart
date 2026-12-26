@@ -18,7 +18,7 @@ import '../home/widgets/pet_form.dart';
 import '../records/add_sheet.dart';
 import 'widgets/breed_predispositions.dart';
 import 'widgets/export_sheet.dart';
-import 'widgets/journal_card.dart';
+import 'widgets/more_records_card.dart';
 import 'widgets/pet_history.dart';
 import 'widgets/pet_identity_card.dart';
 import 'widgets/pet_tiles.dart';
@@ -92,11 +92,7 @@ class PetDetailScreen extends ConsumerWidget {
                     data: (records) => [
                       PetTiles(pet: pet, records: records),
                       const SizedBox(height: 12),
-                      // Nothing is left to note about a pet that died.
-                      if (!pet.isInMemory || records.journal.isNotEmpty) ...[
-                        JournalCard(petId: petId, last: records.journal.firstOrNull),
-                        const SizedBox(height: 12),
-                      ],
+                      MoreRecordsCard(pet: pet, records: records),
                       PetIdentityCard(pet: pet, documentCount: records.documents.length),
                       const SizedBox(height: 28),
                       PetHistory(pet: pet, records: records),
@@ -108,7 +104,7 @@ class PetDetailScreen extends ConsumerWidget {
           ],
         ),
       ),
-      bottomNavigationBar: AddBar(onPressed: () => showAddSheet(context, {petId: pet.name})),
+      bottomNavigationBar: AddBar(onPressed: () => showAddSheet(context, [pet])),
     );
   }
 }

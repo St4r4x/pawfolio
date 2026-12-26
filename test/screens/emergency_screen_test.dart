@@ -154,6 +154,23 @@ void main() {
     expect('${opened.single}', 'tel:0600000000');
   });
 
+  testWidgets('says whether one\'s own vet is open, and how old its hours are', (tester) async {
+    final records = FakeRecords(
+      favoriteVets: [
+        FavoriteVet(
+          id: '1',
+          hoursSeenOn: DateTime(2026, 12, 12),
+          clinic: const VetClinic(id: 'node/1', name: 'Mon véto', hours: 'Mo-Su 08:00-19:00'),
+        ),
+      ],
+    );
+    // A Tuesday.
+    now = DateTime(2026, 12, 15, 15);
+    await open(tester, records: records);
+    expect(find.textContaining("Ouvert maintenant, jusqu'à 19\u00a0h"), findsOneWidget);
+    expect(find.textContaining("D'après ses horaires vus le 12 déc. 2026"), findsOneWidget);
+  });
+
   testWidgets('a phone that opens nothing still shows the number to dial', (tester) async {
     nothingOpens = true;
     await open(

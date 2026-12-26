@@ -4,6 +4,8 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
 import 'package:pawfolio/export/pet_json_export.dart';
+import 'package:pawfolio/models/expense.dart';
+import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -95,6 +97,24 @@ void main() {
               price: 45.5,
             ),
           ],
+          heats: [
+            Heat(
+              id: 'h1',
+              petId: 'p1',
+              startedOn: DateTime(2024, 6, 3),
+              endedOn: DateTime(2024, 6, 20),
+            ),
+          ],
+          expenses: [
+            Expense(
+              id: 'e1',
+              petId: 'p1',
+              date: DateTime(2024, 7, 9),
+              kind: ExpenseKind.food,
+              price: 64.9,
+              label: 'Croquettes',
+            ),
+          ],
           journal: [
             JournalEntry(
               id: 'j1',
@@ -113,6 +133,12 @@ void main() {
     expect(json['vaccinations'][0]['vet'], 'Clinique des Lilas');
     expect(json['vetVisits'][0]['price'], 45.5);
     expect(json['vetVisits'][0].containsKey('vet'), isFalse);
+    expect(json['heats'], [
+      {'startedOn': '2024-06-03', 'endedOn': '2024-06-20'},
+    ]);
+    expect(json['expenses'], [
+      {'kind': 'food', 'date': '2024-07-09', 'label': 'Croquettes', 'price': 64.9},
+    ]);
     expect(json['journal'], [
       {'kind': 'limping', 'date': '2024-07-03', 'notes': 'Patte avant'},
     ]);

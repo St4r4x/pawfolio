@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../date_only.dart';
 import '../models/favorite_vet.dart';
 import '../vets/vet_clinic.dart';
 import 'offline_copies.dart';
@@ -28,11 +29,23 @@ class FavoriteVetsRepository {
       'on_call_phone': clinic.onCallPhone,
       'latitude': clinic.latitude,
       'longitude': clinic.longitude,
+      ..._hours(clinic),
     });
   }
 
+  /// Keeps what a search just said about when [clinic] is open, for all of its copies.
+  Future<void> noteHours(VetClinic clinic) async {
+    await _client.from('favorite_vets').update(_hours(clinic)).eq('place_id', clinic.id);
+  }
+
+  static Map<String, Object?> _hours(VetClinic clinic) => {
+    'opening_hours': clinic.hours,
+    'takes_emergencies': clinic.takesEmergencies,
+    'hours_seen_on': clinic.saysWhen ? dateOnly(DateTime.now()) : null,
+  };
+
   /// Two people of a household may each have added the same clinic: a change
-  /// applies to both copies, and so does [remove].
+  /// applies to both copies, and so does [remove]. The opening hours stay: they aren't typed.
   Future<void> update(FavoriteVet vet) async {
     await _client
         .from('favorite_vets')

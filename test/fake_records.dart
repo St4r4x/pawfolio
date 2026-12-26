@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
+import 'package:pawfolio/models/expense.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -12,14 +14,18 @@ import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/providers/documents_provider.dart';
+import 'package:pawfolio/providers/expenses_provider.dart';
 import 'package:pawfolio/providers/favorite_vets_provider.dart';
+import 'package:pawfolio/providers/heats_provider.dart';
 import 'package:pawfolio/providers/journal_provider.dart';
 import 'package:pawfolio/providers/treatments_provider.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/providers/vet_visits_provider.dart';
 import 'package:pawfolio/providers/weight_entries_provider.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
+import 'package:pawfolio/repositories/expenses_repository.dart';
 import 'package:pawfolio/repositories/favorite_vets_repository.dart';
+import 'package:pawfolio/repositories/heats_repository.dart';
 import 'package:pawfolio/repositories/journal_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
 import 'package:pawfolio/repositories/vaccinations_repository.dart';
@@ -175,6 +181,15 @@ class FakeWeights extends _Store<WeightEntry> implements WeightEntriesRepository
     : super([...rows], (row) => row.id, (row) => row.petId);
 }
 
+class FakeExpenses extends _Store<Expense> implements ExpensesRepository {
+  FakeExpenses([List<Expense> rows = const []])
+    : super([...rows], (row) => row.id, (row) => row.petId);
+}
+
+class FakeHeats extends _Store<Heat> implements HeatsRepository {
+  FakeHeats([List<Heat> rows = const []]) : super([...rows], (row) => row.id, (row) => row.petId);
+}
+
 class FakeJournal extends _Store<JournalEntry> implements JournalRepository {
   FakeJournal([List<JournalEntry> rows = const []])
     : super([...rows], (row) => row.id, (row) => row.petId);
@@ -280,6 +295,27 @@ class FakeFavoriteVets implements FavoriteVetsRepository {
       rows.add(FavoriteVet(id: 'f${rows.length + 1}', clinic: clinic));
 
   @override
+  Future<void> noteHours(VetClinic clinic) async {
+    for (final (index, row) in rows.indexed) {
+      if (row.clinic.id != clinic.id) continue;
+      final FavoriteVet(:id, :isMain, clinic: VetClinic(:name, :address, :phone)) = row;
+      rows[index] = FavoriteVet(
+        id: id,
+        isMain: isMain,
+        hoursSeenOn: DateTime.now(),
+        clinic: VetClinic(
+          id: clinic.id,
+          name: name,
+          address: address,
+          phone: phone,
+          hours: clinic.hours,
+          takesEmergencies: clinic.takesEmergencies,
+        ),
+      );
+    }
+  }
+
+  @override
   Future<void> update(FavoriteVet vet) async =>
       rows[rows.indexWhere((row) => row.id == vet.id)] = vet;
 
@@ -307,6 +343,8 @@ class FakeRecords {
     List<VetVisit> vetVisits = const [],
     List<WeightEntry> weights = const [],
     List<JournalEntry> journal = const [],
+    List<Expense> expenses = const [],
+    List<Heat> heats = const [],
     List<PetDocument> documents = const [],
     List<FavoriteVet> favoriteVets = const [],
   }) : vaccinations = FakeVaccinations(vaccinations),
@@ -314,6 +352,8 @@ class FakeRecords {
        vetVisits = FakeVetVisits(vetVisits),
        weights = FakeWeights(weights),
        journal = FakeJournal(journal),
+       expenses = FakeExpenses(expenses),
+       heats = FakeHeats(heats),
        documents = FakeDocuments(documents),
        favoriteVets = FakeFavoriteVets(favoriteVets);
 
@@ -322,6 +362,8 @@ class FakeRecords {
   final FakeVetVisits vetVisits;
   final FakeWeights weights;
   final FakeJournal journal;
+  final FakeExpenses expenses;
+  final FakeHeats heats;
   final FakeDocuments documents;
   final FakeFavoriteVets favoriteVets;
 
@@ -331,6 +373,8 @@ class FakeRecords {
     vetVisitsRepositoryProvider.overrideWithValue(vetVisits),
     weightEntriesRepositoryProvider.overrideWithValue(weights),
     journalRepositoryProvider.overrideWithValue(journal),
+    expensesRepositoryProvider.overrideWithValue(expenses),
+    heatsRepositoryProvider.overrideWithValue(heats),
     documentsRepositoryProvider.overrideWithValue(documents),
     favoriteVetsRepositoryProvider.overrideWithValue(favoriteVets),
   ];

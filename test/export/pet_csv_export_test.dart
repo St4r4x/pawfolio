@@ -3,6 +3,8 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pet_csv_export.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
+import 'package:pawfolio/models/expense.dart';
+import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -59,12 +61,27 @@ void main() {
           notes: 'Deux fois',
         ),
       ],
+      heats: [
+        Heat(id: 'h1', petId: 'p1', startedOn: DateTime(2024, 6, 3), endedOn: DateTime(2024, 6, 20)),
+      ],
+      expenses: [
+        Expense(
+          id: 'e1',
+          petId: 'p1',
+          date: DateTime(2024, 7, 9),
+          kind: ExpenseKind.food,
+          price: 64.9,
+          label: 'Croquettes',
+        ),
+      ],
       vetNames: const {'lilas': 'Clinique des Lilas'},
     );
 
     final rows = Csv().decode(buildPetExportCsv(data));
 
-    expect(rows, hasLength(7));
+    expect(rows, hasLength(9));
+    expect(rows[7], ['Chaleurs', '', '2024-06-03', '', "jusqu'au 20 juin 2024"]);
+    expect(rows[8], ['Dépense', 'Croquettes', '2024-07-09', '', 'Alimentation · 64,90\u00a0€']);
     expect(rows[0], equals(['catégorie', 'libellé', 'date', 'rappel', 'notes']));
     expect(rows[1], equals(['Vaccin', 'Rage', '2024-04-10', '', 'Clinique des Lilas']));
     expect(rows[2], equals(['Traitement', 'Vermifuge', '2024-05-01', '', '1 pipette']));

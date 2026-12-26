@@ -25,6 +25,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
     :weightEntries,
     :vetVisits,
     :journal,
+    :heats,
     :vetNames,
   ) = data;
   final weightUnit = WeightUnit.of(pet.species);
@@ -73,6 +74,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
     weightEntries,
     vetVisits,
     journal,
+    heats,
   ].every((it) => it.isEmpty);
   doc.addPage(
     pw.MultiPage(
@@ -146,6 +148,19 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
                 v.reason,
                 withTime(shortDate(v.visitDate), v.time),
                 [?vetNames[v.vetId], ?v.notes].join(' · '),
+              ],
+          ],
+        ),
+        // What it all cost is no business of the vet's.
+        ...section(
+          'Chaleurs',
+          {'Premier jour': 0, 'Dernier jour': 0, 'Notes': 1},
+          [
+            for (final h in heats)
+              [
+                shortDate(h.startedOn),
+                if (h.endedOn case final end?) shortDate(end) else '',
+                h.notes ?? '',
               ],
           ],
         ),

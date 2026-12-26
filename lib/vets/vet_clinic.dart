@@ -36,10 +36,13 @@ class VetClinic {
   /// Whom to call when it is closed. Never comes from a search: noted on a favorite.
   final String? onCallPhone;
 
-  /// In OpenStreetMap's own format, see opening_hours.dart. Like [takesEmergencies],
-  /// only known right after a search: favorites don't keep what would grow old.
+  /// In OpenStreetMap's own format, see opening_hours.dart. Like [takesEmergencies], only
+  /// ever comes from a search.
   final String? hours;
   final bool takesEmergencies;
+
+  /// Whether the search said when to go. Not all sources do.
+  bool get saysWhen => hours != null || takesEmergencies;
 
   factory VetClinic.fromOverpassElement(Map<String, dynamic> element) {
     final tags = element['tags'] as Map<String, dynamic>? ?? const {};

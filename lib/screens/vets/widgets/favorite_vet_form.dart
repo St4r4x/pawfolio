@@ -70,10 +70,14 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
           address: orNull(_address),
           phone: orNull(_phone),
           onCallPhone: orNull(_onCallPhone),
+          hours: vet?.clinic.hours,
+          takesEmergencies: vet?.clinic.takesEmergencies ?? false,
         );
         await (vet == null
             ? repository.add(clinic)
-            : repository.update(FavoriteVet(id: vet.id, clinic: clinic)));
+            : repository.update(
+                FavoriteVet(id: vet.id, clinic: clinic, hoursSeenOn: vet.hoursSeenOn),
+              ));
         if (_isMain != (vet?.isMain ?? false)) {
           await repository.setMain(_isMain ? clinic.id : null);
         }

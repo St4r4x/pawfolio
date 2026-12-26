@@ -4,18 +4,22 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
+import 'package:pawfolio/date_only.dart';
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
+import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
+import 'package:pawfolio/repositories/favorite_vets_repository.dart';
 import 'package:pawfolio/repositories/kept_files.dart';
 import 'package:pawfolio/repositories/offline_copies.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/repositories/reminders_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
+import 'package:pawfolio/vets/vet_clinic.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
 
 /// See kept_documents_test.dart.
@@ -487,6 +491,40 @@ void main() {
       expect(requests.last.method, 'DELETE');
       expect(requests.last.body, contains(upload(requests).url.path.split('/pet-documents/').last));
     });
+  });
+
+  test('a favorite vet keeps what the search said about its hours', () async {
+    final requests = <String>[];
+    final bodies = <Map<String, dynamic>>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}?${request.url.query}');
+        bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return Response('', 204, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = FavoriteVetsRepository(client);
+    const clinic = VetClinic(id: 'node/1', name: 'Clinique', hours: '24/7', takesEmergencies: true);
+
+    await repository.add(clinic);
+    await repository.noteHours(clinic);
+    await repository.add(const VetClinic(id: 'manual/1', name: 'À la main'));
+    await repository.update(const FavoriteVet(id: 'f1', clinic: clinic));
+
+    final hours = {
+      'opening_hours': '24/7',
+      'takes_emergencies': true,
+      'hours_seen_on': dateOnly(DateTime.now()),
+    };
+    expect(bodies[0], allOf([for (final it in hours.entries) containsPair(it.key, it.value)]));
+    expect(requests[1], 'PATCH /rest/v1/favorite_vets?place_id=eq.node%2F1');
+    expect(bodies[1], hours);
+    expect(bodies[2]['hours_seen_on'], isNull);
+    // Typing a number says nothing about when it is open.
+    expect(bodies[3], isNot(contains('opening_hours')));
   });
 
   test('the target weight and the care are set, and removed, on their own', () async {
