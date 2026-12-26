@@ -22,6 +22,7 @@ import 'package:pawfolio/widgets/empty_state.dart';
 import 'package:pawfolio/widgets/pet_avatar.dart';
 import 'package:pawfolio/widgets/status_pill.dart';
 import 'package:pawfolio/weights.dart';
+import 'package:pawfolio/whats_new.dart';
 
 import '../due_item.dart';
 
@@ -295,7 +296,9 @@ void main() {
       ProviderScope(
         overrides: [
           petsProvider.overrideWith((ref) async => <Pet>[]),
-          appUpdateProvider.overrideWith((ref) async => download),
+          appUpdateProvider.overrideWith(
+            (ref) async => (download: download, about: (version: '', news: const <Novelty>[])),
+          ),
           appInstallerProvider.overrideWithValue(installer),
           linkOpenerProvider.overrideWithValue((link) async => opened.add(link)),
         ],
@@ -304,6 +307,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Nothing is known about it.
+    expect(find.text('Voir ce qui change'), findsNothing);
     await tester.tap(find.text('Nouvelle version disponible'));
     await tester.pump();
     installer.onProgress(0.426);
@@ -325,5 +330,44 @@ void main() {
     installer.done.complete();
     await tester.pumpAndSettle();
     expect(find.textContaining("Touche ici pour l'installer."), findsOneWidget);
+  });
+
+  testWidgets('says what a newer version brings before installing it', (tester) async {
+    final download = Uri.parse('https://github.com/pawfolio.apk');
+    final installer = _FakeInstaller();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          petsProvider.overrideWith((ref) async => <Pet>[]),
+          appUpdateProvider.overrideWith(
+            (ref) async => (
+              download: download,
+              about: (version: '1.6.0', news: [(title: 'Un journal', text: 'Note tout.')]),
+            ),
+          ),
+          appInstallerProvider.overrideWithValue(installer),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Voir ce qui change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Version 1.6.0'), findsOneWidget);
+    expect(find.text('Un journal'), findsOneWidget);
+    expect(find.text('Note tout.'), findsOneWidget);
+
+    // Reading is not agreeing to it.
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Un journal'), findsNothing);
+    expect(installer.asked, isNull);
+
+    await tester.tap(find.text('Voir ce qui change'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Installer'));
+    await tester.pump();
+    expect(installer.asked, download);
   });
 }

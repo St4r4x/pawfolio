@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-26
+
 ### Added
 - A web version for iPhones, to add to the home screen from Safari: the same app, online
   along with every Android version.
@@ -25,6 +27,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - "Refaire" on a treatment that is over, with the same dose and for as long.
 - Whether a clinic is open now and until when, with a filter in the search for vets.
 - The welcome pages can add several pets in a row.
+- "À demander au véto": the questions for an appointment, one per line, shown on the home
+  screen that day.
+- Once an appointment is over, the home screen offers to note the advice and the price, and to
+  keep the prescription, for a week.
+- About twenty tips for puppies, kittens, and older dogs and cats, with a page of their own.
+- What a new version brings: before installing it, once after, and in "Profil".
 
 ### Changed
 - The app explains what notifications are for before the phone asks, and "Rappels" says when

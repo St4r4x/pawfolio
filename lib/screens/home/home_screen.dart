@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app_updates.dart';
 import '../../data/tips.dart';
 import '../../formatting.dart';
 import '../../models/pet.dart';
@@ -27,9 +28,11 @@ import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
+import '../../widgets/whats_new.dart';
 import '../records/weight_form.dart';
 import '../reminders/widgets/reminder_tile.dart';
 import 'widgets/pet_form.dart';
+import 'widgets/visit_follow_up.dart';
 
 const _sidePadding = EdgeInsets.symmetric(horizontal: 20);
 
@@ -60,11 +63,13 @@ class HomeScreen extends ConsumerWidget {
             children: [
               const Padding(padding: _sidePadding, child: _Greeting()),
               const SizedBox(height: 14),
-              if (ref.watch(appUpdateProvider).value case final download?)
+              if (ref.watch(appUpdateProvider).value case final update?)
                 Padding(
                   padding: _sidePadding + const EdgeInsets.only(bottom: 14),
-                  child: _NewVersion(download),
-                ),
+                  child: _NewVersion(update),
+                )
+              else
+                WhatsNewCard(margin: _sidePadding + const EdgeInsets.only(bottom: 14)),
               HomeScreenHint(margin: _sidePadding + const EdgeInsets.only(bottom: 14)),
               if (ref.watch(calendarOfferProvider).value ?? false)
                 Padding(
@@ -98,6 +103,7 @@ class HomeScreen extends ConsumerWidget {
                             padding: _sidePadding + const EdgeInsets.only(bottom: 14),
                             child: _Birthday(pet, age),
                           ),
+                      VisitFollowUp(margin: _sidePadding + const EdgeInsets.only(bottom: 14)),
                       const Padding(padding: _sidePadding, child: _ToDo()),
                       const SizedBox(height: 14),
                       _Pets(pets),
@@ -160,14 +166,16 @@ class _Greeting extends ConsumerWidget {
 
 /// A newer version of the app, installed in one tap. Android asks for confirmation.
 class _NewVersion extends ConsumerWidget {
-  const _NewVersion(this.download);
+  const _NewVersion(this.update);
 
-  final Uri download;
+  final AppUpdate update;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (:percent, :failed) = ref.watch(updateDownloadProvider);
-    void install() => ref.read(updateDownloadProvider.notifier).start(download);
+    // This card may be gone by the time someone is done reading about it.
+    final downloads = ref.read(updateDownloadProvider.notifier);
+    void install() => downloads.start(update.download);
     const leading = Icon(Icons.system_update_outlined);
 
     if (percent != null) {
@@ -205,13 +213,22 @@ class _NewVersion extends ConsumerWidget {
             ),
             onTap: install,
           ),
-          if (failed)
+          if (failed || update.about.news.isNotEmpty)
             Padding(
               // Lined up with the text above.
               padding: const EdgeInsets.fromLTRB(44, 0, 16, 8),
               child: TextButton(
-                onPressed: () => _openInBrowser(context, ref),
-                child: const Text('Télécharger avec le navigateur'),
+                onPressed: failed
+                    ? () => _openInBrowser(context, ref)
+                    : () async {
+                        final wanted = await showWhatsNew(
+                          context,
+                          [update.about],
+                          action: 'Installer',
+                        );
+                        if (wanted) install();
+                      },
+                child: Text(failed ? 'Télécharger avec le navigateur' : 'Voir ce qui change'),
               ),
             ),
         ],
@@ -222,7 +239,7 @@ class _NewVersion extends ConsumerWidget {
   Future<void> _openInBrowser(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(linkOpenerProvider)(download);
+      await ref.read(linkOpenerProvider)(update.download);
     } catch (error) {
       debugPrint('$error');
       messenger.showSnackBar(
@@ -306,9 +323,15 @@ class _ToDo extends ConsumerWidget {
                 onRetry: () => ref.invalidate(upcomingRemindersProvider),
               ),
               data: (reminders) {
-                final pressing = reminders
-                    .where((item) => item.urgency != ReminderUrgency.later)
-                    .toList();
+                bool isToday(DueItem item) =>
+                    item.isAppointment && item.urgency == ReminderUrgency.today;
+                final pressing = [
+                  // It won't wait, whatever is late.
+                  ...reminders.where(isToday),
+                  ...reminders.where(
+                    (item) => item.urgency != ReminderUrgency.later && !isToday(item),
+                  ),
+                ];
                 return TileCard(
                   tiles: pressing.isEmpty
                       ? [_NothingToDo(next: reminders.firstOrNull)]
@@ -373,7 +396,8 @@ class _TipOfTheDay extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final tip = tipOfTheDay(ref.watch(clockProvider)(), livingSpecies(pets));
+    final now = ref.watch(clockProvider)();
+    final tip = tipOfTheDay(now, tipSubjects(pets, now: now));
     return Card(
       // Set apart from what there is to do: this can wait.
       color: theme.colorScheme.primaryContainer,

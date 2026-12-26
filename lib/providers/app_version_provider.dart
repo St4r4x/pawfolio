@@ -12,8 +12,8 @@ final appVersionProvider = FutureProvider<String>(
   (ref) async => (await PackageInfo.fromPlatform()).version,
 );
 
-/// Where to download a newer version of the app, when there is one.
-final appUpdateProvider = FutureProvider<Uri?>((ref) async {
+/// A newer version of the app, when there is one.
+final appUpdateProvider = FutureProvider<AppUpdate?>((ref) async {
   // A page is always the latest version.
   if (AppConfig.updatesRepo.isEmpty || ref.watch(browserProvider) != null) return null;
   final build = int.tryParse((await PackageInfo.fromPlatform()).buildNumber);

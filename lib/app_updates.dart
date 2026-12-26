@@ -3,6 +3,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'whats_new.dart';
+
+/// A newer version: where to download it, and what it brings, as far as is known.
+typedef AppUpdate = ({Uri download, VersionNews about});
+
 /// Finds the latest version that CI published on GitHub, see the release job in
 /// .github/workflows/ci.yml.
 class AppUpdates {
@@ -14,9 +19,9 @@ class AppUpdates {
   final http.Client _client;
   final Duration timeout;
 
-  /// Where to download a version newer than [build], or null. Never throws:
+  /// The latest version when it is newer than [build], or null. Never throws:
   /// not knowing is no reason to bother anyone.
-  Future<Uri?> newerThan(int build) async {
+  Future<AppUpdate?> newerThan(int build) async {
     if (repo.isEmpty) return null;
     try {
       final response = await _client
@@ -29,7 +34,13 @@ class AppUpdates {
       if (tag == null || int.parse(tag[1]!) <= build) return null;
       for (final file in release['assets'] as List<dynamic>) {
         if ((file['name'] as String).endsWith('.apk')) {
-          return Uri.parse(file['browser_download_url'] as String);
+          return (
+            download: Uri.parse(file['browser_download_url'] as String),
+            about: (
+              version: (release['name'] as String? ?? '').split(' ').last,
+              news: parseNews(release['body'] as String? ?? ''),
+            ),
+          );
         }
       }
       return null;

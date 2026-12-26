@@ -26,7 +26,7 @@ base. Rien ici ne coûte d'argent.
 - 🟢 Éviter les coupures : « Cardalis, ½ comprimé » et « aujourd'hui à 20 h » passent sur deux
   lignes à côté du bouton, et « Berger Allemand · » finit sur un point tout seul. **Fait.**
 - 🟢 « Quoi de neuf » après une mise à jour : la carte propose d'installer une version sans dire ce
-  qu'elle apporte.
+  qu'elle apporte. **Fait** : avant de l'installer, une fois après, et dans Profil.
 
 ## Rappels et notifications
 
@@ -65,8 +65,9 @@ base. Rien ici ne coûte d'argent.
 
 ## Rendez-vous
 
-- 🟢 Le lendemain, proposer d'ajouter le prix, l'ordonnance et les conseils du véto.
-- 🟢 « À demander au véto » : une liste remplie avant, affichée le jour même.
+- 🟢 Le lendemain, proposer d'ajouter le prix, l'ordonnance et les conseils du véto. **Fait** : dès
+  que le rendez-vous est passé, et pendant une semaine.
+- 🟢 « À demander au véto » : une liste remplie avant, affichée le jour même. **Fait.**
 - 🟡 🗄️ Dépenses : un prix aussi pour les vaccins, les traitements et l'alimentation, avec un total
   par animal et par an.
 
@@ -90,7 +91,8 @@ base. Rien ici ne coûte d'argent.
 
 - ⭐ 🟡 « Peut-il en manger ? » : chercher un aliment ou une plante, avec la réponse par espèce.
   **Fait.** À comparer de nouveau avec les sources une fois par an (`lib/data/foods.dart`).
-- 🟢 Des conseils selon l'âge : chiot, chaton, animal âgé.
+- 🟢 Des conseils selon l'âge : chiot, chaton, animal âgé. **Fait** : avant un an, puis à partir de
+  huit ans pour un chien et de dix ans pour un chat.
 
 ## Profil
 

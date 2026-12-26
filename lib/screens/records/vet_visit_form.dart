@@ -15,6 +15,7 @@ import '../../providers/notices_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/vet_visits_provider.dart';
+import '../../providers/visit_follow_up_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
@@ -83,6 +84,8 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     await _documents.save(container);
     final repository = container.read(vetVisitsRepositoryProvider);
     await (existing == null ? repository.create(visit) : repository.update(visit));
+    // Once over, it has just been told about: the home screen has nothing left to ask.
+    if (visit.isOver()) await container.read(settledVisitsProvider.notifier).add(visit.id);
     container.invalidate(vetVisitsProvider(widget.petId));
     container.invalidate(upcomingRemindersProvider);
   }
@@ -189,7 +192,15 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
         ),
-        NotesField(controller: _notes, hint: 'Conseils, ordonnance…'),
+        // The same notes before and after: the answers go below the questions.
+        if (isAppointmentOver(_date, _time))
+          NotesField(controller: _notes, hint: 'Conseils, ordonnance…')
+        else
+          NotesField(
+            controller: _notes,
+            label: 'À demander au véto',
+            hint: "Une question par ligne, et ce qu'il ne faut pas oublier",
+          ),
         DocumentsField(_documents),
       ],
     );

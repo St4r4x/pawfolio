@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../formatting.dart';
 import '../../../providers/pets_provider.dart';
+import '../../../providers/vet_visits_provider.dart';
 import '../../../reminders.dart';
 import '../../../theme.dart';
 import '../../../widgets/large_text.dart';
@@ -52,14 +53,30 @@ class ReminderTile extends ConsumerWidget {
     // Nor end between a number and what it counts: "½", then "comprimé".
     final title = item.title.replaceAll(RegExp(r'(?<=[\d½¼¾⅐-⅞]) '), '\u00a0');
 
+    // On the home screen, an appointment is only there to be remembered, until its day.
+    final onHome = actions == ReminderTileActions.done;
+    final isToday = item.urgency == ReminderUrgency.today;
+    // Null while it is not known.
+    final appointment = !item.isAppointment || onHome && !isToday
+        ? null
+        : ref
+              .watch(vetVisitsProvider(item.petId))
+              .value
+              ?.where((visit) => visit.id == item.recordId)
+              .firstOrNull;
+    final questions = appointment?.questions ?? const <String>[];
+
     // Enlarged text needs the whole width: the button goes below it.
     final done = actions == ReminderTileActions.none || !item.isReady
         ? null
-        : ReminderDoneButton(item);
-    final inline = actions == ReminderTileActions.done && !usesLargeText(context);
+        : ReminderDoneButton(
+            item,
+            label: onHome && appointment != null && questions.isEmpty ? 'Noter mes questions' : null,
+          );
+    final inline = onHome && !item.isAppointment && !usesLargeText(context);
     final time = item.time;
     // Next to a button, there is little room left: "à 20 h" can only be today.
-    final due = (inline && time != null && item.urgency == ReminderUrgency.today
+    final due = (inline && time != null && isToday
             ? 'à ${timeLabel(time)}'
             : dueLabel(item))
         // No line may start with the "h" of "20 h".
@@ -69,8 +86,7 @@ class ReminderTile extends ConsumerWidget {
       if (actions == ReminderTileActions.all && !item.isAppointment && item.dose == null)
         ReminderPostponeButton(item),
     ];
-    // On the home screen, an appointment is only there to be remembered.
-    final showDone = !(actions == ReminderTileActions.done && item.isAppointment);
+    final showDone = !(onHome && item.isAppointment && !isToday);
 
     final tile = ListTile(
       contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
@@ -102,19 +118,57 @@ class ReminderTile extends ConsumerWidget {
           ],
         ),
       ),
-      trailing: inline && showDone ? done : null,
+      trailing: inline ? done : null,
       onTap: opensPet ? () => context.push('/pets/${item.petId}') : null,
     );
-    if (below.isEmpty || !showDone) return tile;
+    final showBelow = below.isNotEmpty && showDone;
+    if (!showBelow && questions.isEmpty) return tile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         tile,
-        Padding(
-          // Lined up with the text above.
-          padding: const EdgeInsets.fromLTRB(78, 0, 12, 12),
-          child: Wrap(spacing: 8, runSpacing: 4, children: below),
+        // Lined up with the text above.
+        if (questions.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(78, 0, 16, 12),
+            child: _Questions(questions),
+          ),
+        if (showBelow)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(78, 0, 12, 12),
+            child: Wrap(spacing: 8, runSpacing: 4, children: below),
+          ),
+      ],
+    );
+  }
+}
+
+/// What to ask the vet, to have it at hand in the consulting room.
+class _Questions extends StatelessWidget {
+  const _Questions(this.questions);
+
+  final List<String> questions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(
+          'À demander au véto',
+          style: theme.textTheme.labelMedium!.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
+        for (final question in questions)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              const ExcludeSemantics(child: Text('•')),
+              Expanded(child: Text(question)),
+            ],
+          ),
       ],
     );
   }

@@ -49,7 +49,10 @@ class VetVisitsScreen extends ConsumerWidget {
               withTime(shortDate(visit.visitDate), visit.time),
               if (visit.price case final price?) priceLabel(price),
               ?vetNames[visit.vetId],
-              ?visit.notes,
+              if (visit.isOver())
+                ?visit.notes
+              else if (visit.questions case final questions when questions.isNotEmpty)
+                'À demander : ${questions.join(' · ')}',
               ?documentCountLabel(documents, (source: DocumentSource.vetVisit, id: visit.id)),
             ],
             onEdit: () => showFormSheet(context, VetVisitForm(petId: petId, existing: visit)),

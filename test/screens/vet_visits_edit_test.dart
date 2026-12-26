@@ -12,8 +12,11 @@ import 'package:pawfolio/repositories/vet_visits_repository.dart';
 import 'package:pawfolio/screens/records/vet_visit_form.dart';
 import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('editing a vet visit pre-fills the sheet and calls update', (tester) async {
     final visit = VetVisit(
       id: 'vv1',
@@ -45,6 +48,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(updated?.reason, 'Contrôle annuel + vaccin');
+    // Saved without a complaint.
+    expect(find.byType(VetVisitForm), findsNothing);
   });
 
   testWidgets('an appointment to come goes to the calendar of the phone', (tester) async {

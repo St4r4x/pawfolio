@@ -18,12 +18,15 @@ class TipsScreen extends ConsumerStatefulWidget {
 }
 
 class _TipsScreenState extends ConsumerState<TipsScreen> {
-  /// Null for the favorites.
-  late TipTheme? _theme = _today.theme;
+  /// The [TipTheme] or the [LifeStage] to read about, or null for the favorites.
+  late Object? _filter = _today.theme;
 
-  Set<String> get _species => livingSpecies(ref.read(petsProvider).value ?? const []);
+  DateTime get _day => ref.read(clockProvider)();
 
-  Tip get _today => tipOfTheDay(ref.read(clockProvider)(), _species);
+  Set<TipSubject> get _subjects =>
+      tipSubjects(ref.read(petsProvider).value ?? const [], now: _day);
+
+  Tip get _today => tipOfTheDay(_day, _subjects);
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +34,14 @@ class _TipsScreenState extends ConsumerState<TipsScreen> {
     final text = Theme.of(context).textTheme;
     final today = _today;
     final favorites = ref.watch(favoriteTipsProvider);
-    final day = ref.read(clockProvider)();
+    final day = _day;
+    final subjects = _subjects;
+    final options = <Object?, String>{
+      for (final stage in LifeStage.values)
+        if (subjects.any((subject) => subject.stage == stage)) stage: stageLabel(stage, subjects),
+      for (final theme in TipTheme.values) theme: theme.label,
+      if (favorites.isNotEmpty || _filter == null) null: 'Favoris',
+    };
     return Scaffold(
       appBar: AppBar(title: const Text('Conseils')),
       body: ListView(
@@ -46,22 +56,21 @@ class _TipsScreenState extends ConsumerState<TipsScreen> {
           Text('Tous les conseils', style: text.titleLarge),
           const SizedBox(height: 8),
           ChoiceChips(
-            options: {
-              for (final theme in TipTheme.values) theme: theme.label,
-              if (favorites.isNotEmpty || _theme == null) null: 'Favoris',
-            },
-            value: _theme,
-            onChanged: (theme) => setState(() => _theme = theme),
+            options: options,
+            value: _filter,
+            onChanged: (filter) => setState(() => _filter = filter),
           ),
-          // What the season calls for comes first.
+          // What the season calls for comes first. About an age, health does, and travel last.
           for (final inSeason in [true, false])
-            for (final tip in tips)
+            for (final tip in _filter is LifeStage ? tips.reversed : tips)
               if (tip.inSeason(day) == inSeason &&
-                  (_theme == null
+                  (_filter == null
                       ? favorites.contains(tip.title)
-                      : tip != today && tip.theme == _theme && tip.suits(_species)))
+                      : tip != today &&
+                            (tip.theme == _filter || tip.stage == _filter) &&
+                            tip.suits(subjects)))
                 Padding(padding: const EdgeInsets.only(top: 12), child: _TipCard(tip)),
-          if (_theme == null && favorites.isEmpty)
+          if (_filter == null && favorites.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 16),
               child: Text('Touche le cœur d\'un conseil pour le retrouver ici.'),

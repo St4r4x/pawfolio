@@ -25,6 +25,7 @@ import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/providers/whats_new_provider.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/auth/forgot_password_screen.dart';
@@ -409,7 +410,9 @@ Future<void> openSampleApp(
         petsProvider.overrideWith(
           (ref) async => location == _birthday ? [_miaTurningSix] : _pets,
         ),
-        upcomingRemindersProvider.overrideWith((ref) async => _reminders),
+        upcomingRemindersProvider.overrideWith(
+          (ref) async => location == _appointments ? [..._reminders.skip(1), _checkUp] : _reminders,
+        ),
         firstNameProvider.overrideWith((ref) => Stream.value('Camille')),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
@@ -428,14 +431,17 @@ Future<void> openSampleApp(
         googleAccountsProvider.overrideWithValue(
           PhoneGoogleAccounts(Supabase.instance.client.auth, clientId: 'web-client'),
         ),
-        appVersionProvider.overrideWith((ref) async => '1.0.0'),
+        appVersionProvider.overrideWith((ref) async => location == _updated ? '1.6.0' : '1.5.0'),
+        accountCreatedAtProvider.overrideWith(
+          (ref) => Stream.value(location == _updated ? DateTime(2026, 9) : null),
+        ),
         clockProvider.overrideWithValue(
           () => location == _birthday ? inDays(0) : DateTime(2026, 12, 24),
         ),
         ...FakeRecords(
           vaccinations: _vaccinations,
           treatments: _treatments,
-          vetVisits: _visits,
+          vetVisits: location == _appointments ? _aroundToday : _visits,
           weights: _weights,
           journal: _journal,
           documents: _documents,
@@ -485,6 +491,34 @@ final _weighRex = find.byWidgetPredicate(
 /// The home screen, without a connection.
 const _offline = '/?hors-ligne';
 
+/// The home screen, between the appointment of the day and yesterday's.
+const _appointments = '/?rendez-vous';
+
+final _checkUp = dueItem(
+  'Contrôle annuel',
+  inDays(0),
+  petId: 'rex',
+  source: ReminderSource.vetVisit,
+  recordId: 'r3',
+  time: const TimeOfDay(hour: 17, minute: 30),
+);
+
+final _aroundToday = [
+  VetVisit(
+    id: 'r3',
+    petId: 'rex',
+    visitDate: inDays(0),
+    time: const TimeOfDay(hour: 17, minute: 30),
+    reason: 'Contrôle annuel',
+    notes: 'Il boite le matin, puis ça passe\nFaut-il changer ses croquettes ?\nPrendre son carnet',
+  ),
+  // The day before the one that the clock of this app stays at.
+  VetVisit(id: 'r4', petId: 'mia', visitDate: DateTime(2026, 12, 23), reason: 'Détartrage'),
+];
+
+/// The home screen, once a new version is installed.
+const _updated = '/?mise-a-jour';
+
 /// The home screen, the day Mia turns six.
 const _birthday = '/?anniversaire';
 
@@ -523,6 +557,9 @@ final datedScreens = <String, (String, List<Finder>)>{
 final sampleScreens = <String, (String, List<Finder>)>{
   'accueil': ('/', []),
   'hors_ligne': (_offline, []),
+  'accueil_rendez_vous': (_appointments, []),
+  'accueil_mis_a_jour': (_updated, []),
+  'nouveautes': (_updated, [find.text('Pawfolio a été mis à jour')]),
   'rappels': ('/reminders', []),
   'ajouter_rappel': ('/reminders', [find.byTooltip('Ajouter')]),
   'fiche': ('/', [_rex]),

@@ -30,9 +30,12 @@ import '../../../widgets/date_field.dart';
 /// tap. A dose has nothing to fill in: one tap is enough. An appointment has
 /// nothing to renew, only details to change.
 class ReminderDoneButton extends StatefulWidget {
-  const ReminderDoneButton(this.item, {super.key});
+  const ReminderDoneButton(this.item, {this.label, super.key});
 
   final DueItem item;
+
+  /// In place of the usual one.
+  final String? label;
 
   @override
   State<ReminderDoneButton> createState() => _ReminderDoneButtonState();
@@ -56,7 +59,7 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : Icon(icon, size: 18),
-      label: label,
+      label: widget.label ?? label,
       filled: true,
       onPressed: _loading
           ? null

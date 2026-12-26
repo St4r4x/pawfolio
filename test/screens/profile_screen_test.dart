@@ -38,6 +38,7 @@ void main() {
   late _FakeScheduler scheduler;
   late FakeProblemReports reports;
   var pets = <Pet>[];
+  var version = '';
   final exported = <List<Pet>>[];
 
   setUp(() {
@@ -47,6 +48,7 @@ void main() {
     reports = FakeProblemReports();
     pets = [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')];
     exported.clear();
+    version = '1.2.3';
   });
 
   Future<ProviderContainer> open(WidgetTester tester, {String? firstName = 'Camille'}) async {
@@ -63,7 +65,7 @@ void main() {
         firstNameProvider.overrideWith((ref) => Stream.value(firstName)),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
         householdRepositoryProvider.overrideWithValue(FakeHousehold()),
-        appVersionProvider.overrideWith((ref) async => '1.2.3'),
+        appVersionProvider.overrideWith((ref) async => version),
         petsProvider.overrideWith((ref) async => pets),
         allPetsExporterProvider.overrideWithValue((pets) async => exported.add(pets)),
       ],
@@ -78,6 +80,15 @@ void main() {
     await tester.pumpAndSettle();
     return container;
   }
+
+  testWidgets('keeps what each version brought, up to this one', (tester) async {
+    version = '1.5.0';
+    await open(tester);
+    await tester.tap(find.text('Quoi de neuf ?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Version 1.5.0'), findsOneWidget);
+    expect(find.text('Version 1.6.0'), findsNothing);
+  });
 
   testWidgets('says who is signed in, and which version this is', (tester) async {
     await open(tester);

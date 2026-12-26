@@ -68,11 +68,20 @@ jobs:
           flutter build apk --release --target-platform android-arm64 \
             --build-number=${{ steps.version.outputs.number }} \
             --dart-define-from-file=config/release.json
+      # What people read before they install it: the release starts with it.
+      - if: steps.version.outputs.number
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          sed -n "/^# $NAME\$/,/^# /{/^# /d;p}" assets/nouveautes.md \
+            > build/app/outputs/flutter-apk/nouveautes.md
       - uses: actions/upload-artifact@v4
         if: steps.version.outputs.number
         with:
           name: apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/nouveautes.md
           if-no-files-found: error
           retention-days: 1
 
@@ -114,7 +123,7 @@ jobs:
             exit 1
           }
           gh release create "build-$NUMBER" pawfolio.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Pawfolio $NAME" --generate-notes --latest
+            --title "Pawfolio $NAME" --notes-file nouveautes.md --generate-notes --latest
 
   # The web version follows the Android one.
   web:

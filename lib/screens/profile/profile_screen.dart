@@ -14,12 +14,14 @@ import '../../providers/pets_provider.dart';
 import '../../providers/problems_provider.dart';
 import '../../providers/reminders_widget_provider.dart';
 import '../../providers/theme_mode_provider.dart';
+import '../../providers/whats_new_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/person_avatar.dart';
 import '../../widgets/record_tile.dart';
+import '../../widgets/whats_new.dart';
 import 'widgets/first_name_form.dart';
 import 'widgets/household_section.dart';
 import 'widgets/notices_section.dart';
@@ -44,6 +46,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(appVersionProvider).value;
+    final versions = ref.watch(whatsNewProvider).value ?? const [];
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
       body: ListView(
@@ -105,6 +108,14 @@ class ProfileScreen extends ConsumerWidget {
           const _SectionTitle('À propos'),
           TileCard(
             tiles: [
+              if (versions.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: const Text('Quoi de neuf ?'),
+                  subtitle: const Text('Ce que les mises à jour ont apporté'),
+                  trailing: const _Chevron(),
+                  onTap: () => showWhatsNew(context, versions),
+                ),
               if (AppConfig.privacyPolicyUrl.isNotEmpty) const _PrivacyPolicyTile(),
               ListTile(
                 leading: const Icon(Icons.description_outlined),
