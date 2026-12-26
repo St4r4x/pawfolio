@@ -33,7 +33,16 @@ void main() {
         ]),
       ),
       [
-        {'label': 'Rage', 'pet': 'Rex', 'date': '2026-12-28', 'time': null, 'appointment': false},
+        {
+          'label': 'Rage',
+          'pet': 'Rex',
+          'date': '2026-12-28',
+          'time': null,
+          'appointment': false,
+          'button': 'Fait',
+          'one_tap': false,
+          'subject': '[{"source":"vaccination","record":"v1"}]',
+        },
         {
           'label': 'Contrôle',
           'pet': 'Rex',
@@ -75,7 +84,58 @@ void main() {
     expect(await offered(), isFalse);
   });
 
-  test('hands over what a treatment over several days says once today is over', () {
+  test('says what each button does', () {
+    (String?, bool?) button(DueItem item) {
+      final row = (jsonDecode(widgetReminders([item])) as List).single as Map<String, dynamic>;
+      return (row['button'] as String?, row['one_tap'] as bool?);
+    }
+
+    final day = DateTime(2026, 12, 28);
+    expect(button(dueItem('Milbemax', day, source: ReminderSource.treatment)), ('Fait', true));
+    // They have a form of their own.
+    expect(button(dueItem('Rage', day)), ('Fait', false));
+    expect(button(dueItem('Pesée', day, source: ReminderSource.weighing)), ('Peser', false));
+    expect(button(dueItem('Contrôle', day, source: ReminderSource.vetVisit)), (null, null));
+  });
+
+  test('answers the widget, and says what it opened the app for', () async {
+    final opened = <String>[];
+    final ticked = <String>[];
+    Future<void> listen(String? openedFor) async {
+      messenger.setMockMethodCallHandler(channel, (call) async => openedFor);
+      await const RemindersWidget().listen(
+        onTick: (subject) async {
+          ticked.add(subject);
+          return WidgetTick.offline;
+        },
+        onOpen: opened.add,
+      );
+    }
+
+    /// What the Android side gets back.
+    Future<Object?> send(String method, String subject) async {
+      final answer = await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(MethodCall(method, subject)),
+        null,
+      );
+      return channel.codec.decodeEnvelope(answer!);
+    }
+
+    await listen(null);
+    expect(opened, isEmpty);
+    expect(await send('tick', 'a'), 'offline');
+    await send('open', 'b');
+    await listen('c');
+    expect(ticked, ['a']);
+    expect(opened, ['b', 'c']);
+
+    // On a phone without that widget.
+    messenger.setMockMethodCallHandler(channel, null);
+    await const RemindersWidget().listen(onTick: (_) async => WidgetTick.done);
+  });
+
+  test('hands over the next doses of a treatment over several days', () {
     final item = DueItem.nextDose(
       Treatment(
         id: 't1',
@@ -85,20 +145,39 @@ void main() {
         amount: '1 comprimé',
         dateGiven: DateTime(2026, 12, 24),
         doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
-        lastDay: DateTime(2026, 12, 30),
+        lastDay: DateTime(2026, 12, 25),
       ),
       petName: 'Rex',
       now: DateTime(2026, 12, 24, 21),
     )!;
-    expect(jsonDecode(widgetReminders([item])), [
+    String subject(String day, int number) =>
+        '[{"source":"treatment","record":"t1","day":"$day","number":$number}]';
+    expect(jsonDecode(widgetReminders([item], now: DateTime(2026, 12, 24, 21))), [
       {
         'label': 'Amoxicilline, 1 comprimé',
         'pet': 'Rex',
         'date': '2026-12-24',
         'time': '20 h',
         'appointment': false,
+        'button': 'Donné',
+        'one_tap': true,
+        'subject': subject('2026-12-24', 1),
         'daily': '8 h et 20 h',
-        'last_day': '2026-12-30',
+        'last_day': '2026-12-25',
+        'doses': [
+          for (final (day, number, time, ready, until) in [
+            ('2026-12-24', 1, '20 h', '2026-12-24T17:00', '2026-12-25T08:00'),
+            ('2026-12-25', 0, '8 h', '2026-12-25T05:00', '2026-12-25T20:00'),
+            ('2026-12-25', 1, '20 h', '2026-12-25T17:00', '2026-12-26T08:00'),
+          ])
+            {
+              'date': day,
+              'time': time,
+              'subject': subject(day, number),
+              'ready': '$ready:00.000',
+              'until': '$until:00.000',
+            },
+        ],
       },
     ]);
   });

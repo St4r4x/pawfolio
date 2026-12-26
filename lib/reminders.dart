@@ -188,6 +188,36 @@ DateTime? renewedDueDate({
   return DateTime(doneOn.year, doneOn.month, doneOn.day + days);
 }
 
+/// [last] given again on [doneOn]: the same thing, for as many days, and due again after the
+/// same interval. The notes were about that time.
+Treatment renewedTreatment(Treatment last, {required String id, required DateTime doneOn}) =>
+    Treatment(
+      id: id,
+      petId: last.petId,
+      type: last.type,
+      name: last.name,
+      dateGiven: doneOn,
+      nextDueDate: switch (last.nextDueDate) {
+        final due? => renewedDueDate(given: last.dateGiven, due: due, doneOn: doneOn),
+        null => null,
+      },
+      reference: last.reference,
+      amount: last.amount,
+      doseTimes: last.doseTimes,
+      lastDay: switch (last.lastDay) {
+        final day? => DateTime(
+          day.year,
+          day.month,
+          day.day + daysUntil(doneOn, now: last.dateGiven),
+        ),
+        null => null,
+      },
+    );
+
+/// Whether "done" says all there is to say about [item]. The others have a form: a vaccine
+/// has a vet and a certificate, a weighing has a weight.
+bool settlesInOneTap(DueItem item) => item.source == ReminderSource.treatment;
+
 /// The date a reminder is postponed to: [days] after it is due, or after today
 /// when that has passed.
 DateTime postponedDate(DateTime dueDate, int days, {DateTime? now}) {

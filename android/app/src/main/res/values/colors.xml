@@ -8,6 +8,9 @@
     <color name="ink">#1A1412</color>
     <color name="muted">#665B56</color>
     <color name="brand">#A13D26</color>
+    <color name="on_brand">#FFFFFF</color>
+    <color name="brand_soft">#F7E9E4</color>
+    <color name="on_brand_soft">#A13D26</color>
     <color name="late">#C62828</color>
     <color name="soon">#8A5407</color>
     <color name="on_track">#1F7052</color>

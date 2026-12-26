@@ -9,37 +9,81 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.RemoteViews
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodChannel
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import org.json.JSONArray
+import org.json.JSONObject
 
 private const val STORE = "reminders_widget"
 private const val REMINDERS = "reminders"
 private const val NEW_DAY = "com.pawfolio.pawfolio.NEW_DAY"
+private const val TAP = "com.pawfolio.pawfolio.TAP"
+
+/** What the button tapped is about, in words that only the Dart side reads. */
+private const val SUBJECT = "com.pawfolio.pawfolio.SUBJECT"
+
+/** How long a button waits to be tapped again, or says what went wrong. */
+private const val STEP_MILLIS = 5000L
 
 /** What the title and the margins take, then each reminder, in dp. */
 private const val FRAME_HEIGHT = 60
 private const val ROW_HEIGHT = 44
 private const val MAX_ROWS = 6
 
+/** Any narrower, a button would leave no room to say what it is about. */
+private const val MIN_WIDTH_WITH_BUTTONS = 200
+
 /**
  * The next reminders, on the phone's home screen. The app leaves them here each time they change;
  * how far away each one is gets worked out here, every day, whether the app is opened or not.
+ *
+ * What a tap is enough for is noted without opening the app, by WidgetTick.kt. A first tap only
+ * asks, as a home screen is easily touched by mistake.
  */
 class RemindersWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == NEW_DAY) refresh(context)
+        when (intent.action) {
+            NEW_DAY -> refresh(context)
+            TAP -> intent.getStringExtra(SUBJECT)?.let { onTap(context.applicationContext, it) }
+        }
+    }
+
+    private fun onTap(context: Context, subject: String) {
+        when (tapped) {
+            Tapped(subject, Step.ASKED) -> {
+                show(context, Tapped(subject, Step.SAVING))
+                val broadcast = goAsync()
+                tick(context, subject) { outcome ->
+                    show(
+                        context,
+                        when (outcome) {
+                            "done" -> null
+                            "offline" -> Tapped(subject, Step.OFFLINE)
+                            else -> Tapped(subject, Step.FAILED)
+                        },
+                    )
+                    broadcast.finish()
+                }
+            }
+            Tapped(subject, Step.SAVING) -> Unit
+            else -> show(context, Tapped(subject, Step.ASKED))
+        }
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { draw(context, manager, it) }
-        waitForNewDay(context)
+        waitForChange(context)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -54,8 +98,42 @@ class RemindersWidget : AppWidgetProvider() {
     }
 
     companion object {
+        /** What the app on screen, or out of sight, listens to. Null while it is closed. */
+        var app: MethodChannel? = null
+
+        /**
+         * The other side is lib/reminders_widget.dart. [onReady] is called once it listens, and
+         * tells it which reminder the app was opened for, if any.
+         */
+        fun channel(
+            messenger: BinaryMessenger,
+            context: Context,
+            onReady: (MethodChannel) -> String?,
+        ): MethodChannel {
+            val channel = MethodChannel(messenger, "pawfolio/reminders_widget")
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "show" -> {
+                        keep(context, call.arguments as String?)
+                        result.success(null)
+                    }
+                    "canAdd" -> result.success(canAdd(context))
+                    "add" -> result.success(add(context))
+                    "ready" -> result.success(onReady(channel))
+                    else -> result.notImplemented()
+                }
+            }
+            return channel
+        }
+
+        /** The reminder that [intent] opens the app for, once: it may be delivered again. */
+        fun takeSubject(intent: Intent): String? {
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+            return intent.getStringExtra(SUBJECT)?.also { intent.removeExtra(SUBJECT) }
+        }
+
         /** Keeps [reminders], a list in JSON, and shows it. Null once signed out. */
-        fun show(context: Context, reminders: String?) {
+        private fun keep(context: Context, reminders: String?) {
             context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
                 .edit()
                 .putString(REMINDERS, reminders)
@@ -63,12 +141,12 @@ class RemindersWidget : AppWidgetProvider() {
             refresh(context)
         }
 
-        fun canAdd(context: Context) =
+        private fun canAdd(context: Context) =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                 AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
 
         /** Has the phone offer to put the widget on its home screen. */
-        fun add(context: Context) =
+        private fun add(context: Context) =
             canAdd(context) &&
                 AppWidgetManager.getInstance(context)
                     .requestPinAppWidget(ComponentName(context, RemindersWidget::class.java), null, null)
@@ -80,7 +158,24 @@ private fun refresh(context: Context) {
     val ids = manager.getAppWidgetIds(ComponentName(context, RemindersWidget::class.java))
     if (ids.isEmpty()) return
     ids.forEach { draw(context, manager, it) }
-    waitForNewDay(context)
+    waitForChange(context)
+}
+
+private enum class Step { ASKED, SAVING, OFFLINE, FAILED }
+
+private data class Tapped(val subject: String, val step: Step)
+
+/** The last button tapped, and what it says since. Forgotten with the process: it asks again. */
+private var tapped: Tapped? = null
+private val later = Handler(Looper.getMainLooper())
+
+private fun show(context: Context, state: Tapped?) {
+    later.removeCallbacksAndMessages(null)
+    tapped = state
+    refresh(context)
+    if (state != null && state.step != Step.SAVING) {
+        later.postDelayed({ show(context, null) }, STEP_MILLIS)
+    }
 }
 
 private fun newDayIntent(context: Context) = PendingIntent.getBroadcast(
@@ -90,14 +185,36 @@ private fun newDayIntent(context: Context) = PendingIntent.getBroadcast(
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 )
 
-/** "Demain" becomes "aujourd'hui" at midnight, or when the phone is next used. */
-private fun waitForNewDay(context: Context) {
-    val midnight = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault())
-    context.getSystemService(AlarmManager::class.java)
-        .set(AlarmManager.RTC, midnight.toInstant().toEpochMilli(), newDayIntent(context))
+/**
+ * "Demain" becomes "aujourd'hui" at midnight, or when the phone is next used. In between, it is
+ * time for a dose, or too late.
+ */
+private fun waitForChange(context: Context) {
+    val now = LocalDateTime.now()
+    val doses = storedReminders(context).orEmpty().flatMap { it.doses }
+    val next = doses.flatMap { listOf(it.ready, it.until) }
+        .plus(now.toLocalDate().plusDays(1).atStartOfDay())
+        .filter { it.isAfter(now) }
+        .min()
+    context.getSystemService(AlarmManager::class.java).setWindow(
+        AlarmManager.RTC,
+        next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+        // The shortest there is since Android 12.
+        10 * 60 * 1000L,
+        newDayIntent(context),
+    )
 }
 
-private class Reminder(
+/** One of the next doses of a treatment, to be noted from [ready] on, and too late at [until]. */
+private class NextDose(
+    val date: LocalDate,
+    val time: String,
+    val subject: String,
+    val ready: LocalDateTime,
+    val until: LocalDateTime,
+)
+
+private data class Reminder(
     val label: String,
     val pet: String,
     val date: LocalDate,
@@ -107,18 +224,40 @@ private class Reminder(
     /** "8 h et 20 h", for a treatment given every day until [lastDay], if it has one. */
     val daily: String?,
     val lastDay: LocalDate?,
+    /** The next ones of that treatment. */
+    val doses: List<NextDose>,
+    /** What its button says. Null when nothing can be done about it, or not yet. */
+    val button: String?,
+    /** Whether that button is all it takes, without opening the app. */
+    val oneTap: Boolean,
+    val subject: String?,
 ) {
-    /** Yesterday's dose is over, and today has its own. Null once there are none left. */
-    fun on(today: LocalDate) = when {
-        !date.isBefore(today) -> this
-        isAppointment || (daily != null && lastDay?.isBefore(today) == true) -> null
-        daily != null -> Reminder(label, pet, today, daily, isAppointment, daily, lastDay)
-        else -> this
+    /** What it has become by [now]. Null once it is over. */
+    fun at(now: LocalDateTime): Reminder? {
+        val today = now.toLocalDate()
+        // Too late for one dose, the next one takes its place.
+        doses.firstOrNull { it.until.isAfter(now) }?.let { dose ->
+            return copy(
+                date = dose.date,
+                time = dose.time,
+                subject = dose.subject,
+                button = button.takeUnless { dose.ready.isAfter(now) },
+            )
+        }
+        return when {
+            isAppointment -> takeUnless { date.isBefore(today) }
+            // The app hasn't been opened for days: which dose comes next is not known any more.
+            daily != null && lastDay?.isBefore(today) == true -> null
+            daily != null && date.isBefore(today) -> copy(date = today, time = daily, button = null)
+            else -> copy(button = button.takeUnless { daily != null || date.isAfter(today) })
+        }
     }
 }
 
-/** What the app left, without the visits and treatments that are over. Null when signed out. */
-private fun storedReminders(context: Context, today: LocalDate): List<Reminder>? {
+private fun JSONObject.text(name: String) = if (isNull(name)) null else getString(name)
+
+/** What the app left. Null when signed out. */
+private fun storedReminders(context: Context): List<Reminder>? {
     val stored = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
         .getString(REMINDERS, null) ?: return null
     val rows = JSONArray(stored)
@@ -128,17 +267,35 @@ private fun storedReminders(context: Context, today: LocalDate): List<Reminder>?
             label = row.getString("label"),
             pet = row.getString("pet"),
             date = LocalDate.parse(row.getString("date")),
-            time = if (row.isNull("time")) null else row.getString("time"),
+            time = row.text("time"),
             isAppointment = row.getBoolean("appointment"),
-            daily = if (row.isNull("daily")) null else row.getString("daily"),
-            lastDay = if (row.isNull("last_day")) null else LocalDate.parse(row.getString("last_day")),
+            daily = row.text("daily"),
+            lastDay = row.text("last_day")?.let(LocalDate::parse),
+            // Those left by an older version of the app have none of what follows.
+            doses = row.optJSONArray("doses")?.let { doses ->
+                List(doses.length()) { number ->
+                    val dose = doses.getJSONObject(number)
+                    NextDose(
+                        date = LocalDate.parse(dose.getString("date")),
+                        time = dose.getString("time"),
+                        subject = dose.getString("subject"),
+                        ready = LocalDateTime.parse(dose.getString("ready")),
+                        until = LocalDateTime.parse(dose.getString("until")),
+                    )
+                }
+            }.orEmpty(),
+            button = row.text("button"),
+            oneTap = row.optBoolean("one_tap"),
+            subject = row.text("subject"),
         )
-    }.mapNotNull { it.on(today) }
+    }
 }
 
 private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
-    val today = LocalDate.now()
-    val reminders = storedReminders(context, today)
+    val now = LocalDateTime.now()
+    val reminders = storedReminders(context)
+        ?.mapNotNull { it.at(now) }
+        ?.sortedBy { it.date }
     val views = RemoteViews(context.packageName, R.layout.reminders_widget)
     views.setOnClickPendingIntent(
         android.R.id.background,
@@ -155,14 +312,19 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
     )
 
     // Portrait: the widest it gets is on its side.
-    val height = manager.getAppWidgetOptions(id)
+    val options = manager.getAppWidgetOptions(id)
+    val height = options
         .getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, FRAME_HEIGHT + 2 * ROW_HEIGHT)
+    val hasButtons = options.getInt(
+        AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
+        MIN_WIDTH_WITH_BUTTONS,
+    ) >= MIN_WIDTH_WITH_BUTTONS
     val room = ((height - FRAME_HEIGHT) / ROW_HEIGHT).coerceIn(1, MAX_ROWS)
     val shown = reminders.orEmpty().take(room)
     val left = reminders.orEmpty().size - shown.size
 
     views.removeAllViews(R.id.reminders)
-    shown.forEach { views.addView(R.id.reminders, row(context, it, today)) }
+    shown.forEach { views.addView(R.id.reminders, row(context, it, now.toLocalDate(), hasButtons)) }
     views.setTextViewText(
         R.id.more,
         if (left == 0) "" else context.resources.getQuantityString(R.plurals.widget_more, left, left),
@@ -175,24 +337,82 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
     manager.updateAppWidget(id, views)
 }
 
-private fun row(context: Context, reminder: Reminder, today: LocalDate): RemoteViews {
+private fun row(
+    context: Context,
+    reminder: Reminder,
+    today: LocalDate,
+    hasButtons: Boolean,
+): RemoteViews {
     val days = ChronoUnit.DAYS.between(today, reminder.date).toInt()
     // One text for each color, so that the phone picks the light or dark one itself. A booked
-    // visit has nothing urgent about it, nor does tomorrow's dose.
+    // visit has nothing urgent about it, nor does a dose before its time.
     val due = when {
-        reminder.isAppointment || days > 7 || (reminder.daily != null && days > 0) -> R.id.due_later
+        reminder.isAppointment || days > 7 -> R.id.due_later
+        reminder.daily != null && reminder.button == null -> R.id.due_later
         days < 0 -> R.id.due_late
         else -> R.id.due_soon
     }
     return RemoteViews(context.packageName, R.layout.reminders_widget_row).apply {
         setTextViewText(R.id.label, reminder.label)
-        setTextViewText(R.id.pet, "${reminder.pet} · ")
-        setTextViewText(
-            due,
-            dueLabel(days, reminder.date) + reminder.time?.let { " à $it" }.orEmpty(),
-        )
-        setViewVisibility(due, View.VISIBLE)
+        val step = tapped?.takeIf { it.subject == reminder.subject }?.step
+        when (step) {
+            Step.SAVING -> setTextViewText(R.id.pet, context.getString(R.string.widget_saving))
+            Step.OFFLINE, Step.FAILED -> {
+                val message =
+                    if (step == Step.OFFLINE) R.string.widget_offline else R.string.widget_failed
+                setTextViewText(R.id.due_late, context.getString(message))
+                setViewVisibility(R.id.due_late, View.VISIBLE)
+            }
+            else -> {
+                setTextViewText(R.id.pet, "${reminder.pet} · ")
+                val day = if (days == -1 && reminder.daily != null) "hier" else dueLabel(days, reminder.date)
+                setTextViewText(due, day + reminder.time?.let { " à $it" }.orEmpty())
+                setViewVisibility(due, View.VISIBLE)
+            }
+        }
+        if (hasButtons && reminder.button != null && reminder.subject != null && step != Step.SAVING) {
+            showButton(context, reminder, reminder.button, reminder.subject, step == Step.ASKED)
+        }
     }
+}
+
+private fun RemoteViews.showButton(
+    context: Context,
+    reminder: Reminder,
+    text: String,
+    subject: String,
+    isAsking: Boolean,
+) {
+    // One view for each look, for the same reason as above.
+    val view = if (isAsking) R.id.confirm else R.id.button
+    if (!isAsking) setTextViewText(view, text)
+    setViewVisibility(view, View.VISIBLE)
+    setViewVisibility(R.id.action, View.VISIBLE)
+    setContentDescription(
+        R.id.action,
+        context.getString(
+            if (isAsking) R.string.widget_confirm_label else R.string.widget_button_label,
+            text,
+            reminder.label,
+            reminder.pet,
+        ),
+    )
+    val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    setOnClickPendingIntent(
+        R.id.action,
+        if (reminder.oneTap) {
+            val tap = Intent(context, RemindersWidget::class.java)
+                .setAction(TAP)
+                .putExtra(SUBJECT, subject)
+            PendingIntent.getBroadcast(context, subject.hashCode(), tap, flags)
+        } else {
+            val open = Intent(context, MainActivity::class.java)
+                .setAction(TAP)
+                .putExtra(SUBJECT, subject)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            PendingIntent.getActivity(context, subject.hashCode(), open, flags)
+        },
+    )
 }
 
 /** In the words of the app's own screens. */

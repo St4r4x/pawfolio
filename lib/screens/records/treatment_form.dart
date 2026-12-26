@@ -48,15 +48,21 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     petId: widget.petId,
     record: (source: DocumentSource.treatment, id: _id),
   );
-  late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
-  late final _amount = TextEditingController(text: (widget.existing ?? widget.renews)?.amount);
-  late final _reference = TextEditingController(text: (widget.existing ?? widget.renews)?.reference);
+
+  /// What the form starts from. Null for a new treatment that follows no other.
+  late final _start = switch (widget.renews) {
+    final last? => renewedTreatment(last, id: _id, doneOn: DateTime.now()),
+    null => widget.existing,
+  };
+  late final _name = TextEditingController(text: _start?.name);
+  late final _amount = TextEditingController(text: _start?.amount);
+  late final _reference = TextEditingController(text: _start?.reference);
   late final _notes = TextEditingController(text: widget.existing?.notes);
-  late String _type = (widget.existing ?? widget.renews)?.type ?? 'dewormer';
-  late DateTime _date = widget.existing?.dateGiven ?? DateTime.now();
-  late DateTime? _dueDate = widget.existing?.nextDueDate ?? _renewedDueDate();
-  late List<TimeOfDay> _times = (widget.existing ?? widget.renews)?.doseTimes ?? const [];
-  late DateTime? _lastDay = widget.existing?.lastDay ?? _renewedLastDay();
+  late String _type = _start?.type ?? 'dewormer';
+  late DateTime _date = _start?.dateGiven ?? DateTime.now();
+  late DateTime? _dueDate = _start?.nextDueDate;
+  late List<TimeOfDay> _times = _start?.doseTimes ?? const [];
+  late DateTime? _lastDay = _start?.lastDay;
 
   /// The other pets it was given to, and what their own record is called: the same each
   /// time saving is tried again.
@@ -80,21 +86,6 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
 
   /// Nothing to start over while there is no end to it.
   bool get _isEndless => _isCourse && _lastDay == null;
-
-  DateTime? _renewedDueDate() => switch (widget.renews) {
-    Treatment(:final dateGiven, :final nextDueDate?) => renewedDueDate(
-      given: dateGiven,
-      due: nextDueDate,
-      doneOn: _date,
-    ),
-    _ => null,
-  };
-
-  /// As long as the last time.
-  DateTime? _renewedLastDay() => switch (widget.renews) {
-    Treatment(:final dateGiven, :final lastDay?) => _moved(lastDay, from: dateGiven, to: _date),
-    _ => null,
-  };
 
   static DateTime _moved(DateTime date, {required DateTime from, required DateTime to}) =>
       DateTime(date.year, date.month, date.day + daysUntil(to, now: from));

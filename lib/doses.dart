@@ -15,8 +15,10 @@ class Dose {
 
   DateTime get at => DateTime(day.year, day.month, day.day, time.hour, time.minute);
 
-  /// Whether it is late enough to tick it.
-  bool isReady({DateTime? now}) => !at.subtract(_early).isAfter(now ?? DateTime.now());
+  /// When it is late enough to tick it.
+  DateTime get readyAt => at.subtract(_early);
+
+  bool isReady({DateTime? now}) => !readyAt.isAfter(now ?? DateTime.now());
 }
 
 /// How long before its time a dose can be ticked in the reminders. Any earlier, the
