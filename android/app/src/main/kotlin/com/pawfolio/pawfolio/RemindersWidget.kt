@@ -32,8 +32,11 @@ private const val TAP = "com.pawfolio.pawfolio.TAP"
 /** What the button tapped is about, in words that only the Dart side reads. */
 private const val SUBJECT = "com.pawfolio.pawfolio.SUBJECT"
 
-/** How long a button waits to be tapped again, or says what went wrong. */
-private const val STEP_MILLIS = 5000L
+/** How long a button waits to be tapped again. */
+private const val ASKED_MILLIS = 5000L
+
+/** How long it says what went wrong. */
+private const val FAILED_MILLIS = 10_000L
 
 /** What the title and the margins take, then each reminder, in dp. */
 private const val FRAME_HEIGHT = 60
@@ -174,7 +177,8 @@ private fun show(context: Context, state: Tapped?) {
     tapped = state
     refresh(context)
     if (state != null && state.step != Step.SAVING) {
-        later.postDelayed({ show(context, null) }, STEP_MILLIS)
+        val delay = if (state.step == Step.ASKED) ASKED_MILLIS else FAILED_MILLIS
+        later.postDelayed({ show(context, null) }, delay)
     }
 }
 
@@ -299,16 +303,7 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
     val views = RemoteViews(context.packageName, R.layout.reminders_widget)
     views.setOnClickPendingIntent(
         android.R.id.background,
-        PendingIntent.getActivity(
-            context,
-            0,
-            // As the launcher does: the app comes back where it was left.
-            Intent(context, MainActivity::class.java)
-                .setAction(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
-        ),
+        PendingIntent.getActivity(context, 0, openApp(context), PendingIntent.FLAG_IMMUTABLE),
     )
 
     // Portrait: the widest it gets is on its side.
@@ -335,6 +330,15 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
     views.setViewVisibility(R.id.message, if (shown.isEmpty()) View.VISIBLE else View.GONE)
     manager.updateAppWidget(id, views)
 }
+
+/**
+ * As the launcher does: the app comes back where it was left. Opened in any other way, it would
+ * be there twice among the recent ones.
+ */
+private fun openApp(context: Context) = Intent(context, MainActivity::class.java)
+    .setAction(Intent.ACTION_MAIN)
+    .addCategory(Intent.CATEGORY_LAUNCHER)
+    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 private fun row(
     context: Context,
@@ -405,10 +409,7 @@ private fun RemoteViews.showButton(
                 .putExtra(SUBJECT, subject)
             PendingIntent.getBroadcast(context, subject.hashCode(), tap, flags)
         } else {
-            val open = Intent(context, MainActivity::class.java)
-                .setAction(TAP)
-                .putExtra(SUBJECT, subject)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val open = openApp(context).putExtra(SUBJECT, subject)
             PendingIntent.getActivity(context, subject.hashCode(), open, flags)
         },
     )

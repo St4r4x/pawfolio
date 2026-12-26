@@ -2,6 +2,7 @@ package com.pawfolio.pawfolio
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Bundle
 import android.provider.CalendarContract
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -16,6 +17,12 @@ class MainActivity : FlutterActivity() {
 
     /** The reminder whose button, on the widget, opened the app. */
     private var subject: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Brought back after Android closed it: its button was tapped long ago.
+        if (savedInstanceState != null) RemindersWidget.takeSubject(intent)
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
