@@ -64,6 +64,62 @@ void main() {
     );
   });
 
+  group('with several pets', () {
+    Future<List<DueItem>> open(WidgetTester tester, List<DueItem> items) async {
+      final shown = [...items];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            petsProvider.overrideWith(
+              (ref) async => const [
+                Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+                Pet(id: 'p2', ownerId: 'u1', name: 'Mia', species: 'cat'),
+                Pet(id: 'p3', ownerId: 'u1', name: 'Noisette', species: 'rabbit'),
+              ],
+            ),
+            upcomingRemindersProvider.overrideWith((ref) async => [...shown]),
+          ],
+          child: const MaterialApp(home: RemindersScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return shown;
+    }
+
+    testWidgets('can show those of one pet only, in the calendar too', (tester) async {
+      final items = await open(tester, [
+        dueItem('Rage', inDays(0)),
+        dueItem('Typhus', inDays(0), petId: 'p2', petName: 'Mia'),
+      ]);
+      // Nothing to do for the third one.
+      expect(find.widgetWithText(ChoiceChip, 'Noisette'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Mia'));
+      await tester.pumpAndSettle();
+      expect(find.text('Typhus'), findsOneWidget);
+      expect(find.text('Rage'), findsNothing);
+      await tester.tap(find.byTooltip('Voir le calendrier'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ChoiceChip, 'Mia'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('1 rappel')), findsOneWidget);
+      await tester.tap(find.byTooltip('Voir la liste'));
+
+      // Its last one done, the others are back.
+      items.removeLast();
+      ProviderScope.containerOf(
+        tester.element(find.byType(RemindersScreen)),
+      ).invalidate(upcomingRemindersProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('Rage'), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
+    });
+
+    testWidgets('has nothing to choose when only one has reminders', (tester) async {
+      await open(tester, [dueItem('Rage', inDays(0))]);
+      expect(find.byType(ChoiceChip), findsNothing);
+    });
+  });
+
   testWidgets('shows an empty state when there are no reminders', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

@@ -485,7 +485,8 @@ class _PetCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(pet.name, style: text.titleLarge),
-                  Text(petDescription(pet), style: text.bodySmall),
+                  // One per line: side by side, they rarely fit in half a screen.
+                  for (final line in breedAndAge(pet)) Text(line, style: text.bodySmall),
                   if (status case (:final urgency, :final label)) ...[
                     const SizedBox(height: 10),
                     StatusPill(urgency: urgency, label: label),

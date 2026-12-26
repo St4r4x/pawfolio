@@ -1,3 +1,5 @@
+import '../formatting.dart';
+
 /// Who says so. Every answer below has one: nothing here comes from memory, and what no
 /// source could settle is left out.
 enum FoodSource {
@@ -71,27 +73,6 @@ class Food {
 }
 
 const _articles = {'le', 'la', 'les', 'l', 'un', 'une', 'du', 'de', 'des', 'd', 'a', 'au', 'aux'};
-
-const _accents = {
-  'à': 'a',
-  'â': 'a',
-  'ç': 'c',
-  'é': 'e',
-  'è': 'e',
-  'ê': 'e',
-  'ë': 'e',
-  'î': 'i',
-  'ï': 'i',
-  'ô': 'o',
-  'œ': 'oe',
-  'ù': 'u',
-  'û': 'u',
-  'ü': 'u',
-};
-
-/// [text] in small letters, without accents: what names are searched and sorted by.
-String plainText(String text) =>
-    text.toLowerCase().replaceAllMapped(RegExp('[${_accents.keys.join()}]'), (letter) => _accents[letter[0]]!);
 
 List<String> _words(String text) =>
     plainText(text).split(RegExp('[^a-z0-9]+')).where((word) => word.isNotEmpty).toList();

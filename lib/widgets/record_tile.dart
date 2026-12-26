@@ -12,6 +12,7 @@ class RecordTile extends StatelessWidget {
     this.date,
     this.onEdit,
     this.maxLines = 3,
+    this.action,
     super.key,
   });
 
@@ -31,11 +32,14 @@ class RecordTile extends StatelessWidget {
   /// How much of the details to show. Null for all of them.
   final int? maxLines;
 
+  /// A button below the text.
+  final Widget? action;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dateBelow = date != null && usesLargeText(context);
-    return ListTile(
+    final tile = ListTile(
       leading: CircleAvatar(
         backgroundColor: colors.surfaceContainerHighest,
         foregroundColor: colors.onSurface,
@@ -59,6 +63,15 @@ class RecordTile extends StatelessWidget {
         null => null,
       },
       onTap: onEdit,
+    );
+    if (action == null) return tile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        tile,
+        // Lined up with the text above.
+        Padding(padding: const EdgeInsets.fromLTRB(60, 0, 16, 4), child: action),
+      ],
     );
   }
 }

@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Announces the doses of a treatment on the minute. The first one is granted without
+         asking from Android 13 on, the second one before that. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <!-- Installs the versions downloaded from GitHub. To be removed for Google Play,
          see docs/publication/publier-sur-google-play.md. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>

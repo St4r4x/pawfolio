@@ -216,7 +216,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(records.vaccinations.rows.single.name, 'Rage');
     expect(records.vaccinations.rows.single.petId, 'new');
+    expect(find.text('Le carnet de Rex est ouvert'), findsOneWidget);
+    await tester.tap(find.text('Terminer'));
+    await tester.pumpAndSettle();
     expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('starts over for another pet, without going back to the first', (tester) async {
+    await open(tester);
+    await goToPetStep(tester);
+    await tester.enterText(find.byType(TextField).first, 'Rex');
+    await tester.enterText(find.byType(TextField).last, 'Beagle');
+    await addPet(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ajouter un autre animal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Un autre animal'), findsOneWidget);
+    expect(find.text('Rex'), findsNothing);
+    expect(find.text('Beagle'), findsNothing);
+    expect(find.byTooltip('Étape précédente'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'Mia');
+    await tester.tap(find.text('Chat'));
+    await tester.pump();
+    await addPet(tester);
+    await tester.pumpAndSettle();
+    expect((pets.created?.name, pets.created?.species, pets.created?.breed), ('Mia', 'cat', null));
+    expect(find.text('Le dernier vaccin de Mia'), findsOneWidget);
+
+    // Having second thoughts about a third one.
+    await tester.tap(find.text('Ajouter un autre animal'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+    expect(account.calls.where((call) => call == 'accueil terminé'), hasLength(2));
   });
 
   testWidgets('skipping goes home without a pet, even offline', (tester) async {

@@ -31,7 +31,8 @@ final reminderSyncProvider = Provider<void>((ref) {
       debugPrint('Could not update the widget: $error');
     }
     try {
-      await scheduler.scheduleAll(items ?? const [], notices!);
+      final announced = await scheduler.scheduleAll(items ?? const [], notices!);
+      if (announced && ref.mounted) await ref.read(noticesQuestionProvider.notifier).raise();
     } catch (error) {
       debugPrint('Could not schedule reminder notifications: $error');
     }

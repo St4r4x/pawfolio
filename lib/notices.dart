@@ -116,4 +116,84 @@ const _mostDoses = 100;
   return (announced: announced, next: doses.elementAtOrNull(announced.length)?.$2);
 }
 
+/// A reminder to announce, and which dose for a treatment over several days.
+typedef Announced = ({DueItem item, Dose? dose});
+
+/// What the phone says about one pet at one time. [until] is when that stops being true,
+/// for the doses.
+typedef Notice = ({
+  DateTime at,
+  DateTime? until,
+  String petName,
+  List<Announced> announced,
+  List<String> lines,
+});
+
+/// Everything to announce about [items], at the times chosen in [notices]. What is due at
+/// the same time for the same pet comes together, except that doses stay apart from the
+/// rest: they are the only ones to go away by themselves.
+List<Notice> noticesOf(
+  Iterable<DueItem> items,
+  Map<NoticeKind, NoticeTimes> notices, {
+  required DateTime now,
+}) {
+  final groups = <({DateTime at, String petId, bool doses}), List<Announced>>{};
+  void add(DateTime at, DueItem item, [Dose? dose]) {
+    if (at.isBefore(now)) return;
+    groups
+        .putIfAbsent((at: at, petId: item.petId, doses: dose != null), () => [])
+        .add((item: item, dose: dose));
+  }
+
+  for (final item in items.where((item) => item.dose == null)) {
+    final kind = item.isAppointment ? NoticeKind.appointment : NoticeKind.care;
+    final times = notices[kind] ?? kind.usual;
+    for (final at in times.on(item.dueDate, time: item.time)) {
+      add(at, item);
+    }
+    // An appointment is over by then.
+    if (times.againAfter(item.dueDate) case final again? when !item.isAppointment) {
+      add(again, item);
+    }
+  }
+  for (final (item, dose) in dosesToAnnounce(items, now: now).announced) {
+    add(dose.at, item, dose);
+  }
+  return [
+    for (final MapEntry(key: (:at, petId: _, doses: _), value: announced) in groups.entries)
+      (
+        at: at,
+        // Next to the evening's, this morning's would ask for a second tablet.
+        until: [
+          for (final (:item, :dose) in announced)
+            if (dose != null) item.course!.endOf(dose),
+        ].fold(null, (first, end) => first == null || end.isBefore(first) ? end : first),
+        petName: announced.first.item.petName,
+        announced: announced,
+        lines: _linesOf(announced, at),
+      ),
+  ];
+}
+
+/// One line for each day or time: "Milbemax", then "Demain à 8 h 30 : Contrôle".
+List<String> _linesOf(List<Announced> announced, DateTime at) {
+  final titles = <String?, List<String>>{};
+  for (final (:item, :dose) in announced) {
+    final day = switch (item) {
+      _ when dose != null => 'À donner à ${timeLabel(dose.time)}',
+      // An appointment is only useful with its day and time.
+      DueItem(isAppointment: true) => dueLabel(item, now: at),
+      _ => daysUntil(item.dueDate, now: at) == 0 ? null : dueLabel(item, now: at),
+    };
+    titles.putIfAbsent(day, () => []).add(item.title);
+  }
+  return [
+    // To be done today, it doesn't say so. After the others, it would seem to be for
+    // the same day as them.
+    ?titles[null]?.join(' · '),
+    for (final MapEntry(key: day, value: titles) in titles.entries)
+      if (day != null) '$day : ${titles.join(' · ')}',
+  ];
+}
+
 int _minutes(TimeOfDay time) => time.hour * 60 + time.minute;

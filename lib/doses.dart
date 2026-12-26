@@ -110,10 +110,6 @@ String? tickLabel(DoseTick tick, Map<String, String> names, {DateTime? now}) {
 }
 
 /// "8 h, 14 h et 20 h"
-String timesLabel(List<TimeOfDay> times) {
-  final labels = [for (final time in times) timeLabel(time)];
-  if (labels.length < 2) return labels.join();
-  return '${labels.sublist(0, labels.length - 1).join(', ')} et ${labels.last}';
-}
+String timesLabel(List<TimeOfDay> times) => listLabel([for (final time in times) timeLabel(time)]);
 
 DateTime _date(DateTime date, {int plus = 0}) => DateTime(date.year, date.month, date.day + plus);

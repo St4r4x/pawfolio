@@ -5,9 +5,11 @@ import 'package:latlong2/latlong.dart';
 
 import '../../models/favorite_vet.dart';
 import '../../motion.dart';
+import '../../providers/clock_provider.dart';
 import '../../providers/favorite_vets_provider.dart';
 import '../../providers/location_provider.dart';
 import '../../providers/vet_search_providers.dart';
+import '../../vets/opening_hours.dart';
 import '../../vets/vet_clinic.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/emergency_button.dart';
@@ -56,6 +58,9 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
   /// The clinic picked on the map or in the list.
   String? _selectedId;
 
+  /// Whether to leave out the clinics that are closed, or that don't say.
+  bool _onlyOpen = false;
+
   /// Each result's card, to bring the picked one into view.
   final _cards = <String, GlobalKey>{};
 
@@ -86,6 +91,7 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
     setState(() {
       _state = _Success(center: center, clinics: clinics);
       _selectedId = null;
+      _onlyOpen = false;
       _cards.clear();
     });
   }
@@ -212,7 +218,7 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
       subtitle: 'Essaie avec le nom de la ville la plus proche.',
       action: _AddByHand(onPressed: _addByHand),
     ),
-    _Success(:final center, :final clinics) => LayoutBuilder(
+    _Success(:final center, clinics: final all) => LayoutBuilder(
       builder: (context, constraints) => Column(
         children: [
           Container(
@@ -222,19 +228,29 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
             child: VetsMap(
               controller: _mapController,
               center: center,
-              clinics: clinics,
+              clinics: _onlyOpen ? _open(all) : all,
               selectedId: _selectedId,
               onSelected: _select,
             ),
           ),
-          Expanded(child: _buildResults(center, clinics)),
+          Expanded(child: _buildResults(center, all)),
         ],
       ),
     ),
   };
 
-  Widget _buildResults(LatLng center, List<VetClinic> clinics) {
+  List<VetClinic> _open(List<VetClinic> clinics) {
+    final now = ref.watch(clockProvider)();
+    return [
+      for (final clinic in clinics)
+        if (openingAt(clinic.hours, now)?.isOpen ?? false) clinic,
+    ];
+  }
+
+  Widget _buildResults(LatLng center, List<VetClinic> all) {
     final favorites = ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[];
+    final open = _open(all);
+    final clinics = _onlyOpen ? open : all;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       child: Column(
@@ -250,6 +266,17 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
+          if (open.isNotEmpty || _onlyOpen)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                label: Text('Ouverts maintenant (${open.length})'),
+                // The theme only knows about the other kind of chip.
+                labelStyle: _onlyOpen ? Theme.of(context).chipTheme.secondaryLabelStyle : null,
+                selected: _onlyOpen,
+                onSelected: (onlyOpen) => setState(() => _onlyOpen = onlyOpen),
+              ),
+            ),
           for (final clinic in clinics)
             _buildResult(
               clinic,

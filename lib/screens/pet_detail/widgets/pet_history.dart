@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../doses.dart';
 import '../../../formatting.dart';
@@ -6,6 +7,7 @@ import '../../../models/pet.dart';
 import '../../../models/pet_document.dart';
 import '../../../models/treatment.dart';
 import '../../../providers/pet_records_provider.dart';
+import '../../../providers/pets_provider.dart';
 import '../../../weights.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
@@ -43,23 +45,19 @@ class PetHistory extends StatefulWidget {
   State<PetHistory> createState() => _PetHistoryState();
 }
 
-class _PetHistoryState extends State<PetHistory> {
-  /// The only kind of record shown, or null for all of them.
-  _Kind? _kind;
-
-  String get petId => widget.pet.id;
-  PetRecords get records => widget.records;
-
-  String? _documentCount(DocumentSource source, String id) =>
+/// Everything done for [pet] so far, most recent first.
+List<_Entry> _pastEntries(Pet pet, PetRecords records) {
+  final petId = pet.id;
+  String? documentCount(DocumentSource source, String id) =>
       documentCountLabel(records.documents, (source: source, id: id));
 
-  List<_Entry> _entries() => [
+  final entries = <_Entry>[
     for (final vaccination in records.vaccinations)
       (
         kind: _Kind.vaccination,
         date: vaccination.dateAdministered,
         title: vaccination.name,
-        details: ['Vaccin', ?vaccination.notes, ?_documentCount(DocumentSource.vaccination, vaccination.id)],
+        details: ['Vaccin', ?vaccination.notes, ?documentCount(DocumentSource.vaccination, vaccination.id)],
         form: VaccinationForm(petId: petId, existing: vaccination),
       ),
     for (final treatment in records.treatments)
@@ -72,7 +70,7 @@ class _PetHistoryState extends State<PetHistory> {
           ?treatment.amount,
           if (treatment.isCourse) treatment.periodLabel,
           ?treatment.notes,
-          ?_documentCount(DocumentSource.treatment, treatment.id),
+          ?documentCount(DocumentSource.treatment, treatment.id),
         ],
         form: TreatmentForm(petId: petId, existing: treatment),
       ),
@@ -85,7 +83,7 @@ class _PetHistoryState extends State<PetHistory> {
           'Rendez-vous',
           if (visit.price case final price?) priceLabel(price),
           ?visit.notes,
-          ?_documentCount(DocumentSource.vetVisit, visit.id),
+          ?documentCount(DocumentSource.vetVisit, visit.id),
         ],
         form: VetVisitForm(petId: petId, existing: visit),
       ),
@@ -93,7 +91,7 @@ class _PetHistoryState extends State<PetHistory> {
       (
         kind: _Kind.weight,
         date: weight.recordedAt,
-        title: WeightUnit.of(widget.pet.species).label(weight.weightKg),
+        title: WeightUnit.of(pet.species).label(weight.weightKg),
         details: ['Poids'],
         form: WeightForm(petId: petId, existing: weight),
       ),
@@ -102,28 +100,47 @@ class _PetHistoryState extends State<PetHistory> {
         kind: _Kind.journal,
         date: entry.date,
         title: entry.symptom.label,
-        details: ['Journal', ?entry.notes, ?_documentCount(DocumentSource.journal, entry.id)],
+        details: ['Journal', ?entry.notes, ?documentCount(DocumentSource.journal, entry.id)],
         form: JournalForm(petId: petId, existing: entry),
       ),
   ];
+  return entries.where((entry) => daysUntil(entry.date) <= 0).toList()
+    ..sort((a, b) => b.date.compareTo(a.date));
+}
+
+class _PetHistoryState extends State<PetHistory> {
+  /// The only kind of record shown, or null for all of them.
+  _Kind? _kind;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final byYear = <int, List<_Entry>>{};
-    final past = _entries().where((entry) => daysUntil(entry.date) <= 0).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    final past = _pastEntries(widget.pet, widget.records);
     final kinds = {for (final entry in past) entry.kind};
     // Its last record may have been deleted since it was chosen.
     final kind = kinds.contains(_kind) ? _kind : null;
-    for (final entry in past.where((entry) => kind == null || entry.kind == kind)) {
-      byYear.putIfAbsent(entry.date.year, () => []).add(entry);
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(header: true, child: Text('Historique', style: theme.textTheme.titleLarge)),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text('Historique', style: theme.textTheme.titleLarge),
+              ),
+            ),
+            if (past.length > 1)
+              IconButton(
+                icon: const Icon(Icons.search),
+                tooltip: "Chercher dans l'historique",
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => _HistorySearch(widget.pet.id)),
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 8),
         if (kinds.length > 1)
           Padding(
@@ -138,13 +155,38 @@ class _PetHistoryState extends State<PetHistory> {
               onChanged: (kind) => setState(() => _kind = kind),
             ),
           ),
-        if (byYear.isEmpty)
+        if (past.isEmpty)
           Text(
             widget.pet.isInMemory
                 ? 'Rien de noté.'
                 : "Rien pour l'instant. Commence par le dernier vaccin ou le poids du jour.",
             style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
+        _ByYear([
+          for (final entry in past)
+            if (kind == null || entry.kind == kind) entry,
+        ]),
+      ],
+    );
+  }
+}
+
+/// [entries], under the year they are from.
+class _ByYear extends StatelessWidget {
+  const _ByYear(this.entries);
+
+  final List<_Entry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final byYear = <int, List<_Entry>>{};
+    for (final entry in entries) {
+      byYear.putIfAbsent(entry.date.year, () => []).add(entry);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         for (final MapEntry(key: year, value: entries) in byYear.entries) ...[
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -170,6 +212,85 @@ class _PetHistoryState extends State<PetHistory> {
           const SizedBox(height: 20),
         ],
       ],
+    );
+  }
+}
+
+/// Answers "when was it given Milbemax?" as the name is typed. A page of its own: the
+/// keyboard would hide the history, at the bottom of the pet's.
+class _HistorySearch extends ConsumerStatefulWidget {
+  const _HistorySearch(this.petId);
+
+  final String petId;
+
+  @override
+  ConsumerState<_HistorySearch> createState() => _HistorySearchState();
+}
+
+class _HistorySearchState extends ConsumerState<_HistorySearch> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final pet = ref
+        .watch(petsProvider)
+        .value
+        ?.where((pet) => pet.id == widget.petId)
+        .firstOrNull;
+    final records = ref.watch(petRecordsProvider(widget.petId)).value;
+    final searched = plainText(_search.text).split(' ');
+    // Every word, in any order: "milbemax mars" is a fine question.
+    bool matches(_Entry entry) {
+      final text = plainText([entry.title, ...entry.details, monthLabel(entry.date)].join(' '));
+      return searched.every(text.contains);
+    }
+
+    final found = pet == null || records == null
+        ? const <_Entry>[]
+        : _pastEntries(pet, records).where(matches).toList();
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsets.only(right: 20),
+          child: TextField(
+            controller: _search,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Milbemax, rage, boiterie…',
+              fillColor: theme.colorScheme.surfaceContainer,
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close, size: 20),
+                      tooltip: 'Effacer la recherche',
+                      onPressed: () => setState(_search.clear),
+                    ),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          if (found.isEmpty)
+            Text(
+              'Rien trouvé dans l\'historique${pet == null ? '' : ' de ${pet.name}'}.',
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            )
+          else
+            _ByYear(found),
+        ],
+      ),
     );
   }
 }

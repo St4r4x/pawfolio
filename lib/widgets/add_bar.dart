@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// The "Ajouter" button that stays at the bottom of a pet's pages.
+/// The button that stays at the bottom of a page: "Ajouter", on a pet's pages.
 class AddBar extends StatelessWidget {
-  const AddBar({required this.onPressed, super.key});
+  const AddBar({
+    required this.onPressed,
+    this.icon = Icons.add,
+    this.label = 'Ajouter',
+    super.key,
+  });
 
   final VoidCallback? onPressed;
+  final IconData icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -18,8 +25,8 @@ class AddBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
         child: FilledButton.icon(
           onPressed: onPressed,
-          icon: const Icon(Icons.add, size: 22),
-          label: const Text('Ajouter'),
+          icon: Icon(icon, size: 22),
+          label: Text(label),
         ),
       ),
     ),

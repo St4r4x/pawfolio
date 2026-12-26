@@ -23,14 +23,20 @@ class _FakeScheduler implements ReminderScheduler {
   Map<NoticeKind, NoticeTimes>? times;
   bool fails = false;
 
+  bool isAllowed = true;
+
+  @override
+  Future<bool> get allowed async => isAllowed;
+
   @override
   Future<void> init({required void Function(NoticeTap? tap) onOpened}) async {}
 
   @override
-  Future<void> scheduleAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
+  Future<bool> scheduleAll(List<DueItem> items, Map<NoticeKind, NoticeTimes> notices) async {
     runs.add([for (final item in items) item.label]);
     times = notices;
     if (fails) throw StateError('no notification plugin');
+    return items.isNotEmpty;
   }
 
   @override
@@ -143,6 +149,45 @@ void main() {
 
     expect(scheduler.runs, [['Rage'], ['Rage']]);
     expect(scheduler.times?[NoticeKind.care]?.label, 'La veille vers 20 h');
+  });
+
+  group('the question about notifications', () {
+    bool asked() => container.read(noticesQuestionProvider);
+
+    test('waits until there is something to announce', () async {
+      scheduler.isAllowed = false;
+      reminders.clear();
+      userIds.add('user-a');
+      await pumpEventQueue();
+      expect(asked(), isFalse);
+
+      reminders.add(dueItem('Rage', DateTime(2030)));
+      container.invalidate(upcomingRemindersProvider);
+      await pumpEventQueue();
+      expect(asked(), isTrue);
+    });
+
+    test('is not asked when they are allowed already', () async {
+      userIds.add('user-a');
+      await pumpEventQueue();
+      expect(asked(), isFalse);
+    });
+
+    test('is only answered once, but can wait', () async {
+      scheduler.isAllowed = false;
+      userIds.add('user-a');
+      await pumpEventQueue();
+      final question = container.read(noticesQuestionProvider.notifier)..postpone();
+      expect(asked(), isFalse);
+      container.invalidate(upcomingRemindersProvider);
+      await pumpEventQueue();
+      expect(asked(), isTrue);
+
+      await question.close();
+      container.invalidate(upcomingRemindersProvider);
+      await pumpEventQueue();
+      expect(asked(), isFalse);
+    });
   });
 
   test('a scheduling failure does not break the app', () async {

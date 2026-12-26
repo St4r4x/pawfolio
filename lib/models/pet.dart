@@ -152,12 +152,15 @@ Set<String> livingSpecies(Iterable<Pet> pets) => {
 /// A newer version of the app may know others.
 String speciesLabel(String species) => speciesLabels[species] ?? speciesLabels['other']!;
 
-/// "Berger Allemand · 5 ans", or how old it was when it died.
-String petDescription(Pet pet, {DateTime? now}) => [
+/// "Berger Allemand", then "5 ans", or how old it was when it died.
+List<String> breedAndAge(Pet pet, {DateTime? now}) => [
   pet.breed ?? speciesLabel(pet.species),
   if (pet.birthDate case final birthDate?)
     ageLabel(birthDate, now: pet.diedOn ?? now, approximate: pet.birthDateApproximate),
-].join(' · ');
+];
+
+/// The same on one line: "Berger Allemand · 5 ans".
+String petDescription(Pet pet, {DateTime? now}) => breedAndAge(pet, now: now).join(' · ');
 
 /// "2014 – 2026", or the last year alone. Only for a pet that died.
 String yearsLabel(Pet pet) =>

@@ -251,7 +251,7 @@ void main() {
     Future<void> tapNotice(WidgetTester tester, NoticeAction action) async {
       ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
           .read(noticeTapProvider.notifier)
-          .set(NoticeTap(action, source: ReminderSource.vaccination, recordId: 'v1'));
+          .set(NoticeTap(action, [(source: ReminderSource.vaccination, recordId: 'v1', dose: null)]));
       await tester.pumpAndSettle();
     }
 

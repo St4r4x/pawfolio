@@ -12,6 +12,7 @@ import 'browser.dart';
 import 'notifications/notice_tap.dart';
 import 'notifications/reminder_scheduler.dart';
 import 'providers/calendar_feed_provider.dart';
+import 'providers/notices_provider.dart';
 import 'providers/offline_provider.dart';
 import 'providers/problems_provider.dart';
 import 'providers/reminder_sync_provider.dart';
@@ -19,6 +20,7 @@ import 'providers/resume_refresh_provider.dart';
 import 'providers/theme_mode_provider.dart';
 import 'supabase_config.dart';
 import 'theme.dart';
+import 'widgets/notices_question.dart';
 
 /// In a zone of its own: a browser doesn't tell Flutter about the errors nobody caught.
 void main() => runZonedGuarded(
@@ -67,6 +69,9 @@ class PawfolioApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
     ref.watch(reminderSyncProvider);
+    ref.listen(noticesQuestionProvider, (_, asked) {
+      if (asked) askAboutNotices(ref);
+    });
     ref.watch(calendarSyncProvider);
     ref.watch(resumeRefreshProvider);
     ref.watch(offlineRecordsProvider);

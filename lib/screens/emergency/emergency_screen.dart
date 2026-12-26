@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../data/emergency_numbers.dart';
+import '../../lost_pet.dart';
 import '../../models/favorite_vet.dart';
 import '../../models/pet.dart';
 import '../../providers/clock_provider.dart';
@@ -18,6 +19,7 @@ import '../../widgets/foods_tile.dart';
 import '../../widgets/inline_error.dart';
 import '../../widgets/large_text.dart';
 import '../../widgets/load_error.dart';
+import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/skeleton.dart';
 import 'widgets/pet_facts.dart';
@@ -60,6 +62,19 @@ class EmergencyScreen extends ConsumerWidget {
           if (pets.isNotEmpty) ...[
             const _Title('À dire au téléphone'),
             PetFacts(pets),
+            const _Title("Il s'est sauvé ?"),
+            TileCard(
+              tiles: [
+                for (final pet in pets)
+                  ListTile(
+                    leading: PetAvatar(species: pet.species, photoUrl: pet.photoUrl),
+                    title: Text(lostLabel(pet)),
+                    subtitle: const Text('Une affiche à partager, et qui prévenir'),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => context.push('/pets/${pet.id}/perdu'),
+                  ),
+              ],
+            ),
           ],
           const SizedBox(height: 20),
           Text(
@@ -258,6 +273,7 @@ class _NearbyState extends ConsumerState<_Nearby> {
   @override
   Widget build(BuildContext context) {
     final small = Theme.of(context).textTheme.bodySmall;
+    final now = ref.watch(clockProvider)();
     if (_searching) return Skeleton.list(lines: 2);
     return switch (_found) {
       (:final from, :final clinics) when clinics.isNotEmpty => _Cards([
@@ -273,6 +289,7 @@ class _NearbyState extends ConsumerState<_Nearby> {
                 'À ${clinic.formattedDistanceFrom(from)}',
                 if (clinic.takesEmergencies) 'prend les urgences',
               ].join(' · '),
+              ?openingAt(clinic.hours, now)?.label,
               ...?openingHoursLines(clinic.hours),
             ],
           ),

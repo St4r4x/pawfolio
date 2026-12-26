@@ -89,8 +89,10 @@ Safari, puis s'ajoute à l'écran d'accueil.
   needed, with a barcode scanner), vet visits, weight, and documents such as
   prescriptions, for as many pets as you like: dogs, cats, rabbits, rodents, birds
 - **Reminders**: a notification on the day, and the evening before a visit, at the
-  times you choose; one tap to say it is done and plan the next one; a calendar of
-  the month; when to weigh a pet again; and a widget for the phone's home screen
+  times you choose, and at the exact time of a dose; one tap to say it is done and plan
+  the next one; a calendar of the month; when to weigh a pet again; and a widget for the
+  phone's home screen
+- **History**: everything done for a pet, by kind or by searching for a word
 - **Journal**: symptoms and observations between two visits, with photos, to send to
   the vet
 - **Household**: people who live with the same pets share their records, with a
@@ -98,10 +100,11 @@ Safari, puis s'ajoute à l'écran d'accueil.
 - **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
   who to call
 - **Offline**: the record stays readable without a connection
-- **Vets**: search around you or an address, call, get directions, keep favorites,
-  and see what each year cost
+- **Vets**: search around you or an address, see who is open now, call, get directions,
+  keep favorites, and see what each year cost
 - **Emergency**: whom to call, from the usual vet to the poison centers, and what to
   tell them about the pet
+- **Lost pet**: a poster with its photo to share as a picture, and whom to tell
 - **Help**: a word to whoever looks after the app, and crashes that report themselves
   unless turned off
 - **May they eat it?**: common foods and plants, with an answer for each species and
