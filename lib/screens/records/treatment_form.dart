@@ -11,6 +11,7 @@ import '../../models/pet.dart';
 import '../../models/pet_document.dart';
 import '../../models/treatment.dart';
 import '../../providers/barcode_providers.dart';
+import '../../providers/clock_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/treatments_provider.dart';
@@ -324,12 +325,13 @@ class _DoseWeights extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(clockProvider)();
     final weights = [
       for (final pet in pets)
         if (ref.watch(weightEntriesProvider(pet.id)).value?.firstOrNull case final last?)
           '${pet.name} : ${WeightUnit.of(pet.species).label(last.weightKg)} le '
               '${shortDate(last.recordedAt)}'
-              '${isWeighingOld(last.recordedAt, pet) ? ', à peser de nouveau' : ''}',
+              '${isWeighingOld(last.recordedAt, pet, now: now) ? ', à peser de nouveau' : ''}',
     ];
     return weights.isEmpty
         ? const SizedBox.shrink()

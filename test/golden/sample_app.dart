@@ -80,7 +80,7 @@ final _pets = [
     name: 'Rex',
     species: 'dog',
     breed: 'Berger Allemand',
-    birthDate: inDays(-5 * 365 - 90),
+    birthDate: DateTime(2021, 9, 20),
     sex: 'male',
     neutered: true,
     microchip: '250269812345678',
@@ -100,7 +100,7 @@ final _pets = [
     name: 'Mia',
     species: 'cat',
     breed: 'Maine Coon',
-    birthDate: inDays(-6 * 365 - 90),
+    birthDate: DateTime(2020, 9, 20),
   ),
   Pet(
     id: 'noisette',
@@ -108,7 +108,7 @@ final _pets = [
     name: 'Noisette',
     species: 'rabbit',
     breed: 'Bélier nain',
-    birthDate: inDays(-2 * 365 - 90),
+    birthDate: DateTime(2024, 9, 20),
     birthDateApproximate: true,
   ),
   Pet(

@@ -516,14 +516,14 @@ Peek _petPeek(BuildContext context, Pet pet) {
   );
 }
 
-class _PetCard extends StatelessWidget {
+class _PetCard extends ConsumerWidget {
   const _PetCard({required this.pet, required this.status});
 
   final Pet pet;
   final ({ReminderUrgency urgency, String label})? status;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     return Peekable(
       options: 'Options de ${pet.name}',
@@ -550,7 +550,8 @@ class _PetCard extends StatelessWidget {
                   children: [
                     Text(pet.name, style: text.titleLarge),
                     // One per line: side by side, they rarely fit in half a screen.
-                    for (final line in breedAndAge(pet)) Text(line, style: text.bodySmall),
+                    for (final line in breedAndAge(pet, now: ref.watch(clockProvider)()))
+                      Text(line, style: text.bodySmall),
                     if (status case (:final urgency, :final label)) ...[
                       const SizedBox(height: 10),
                       StatusPill(urgency: urgency, label: label),
