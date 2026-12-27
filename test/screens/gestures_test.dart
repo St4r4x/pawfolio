@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../due_item.dart';
 import '../fake_records.dart';
+import '../golden/sample_app.dart';
 
 void main() {
   late FakeRecords records;
@@ -262,6 +263,21 @@ void main() {
     await tester.fling(find.text('15').first, const Offset(200, 0), 1000);
     await tester.pumpAndSettle();
     expect(month, findsOneWidget);
+  });
+
+  group('in the whole app', () {
+    setUpAll(prepareSampleApp);
+
+    testWidgets('a pet held down is shared above the tabs', (tester) async {
+      final (home, hold) = heldScreens['geste_animal']!;
+      await openSampleApp(tester, home, gesture: hold);
+
+      await tester.tap(find.text('Partager le carnet'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Exporter en PDF').hitTestable(), findsOneWidget);
+      expect(find.text('Profil').hitTestable(), findsNothing);
+    });
   });
 
   testWidgets('pulling a page down loads its records again', (tester) async {
