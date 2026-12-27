@@ -30,6 +30,8 @@ Map<String, dynamic> _petJson(PetExportData data) {
       'conditions': ?pet.conditions,
       if (pet.targetWeight case final target?)
         'targetWeightKg': {'min': target.min, 'max': target.max},
+      if (pet.bodyCheck case final check?)
+        'bodyShape': {'shape': check.shape.name, 'date': dateOnly(check.on)},
       'weighEvery': ?pet.weighing?.every.name,
       if (data.ration case final ration?)
         'ration': {

@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/body_shape.dart';
+import 'package:pawfolio/models/pet_document.dart';
+import 'package:pawfolio/screens/album/album_thumbnail.dart';
 import 'package:pawfolio/export/pet_exporter.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -249,6 +252,49 @@ void main() {
       );
 
       expect(find.text('0,4 kg au-dessus'), findsOneWidget);
+    });
+
+    testWidgets('a shape to do something about shows without a target', (tester) async {
+      Future<void> pump(BodyShape shape) => pumpPage(
+        tester,
+        pet: Pet(
+          id: 'p1',
+          ownerId: 'u1',
+          name: 'Rex',
+          species: 'dog',
+          bodyCheck: (shape: shape, on: DateTime(2026, 12, 3)),
+        ),
+        records: FakeRecords(),
+      );
+      await pump(BodyShape.round);
+      expect(find.text('Trop rond'), findsOneWidget);
+      await pump(BodyShape.ideal);
+      expect(find.text('Bien'), findsNothing);
+    });
+
+    testWidgets('the last photos of its album lead to the others', (tester) async {
+      await pumpPage(
+        tester,
+        records: FakeRecords(
+          documents: [
+            for (var day = 1; day <= 6; day++)
+              PetDocument(
+                id: 'a$day',
+                petId: 'p1',
+                name: 'Photo $day',
+                path: 'u1/p1/$day.jpg',
+                mimeType: 'image/jpeg',
+                createdAt: DateTime(2026, 12, day),
+                takenOn: DateTime(2026, 12, day),
+              ),
+          ],
+        ),
+      );
+      await tester.ensureVisible(find.text('Pratique'));
+      final shown = tester.widgetList<AlbumThumbnail>(find.byType(AlbumThumbnail));
+      expect([for (final thumbnail in shown) thumbnail.photo.id], ['a6', 'a5', 'a4', 'a3']);
+      // They are no papers.
+      expect(find.textContaining('fichier'), findsNothing);
     });
 
     testWidgets('an empty identity invites to complete it', (tester) async {

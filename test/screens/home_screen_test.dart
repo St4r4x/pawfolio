@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pawfolio/body_shape.dart';
 import 'package:pawfolio/app_installer.dart';
 import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/models/pet.dart';
@@ -50,6 +51,9 @@ class _SwitchingPetsRepository implements PetsRepository {
 
   @override
   Future<void> setWeighing(String petId, WeighingPlan? plan) async {}
+
+  @override
+  Future<void> setBodyCheck(String petId, BodyCheck? check) async {}
 
   @override
   Future<void> postponeWeighing(String petId, DateTime until) async {}

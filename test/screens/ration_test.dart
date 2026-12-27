@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pawfolio/body_shape.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/weight_entry.dart';
@@ -24,6 +25,7 @@ Pet _rex({
   bool noBirthDate = false,
   bool? neutered = true,
   WeightRange? target,
+  BodyShape? shape,
 }) => Pet(
   id: 'p1',
   ownerId: 'u1',
@@ -31,6 +33,7 @@ Pet _rex({
   species: species,
   neutered: neutered,
   targetWeight: target,
+  bodyCheck: shape == null ? null : (shape: shape, on: DateTime(2026, 12, 3)),
   birthDate: noBirthDate ? null : birthDate ?? DateTime(2021, 5, 2),
 );
 
@@ -180,6 +183,23 @@ void main() {
     await tester.tap(find.text('Compléter sa fiche').last);
     await tester.pumpAndSettle();
     expect(find.text('Modifier Rex'), findsOneWidget);
+  });
+
+  testWidgets('does not keep it too round without a word', (tester) async {
+    records = FakeRecords(weights: [_weight(36)], rations: [_dry]);
+    await open(tester, pet: _rex(shape: BodyShape.round));
+    expect(find.textContaining('Trop rond le 3 déc. 2026'), findsOneWidget);
+    await tap(tester, 'Noter son poids cible');
+    expect(find.text('Poids cible'), findsOneWidget);
+
+    await open(tester, pet: _rex(shape: BodyShape.thin));
+    expect(find.textContaining('Une maigreur peut cacher autre chose'), findsOneWidget);
+    await open(tester, pet: _rex(shape: BodyShape.ideal));
+    expect(find.textContaining('le 3 déc. 2026'), findsNothing);
+    // The target says it better.
+    await open(tester, pet: _rex(shape: BodyShape.round, target: (min: 30, max: 32)));
+    expect(find.textContaining('Trop rond'), findsNothing);
+    expect(find.textContaining('le haut de son poids cible'), findsOneWidget);
   });
 
   testWidgets('is adjusted by what the scales say', (tester) async {

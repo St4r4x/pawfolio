@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/body_shape.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/weight_entry.dart';
@@ -20,6 +21,7 @@ class _FakePets implements PetsRepository {
 
   WeightRange? target;
   WeighingPlan? weighing;
+  BodyCheck? bodyCheck;
   final DateTime? birthDate;
 
   @override
@@ -32,6 +34,7 @@ class _FakePets implements PetsRepository {
       birthDate: birthDate,
       targetWeight: target,
       weighing: weighing,
+      bodyCheck: bodyCheck,
     ),
   ];
 
@@ -40,6 +43,9 @@ class _FakePets implements PetsRepository {
 
   @override
   Future<void> setWeighing(String petId, WeighingPlan? plan) async => weighing = plan;
+
+  @override
+  Future<void> setBodyCheck(String petId, BodyCheck? check) async => bodyCheck = check;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -198,6 +204,56 @@ void main() {
       await tapAndSettle(tester, 'Annuler');
       expect(pets.target, (min: 32.0, max: 34.0));
       expect(find.text('Dans la cible'), findsOneWidget);
+    });
+  });
+
+  group('its shape', () {
+    Future<void> tapAndSettle(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is chosen from three, with what to do about it', (tester) async {
+      await pumpScreen(tester, [(13, inDays(-10))]);
+      await tapAndSettle(tester, 'Silhouette');
+      await tapAndSettle(tester, 'Enregistrer');
+      expect(find.text('Choisis la silhouette qui lui ressemble.'), findsOneWidget);
+
+      expect(find.textContaining('combien lui faire perdre'), findsNothing);
+      await tapAndSettle(tester, 'Trop rond');
+      expect(find.textContaining('combien lui faire perdre'), findsOneWidget);
+      await tapAndSettle(tester, 'Enregistrer');
+
+      expect(pets.bodyCheck, (shape: BodyShape.round, on: inDays(0)));
+      expect(find.textContaining('Trop rond, le '), findsOneWidget);
+    });
+
+    testWidgets('needs no scales', (tester) async {
+      await pumpScreen(tester, []);
+      await tapAndSettle(tester, 'Vérifier sa silhouette');
+      await tapAndSettle(tester, 'Bien');
+      await tapAndSettle(tester, 'Enregistrer');
+      expect(find.text('Silhouette : bien'), findsOneWidget);
+    });
+
+    testWidgets('can be removed, and put back as it was', (tester) async {
+      await pumpScreen(tester, [(13, inDays(-10))]);
+      final check = (shape: BodyShape.thin, on: DateTime(2026, 3, 2));
+      pets.bodyCheck = check;
+      ProviderScope.containerOf(
+        tester.element(find.byType(WeightScreen)),
+      ).invalidate(petsProvider);
+      await tester.pumpAndSettle();
+
+      await tapAndSettle(tester, 'Silhouette');
+      await tester.tap(find.byTooltip("Plus d'actions"));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, 'Retirer la silhouette');
+      expect(pets.bodyCheck, isNull);
+      await tapAndSettle(tester, 'Annuler');
+      expect(pets.bodyCheck, check);
     });
   });
 

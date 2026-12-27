@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pawfolio/body_shape.dart';
 import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/google_accounts.dart';
@@ -104,6 +105,7 @@ final _pets = [
     allergies: 'Poulet',
     conditions: 'Arthrose de la hanche',
     targetWeight: (min: 30, max: 32),
+    bodyCheck: (shape: BodyShape.ideal, on: DateTime(2026, 12, 3)),
     weighing: (every: WeighingRhythm.month, from: DateTime(2026, 12, 2)),
     care: (
       meals: "Matin et soir, 200 g de croquettes. Le sac est sous l'évier.",
@@ -1009,6 +1011,15 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'sac_de_croquettes': ('/', [_rex, _records('Ration'), find.text('Corriger')]),
   'sac_rachete': ('/', [_rex, _records('Ration'), find.text('Racheté')]),
   'documents': ('/', [_rex, find.text('Documents')]),
+  'silhouette': (
+    '/pets/rex/poids',
+    [find.text('Silhouette'), find.text('Trop rond')],
+  ),
+  'silhouette_chat': ('/pets/mia/poids', [find.text('Vérifier sa silhouette'), find.text('Bien')]),
+  'silhouette_lapin': (
+    '/pets/noisette/poids',
+    [find.text('Vérifier sa silhouette'), find.text('Trop maigre')],
+  ),
   'album': (_album, []),
   'album_photo': (_album, [_photoOf('Première neige').first]),
   'album_vide': ('/pets/mia/album', []),

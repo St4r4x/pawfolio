@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/body_shape.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
 import 'package:pawfolio/export/pet_json_export.dart';
 import 'package:pawfolio/models/care_routine.dart';
@@ -178,7 +179,14 @@ void main() {
 
   test('every pet fits in one file', () {
     PetExportData data(String name) => PetExportData(
-      pet: Pet(id: name, ownerId: 'u1', name: name, species: 'dog', targetWeight: (min: 30, max: 33)),
+      pet: Pet(
+        id: name,
+        ownerId: 'u1',
+        name: name,
+        species: 'dog',
+        targetWeight: (min: 30, max: 33),
+        bodyCheck: (shape: BodyShape.ideal, on: DateTime(2026, 12, 3)),
+      ),
       vaccinations: const [],
       treatments: const [],
       weightEntries: const [],
@@ -187,5 +195,6 @@ void main() {
     final json = jsonDecode(buildAllPetsExportJson([data('Rex'), data('Mia')])) as Map;
     expect([for (final pet in json['pets'] as List) pet['pet']['name']], ['Rex', 'Mia']);
     expect(json['pets'][0]['pet']['targetWeightKg'], {'min': 30, 'max': 33});
+    expect(json['pets'][0]['pet']['bodyShape'], {'shape': 'ideal', 'date': '2026-12-03'});
   });
 }

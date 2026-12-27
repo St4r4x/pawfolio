@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../body_shape.dart';
 import '../date_only.dart';
 import '../models/pet.dart';
 import '../pet_photos.dart';
@@ -16,6 +17,9 @@ abstract class PetsRepository {
 
   /// Sets the range a pet's weight should stay in, or removes it.
   Future<void> setTargetWeight(String petId, WeightRange? range);
+
+  /// Sets whether a pet was too thin or too round the last time someone checked, or forgets it.
+  Future<void> setBodyCheck(String petId, BodyCheck? check);
 
   /// Sets what someone looking after a pet has to know.
   Future<void> setCare(String petId, PetCare care);
@@ -66,6 +70,12 @@ class SupabasePetsRepository implements PetsRepository {
   @override
   Future<void> setTargetWeight(String petId, WeightRange? range) =>
       _change(petId, {'target_weight_min': range?.min, 'target_weight_max': range?.max});
+
+  @override
+  Future<void> setBodyCheck(String petId, BodyCheck? check) => _change(petId, {
+    'body_shape': check?.shape.name,
+    'body_shape_on': check == null ? null : dateOnly(check.on),
+  });
 
   @override
   Future<void> setCare(String petId, PetCare care) => _change(petId, {

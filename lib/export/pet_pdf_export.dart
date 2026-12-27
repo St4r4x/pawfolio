@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../body_shape.dart';
 import '../doses.dart';
 import '../feeding.dart';
 import '../formatting.dart';
@@ -90,7 +91,12 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(clean(pet.name), style: pw.TextStyle(font: title, fontSize: 30)),
-                  for (final line in [...identityLines(pet, now: now), ?_feeding(data, now)])
+                  for (final line in [
+                    ...identityLines(pet, now: now),
+                    if (pet.bodyCheck case final check? when !pet.isInMemory)
+                      'Silhouette : ${checkLabel(check).toLowerCase()}',
+                    ?_feeding(data, now),
+                  ])
                     pw.Text(clean(line), style: muted),
                 ],
               ),
