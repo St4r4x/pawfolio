@@ -30,8 +30,12 @@ Les pages ont grandi à chaque lot : la fiche d'un animal faisait près de quatr
 
 ## Lot 3 : le reste
 
-- **Profil** en sous-pages : notifications, foyer, données, compte.
-- **Vétos** : deux actions par carte, les autres dans un menu.
+**Fait**, à publier avec les deux autres lots.
+
+- **Profil** en sous-pages : notifications, foyer, données, compte. Chaque ligne dit déjà
+  l'essentiel : l'heure des rappels, avec qui on partage, la date de la dernière sauvegarde.
+- **Vétos** : deux actions par carte, « Appeler » et « Itinéraire ». Les horaires complets, le
+  numéro de garde et le site s'ouvrent en touchant la carte.
 - **Ordinateur** : une colonne centrée au lieu de toute la largeur.
 
 # Troisième revue, après la 1.10.0

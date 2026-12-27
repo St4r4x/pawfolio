@@ -365,11 +365,7 @@ class _Favorites extends StatelessWidget {
         for (final vet in vets)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: VetCard(
-              clinic: vet.clinic,
-              favorite: vet,
-              onTap: () => showFormSheet(context, FavoriteVetForm(vet: vet)),
-            ),
+            child: VetCard(clinic: vet.clinic, favorite: vet),
           ),
         const SizedBox(height: 12),
         _AddByHand(onPressed: onAddByHand),

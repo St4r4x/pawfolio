@@ -43,6 +43,7 @@ import 'screens/tag/tag_screen.dart';
 import 'screens/travel/travel_screen.dart';
 import 'screens/vets/vets_screen.dart';
 import 'widgets/ready_sheet.dart';
+import 'widgets/page_column.dart';
 
 /// The pages under a pet's own.
 final _petScreens = <String, Widget Function(String petId)>{
@@ -64,12 +65,12 @@ final _petScreens = <String, Widget Function(String petId)>{
 };
 
 /// A page that slides in over the tabs, or appears at once when animations are
-/// turned off.
+/// turned off. On a computer, it is no wider than they are.
 Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
   final duration = AppMotion.durationOrInstant(context, AppMotion.transitionDuration);
   return CustomTransitionPage(
     key: state.pageKey,
-    child: child,
+    child: PageColumn(child: child),
     transitionDuration: duration,
     reverseTransitionDuration: duration,
     transitionsBuilder: (context, animation, secondaryAnimation, child) => SharedAxisTransition(
@@ -168,6 +169,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      for (final MapEntry(key: path, value: screen) in profileScreens.entries)
+        GoRoute(
+          path: '/profile/$path',
+          pageBuilder: (context, state) => _page(context, state, screen()),
+        ),
       GoRoute(
         path: '/conseils',
         pageBuilder: (context, state) => _page(context, state, const TipsScreen()),

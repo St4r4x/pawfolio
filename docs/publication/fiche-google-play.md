@@ -76,7 +76,7 @@ Pawfolio aide à s'organiser. Il ne remplace pas l'avis d'un vétérinaire.
 - **Collectées** : adresse email, prénom (facultatif), photos et fichiers (facultatifs), contenu saisi
   par l'utilisateur. Usage : fonctionnement de l'application et gestion du compte.
 - **Journaux de plantage** (facultatifs) : description technique de l'erreur, version et type de
-  téléphone, liés au compte. Usage : corriger l'application. Réglage dans Profil.
+  téléphone, liés au compte. Usage : corriger l'application. Réglage dans Profil, « Mes données ».
 - **Position précise** (facultative) : envoyée à OpenStreetMap pendant la recherche d'un vétérinaire,
   jamais enregistrée par Pawfolio. À déclarer par prudence.
 - **Ni publicité, ni statistiques, ni identifiant publicitaire.**

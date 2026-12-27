@@ -55,8 +55,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Clinique du Parc'), findsOneWidget);
-    expect(find.textContaining('8\u00a0h\u00a030 – 19\u00a0h'), findsOneWidget);
     expect(find.textContaining('Prend les urgences'), findsOneWidget);
+    await tester.tap(find.byTooltip("Plus d'actions"));
+    await tester.pumpAndSettle();
+    expect(find.text('Lun. au ven.'), findsOneWidget);
+    expect(find.text('8\u00a0h\u00a030 – 19\u00a0h'), findsOneWidget);
   });
 
   testWidgets('can show only those open now', (tester) async {

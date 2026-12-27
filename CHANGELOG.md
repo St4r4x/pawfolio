@@ -26,6 +26,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A barcode is scanned from the name of a treatment, which it fills in.
 - A line ends with an arrow only when it opens a page. The pencils are gone: touching the line
   was already enough.
+- "Profil" fits on one screen and a half: notifications, the household, the data and the account
+  have a page each, and say in a few words what is in there.
+- A vet's card says whether it is open, and has two buttons: "Appeler" and "Itinéraire". The rest
+  is in its menu: all its opening hours, its number for emergencies, its site, "Modifier".
+- On a computer, pages stay in the middle of the window instead of stretching across it.
 
 ## [1.13.0] - 2026-12-27
 
