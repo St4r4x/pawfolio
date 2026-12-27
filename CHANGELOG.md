@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-27
+
 ### Added
 - The bag of dry food, on the ration's page: how many days it lasts, for one pet or for those
   that share it, and a reminder to buy another one, a week then two days before it runs out.

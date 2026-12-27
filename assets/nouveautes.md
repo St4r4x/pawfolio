@@ -1,3 +1,11 @@
+# 1.13.0
+- **Le sac de croquettes** : combien de jours il va tenir, et un rappel pour en racheter à temps. C'est sur la page « Ration ».
+- **Recadre sa photo** : au moment de la choisir, ou plus tard depuis « Modifier ».
+- **Un QR code pour sa médaille** : qui trouve ton animal le scanne et t'appelle. À imprimer, ou à faire graver.
+- **Son tatouage** : note son numéro s'il n'a pas de puce. Il s'affiche sur sa fiche et s'il est perdu.
+- **Le site de ton véto** : ouvre-le depuis sa carte, pour prendre rendez-vous.
+- **Un rappel qui se perdait** : sur Android, celui de 9 h pouvait ne pas s'afficher quand une prise suivait de près. C'est corrigé.
+
 # 1.12.0
 - **Soins courants** : griffes, brossage, dents, litière… Choisis à quel rythme, et coche d'un toucher quand c'est fait.
 - **Repas et sorties** : un toucher quand il a mangé ou qu'il est sorti, et tout le foyer sait à quelle heure et qui s'en est occupé.
