@@ -25,6 +25,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/person_avatar.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/whats_new.dart';
+import 'widgets/backup_tiles.dart';
 import 'widgets/first_name_form.dart';
 import 'widgets/household_section.dart';
 import 'widgets/notices_section.dart';
@@ -137,10 +138,11 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const _SectionTitle('Mes données'),
+          const TileCard(tiles: [BackupTile(), RestoreTile(), _ExportTile()]),
           const _SectionTitle('Compte'),
           TileCard(
             tiles: [
-              const _ExportTile(),
               if (ref.watch(accountRepositoryProvider).hasPassword)
                 ListTile(
                   leading: const Icon(Icons.password),
@@ -241,7 +243,7 @@ class _PrivacyPolicyTile extends ConsumerWidget {
   );
 }
 
-/// Everything the user wrote, to keep it or to take it somewhere else.
+/// Everything the user wrote, to read it or to take it somewhere else.
 class _ExportTile extends ConsumerStatefulWidget {
   const _ExportTile();
 
@@ -281,8 +283,8 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
             child: CircularProgressIndicator(strokeWidth: 2),
           )
         : const Icon(Icons.download_outlined),
-    title: Text(_busy ? 'Préparation…' : 'Exporter toutes mes données'),
-    subtitle: const Text('Les carnets de tes animaux, sans leurs documents'),
+    title: Text(_busy ? 'Préparation…' : 'Exporter les carnets'),
+    subtitle: const Text('En PDF, à lire ou à imprimer'),
     onTap: _export,
   );
 }
@@ -356,8 +358,8 @@ class _DeleteAccountTileState extends ConsumerState<_DeleteAccountTile> {
       title: 'Supprimer ton compte ?',
       message:
           'Tes animaux, leur historique, leurs photos et leurs documents seront supprimés '
-          'pour toujours, y compris pour ton foyer. Pour en garder une copie, exporte tes '
-          'données avant.',
+          'pour toujours, y compris pour ton foyer. Pour pouvoir les retrouver un jour, fais '
+          "d'abord une sauvegarde.",
       action: 'Supprimer mon compte',
     );
     if (!confirmed || !mounted) return;

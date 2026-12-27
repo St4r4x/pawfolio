@@ -56,7 +56,7 @@ void main() {
   Future<ProviderContainer> open(WidgetTester tester, {String? firstName = 'Camille'}) async {
     tester.view
       // Tall enough for the whole page.
-      ..physicalSize = const Size(780, 4400)
+      ..physicalSize = const Size(780, 4800)
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
@@ -199,15 +199,15 @@ void main() {
 
   testWidgets('everything can be exported at once', (tester) async {
     await open(tester);
-    await tap(tester, 'Exporter toutes mes données');
+    await tap(tester, 'Exporter les carnets');
     expect(exported, [pets]);
-    expect(find.text('Exporter toutes mes données'), findsOneWidget);
+    expect(find.text('Exporter les carnets'), findsOneWidget);
   });
 
   testWidgets('without a pet, there is nothing to export', (tester) async {
     pets = [];
     await open(tester);
-    await tap(tester, 'Exporter toutes mes données');
+    await tap(tester, 'Exporter les carnets');
     expect(exported, isEmpty);
     expect(find.textContaining('aucun animal à exporter'), findsOneWidget);
   });

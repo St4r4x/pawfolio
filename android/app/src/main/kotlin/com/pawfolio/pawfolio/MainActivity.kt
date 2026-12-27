@@ -25,6 +25,8 @@ class MainActivity : FlutterActivity() {
     private var shortcuts: MethodChannel? = null
     private var shortcut: String? = null
 
+    private var backups: Backups? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Brought back after Android closed it: what opened it was tapped long ago.
         if (savedInstanceState != null) {
@@ -56,6 +58,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        backups = Backups(this, flutterEngine.dartExecutor.binaryMessenger)
         // The other side is lib/calendar.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pawfolio/calendar")
             .setMethodCallHandler { call, result ->
@@ -85,6 +88,12 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        val chosen = data?.data.takeIf { resultCode == RESULT_OK }
+        if (backups?.onActivityResult(requestCode, chosen) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         RemindersWidget.takeSubject(intent)?.let {
@@ -107,6 +116,7 @@ class MainActivity : FlutterActivity() {
         if (RemindersWidget.app === widget) RemindersWidget.app = null
         widget = null
         shortcuts = null
+        backups = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

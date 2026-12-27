@@ -14,6 +14,12 @@ void main() {
     expect(errorMessage(AuthRetryableFetchException()), expected);
     // The server's own proxy answers, not the database.
     expect(errorMessage(const PostgrestException(message: '', code: '503')), expected);
+    // Files: the kind of error comes in place of the status.
+    expect(
+      errorMessage(const StorageException('Connection reset', statusCode: 'ClientException')),
+      expected,
+    );
+    expect(errorMessage(const StorageException('', statusCode: '502')), expected);
     // A Wi-Fi with a page of its own to go through first.
     expect(errorMessage(const HandshakeException('certificate')), expected);
   });
@@ -22,6 +28,10 @@ void main() {
     expect(errorMessage(Exception('PGRST301')), 'Une erreur est survenue, réessaie.');
     expect(
       errorMessage(const PostgrestException(message: 'denied', code: '42501')),
+      'Une erreur est survenue, réessaie.',
+    );
+    expect(
+      errorMessage(const StorageException('Object not found', statusCode: '400')),
       'Une erreur est survenue, réessaie.',
     );
   });

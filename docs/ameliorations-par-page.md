@@ -5,18 +5,19 @@ base. Rien ici ne coûte d'argent.
 
 # Troisième revue, après la 1.10.0
 
-À partir des captures, du code et des signalements reçus : aucun plantage à ce jour. Rien n'est
-encore décidé. 🗄️ demande toujours l'accord avant de toucher à la base.
+À partir des captures, du code et des signalements reçus : aucun plantage à ce jour. 🗄️ demande
+toujours l'accord avant de toucher à la base.
 
 ## Ce qui manque ou fragilise
 
 - ⭐ 🟡 **Une prise oubliée n'est annoncée qu'une fois.** Un vaccin en retard revient trois jours
-  après, pas une prise. La redire 30 minutes plus tard tant qu'elle n'est pas cochée. Sur iPhone,
-  la fonction `push` est à mettre à jour aussi.
+  après, pas une prise. La redire 30 minutes plus tard tant qu'elle n'est pas cochée. **Fait**, et
+  réglable dans Profil. Sur iPhone, les deux notifications restent visibles.
 - ⭐ 🟡 **Aucune sauvegarde qu'on puisse remettre.** « Exporter toutes mes données » laisse les
   documents de côté, et rien ne relit cet export. L'offre gratuite de Supabase ne donne pas non
   plus de sauvegarde à télécharger. Tout exporter dans un seul fichier, documents compris, et
-  savoir le remettre.
+  savoir le remettre. **Fait** : Profil, « Mes données ». Remettre n'ajoute que ce qui manque, y
+  compris dans un autre compte.
 - 🟡 **La version web sur un ordinateur.** Elle s'étire sur toute la largeur. Limiter la largeur, et
   passer les onglets sur le côté.
 - 🟢 **Toutes les lignes du journal ont la même icône.** Une par symptôme se repère plus vite.
@@ -42,7 +43,7 @@ encore décidé. 🗄️ demande toujours l'accord avant de toucher à la base.
 ## Fiche d'un animal
 
 - ⭐ 🟢 🗄️ **Maladies chroniques** (diabète, épilepsie, reins), à côté des allergies. À retrouver dans
-  « À dire au téléphone », la fiche de garde et le PDF.
+  « À dire au téléphone », la fiche de garde et le PDF. **Fait.**
 - 🟢 🗄️ Le numéro de tatouage, pour ceux qui n'ont pas de puce.
 - 🟢 Recadrer la photo : seul le centre se voit, ce qui peut couper la tête.
 - 🟡 🗄️ Album : une photo de temps en temps, pour le voir grandir.

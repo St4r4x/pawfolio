@@ -5,6 +5,7 @@ import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_error_message.dart';
+import 'backup/backup.dart';
 import 'documents.dart';
 import 'repositories/household_repository.dart';
 
@@ -14,6 +15,8 @@ bool isUnreachable(Object error) => switch (error) {
   ClientException() || TimeoutException() || AuthRetryableFetchException() => true,
   // Without a proper answer, the code is the HTTP status. 540 is a paused project.
   PostgrestException(:final code?) => RegExp(r'^5\d\d$').hasMatch(code),
+  // The same for files, where it is the kind of error when nobody answered.
+  StorageException(:final statusCode?) => !RegExp(r'^[1-4]\d\d$').hasMatch(statusCode),
   // A Wi-Fi that wants someone to sign in first answers in the server's place. Known by its
   // name only: dart:io isn't there in a browser.
   _ => '$error'.startsWith('HandshakeException'),
@@ -27,6 +30,7 @@ void Function(Object error)? onUnexpectedError;
 String errorMessage(Object error) {
   if (error is RejectedDocument) return error.message;
   if (error is RejectedInvitation) return error.message;
+  if (error is RejectedBackup) return error.message;
   if (error is AuthException && !isUnreachable(error)) return authErrorMessage(error);
   debugPrint('$error');
   if (isUnreachable(error)) return 'Impossible de contacter le serveur. Vérifie ta connexion.';
