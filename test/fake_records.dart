@@ -4,9 +4,11 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
+import 'package:pawfolio/models/care_routine.dart';
 import 'package:pawfolio/models/expense.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/heat.dart';
+import 'package:pawfolio/models/moment.dart';
 import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet_document.dart';
@@ -14,20 +16,24 @@ import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
+import 'package:pawfolio/providers/care_routines_provider.dart';
 import 'package:pawfolio/providers/documents_provider.dart';
 import 'package:pawfolio/providers/expenses_provider.dart';
 import 'package:pawfolio/providers/favorite_vets_provider.dart';
 import 'package:pawfolio/providers/heats_provider.dart';
+import 'package:pawfolio/providers/moments_provider.dart';
 import 'package:pawfolio/providers/rations_provider.dart';
 import 'package:pawfolio/providers/journal_provider.dart';
 import 'package:pawfolio/providers/treatments_provider.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/providers/vet_visits_provider.dart';
 import 'package:pawfolio/providers/weight_entries_provider.dart';
+import 'package:pawfolio/repositories/care_routines_repository.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
 import 'package:pawfolio/repositories/expenses_repository.dart';
 import 'package:pawfolio/repositories/favorite_vets_repository.dart';
 import 'package:pawfolio/repositories/heats_repository.dart';
+import 'package:pawfolio/repositories/moments_repository.dart';
 import 'package:pawfolio/repositories/rations_repository.dart';
 import 'package:pawfolio/repositories/journal_repository.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
@@ -90,6 +96,18 @@ class _Store<T> {
   Future<void> snooze(String id, DateTime until) async {
     _attempt();
     snoozes.add((id, until));
+  }
+
+  /// The date each reminder was given, and until when it is put off.
+  final reminded = <(String, DateTime?, DateTime?)>[];
+
+  Future<void> setReminder(
+    String id, {
+    required DateTime? due,
+    required DateTime? snoozedUntil,
+  }) async {
+    _attempt();
+    reminded.add((id, due, snoozedUntil));
   }
 }
 
@@ -191,6 +209,60 @@ class FakeExpenses extends _Store<Expense> implements ExpensesRepository {
 
 class FakeHeats extends _Store<Heat> implements HeatsRepository {
   FakeHeats([List<Heat> rows = const []]) : super([...rows], (row) => row.id, (row) => row.petId);
+}
+
+class FakeCareRoutines extends _Store<CareRoutine> implements CareRoutinesRepository {
+  FakeCareRoutines([List<CareRoutine> rows = const []])
+    : super([...rows], (row) => row.id, (row) => row.petId);
+
+  @override
+  Future<List<CareRoutine>> fetchAll() async => [...rows];
+
+  @override
+  Future<void> setLastTime(String id, LastTime last) =>
+      _change(id, (it) => (dueFrom: it.dueFrom, last: last));
+
+  @override
+  Future<void> postpone(String id, DateTime until) =>
+      _change(id, (it) => (dueFrom: until, last: (on: it.doneOn, by: it.doneBy)));
+
+  Future<void> _change(
+    String id,
+    ({DateTime dueFrom, LastTime last}) Function(CareRoutine routine) change,
+  ) {
+    final routine = rows.firstWhere((row) => row.id == id);
+    final (:dueFrom, :last) = change(routine);
+    return update(
+      CareRoutine(
+        id: id,
+        petId: routine.petId,
+        kind: routine.kind,
+        name: routine.name,
+        rhythm: routine.rhythm,
+        dueFrom: DateTime(dueFrom.year, dueFrom.month, dueFrom.day),
+        // As the database keeps it.
+        doneOn: switch (last.on) {
+          final on? => DateTime(on.year, on.month, on.day),
+          null => null,
+        },
+        doneBy: last.by,
+      ),
+    );
+  }
+}
+
+class FakeMoments extends _Store<Moment> implements MomentsRepository {
+  FakeMoments([List<Moment> rows = const []])
+    : super([...rows], (row) => row.id, (row) => row.petId);
+
+  /// Set to have nothing to show, not even a copy.
+  Object? loadFailure;
+
+  @override
+  Future<List<Moment>> fetchLatest({required DateTime now}) async {
+    if (loadFailure != null) throw loadFailure!;
+    return [...rows]..sort((a, b) => b.at.compareTo(a.at));
+  }
 }
 
 class FakeRations implements RationsRepository {
@@ -371,6 +443,8 @@ class FakeRecords {
     List<Expense> expenses = const [],
     List<Heat> heats = const [],
     List<Ration> rations = const [],
+    List<CareRoutine> routines = const [],
+    List<Moment> moments = const [],
     List<PetDocument> documents = const [],
     List<FavoriteVet> favoriteVets = const [],
   }) : vaccinations = FakeVaccinations(vaccinations),
@@ -381,6 +455,8 @@ class FakeRecords {
        expenses = FakeExpenses(expenses),
        heats = FakeHeats(heats),
        rations = FakeRations(rations),
+       routines = FakeCareRoutines(routines),
+       moments = FakeMoments(moments),
        documents = FakeDocuments(documents),
        favoriteVets = FakeFavoriteVets(favoriteVets);
 
@@ -392,6 +468,8 @@ class FakeRecords {
   final FakeExpenses expenses;
   final FakeHeats heats;
   final FakeRations rations;
+  final FakeCareRoutines routines;
+  final FakeMoments moments;
   final FakeDocuments documents;
   final FakeFavoriteVets favoriteVets;
 
@@ -404,6 +482,8 @@ class FakeRecords {
     expensesRepositoryProvider.overrideWithValue(expenses),
     heatsRepositoryProvider.overrideWithValue(heats),
     rationsRepositoryProvider.overrideWithValue(rations),
+    careRoutinesRepositoryProvider.overrideWithValue(routines),
+    momentsRepositoryProvider.overrideWithValue(moments),
     documentsRepositoryProvider.overrideWithValue(documents),
     favoriteVetsRepositoryProvider.overrideWithValue(favoriteVets),
   ];

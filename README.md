@@ -42,6 +42,11 @@ weight, with a reminder when something is due. The app speaks French.
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_animal_sombre.png"><img src="test/golden/goldens/geste_animal_clair.png" width="220" alt="A pet held down: its next reminder, its weight, and what can be done"></picture><br><sub>Held down: more about it</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_supprimer_sombre.png"><img src="test/golden/goldens/geste_supprimer_clair.png" width="220" alt="A vaccine slid to the left, with Delete behind it"></picture><br><sub>Slid the other way: deleted</sub></td>
   </tr>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/accueil_repas_sombre.png"><img src="test/golden/goldens/accueil_repas_clair.png" width="220" alt="Home screen with the last meal and walk of each pet, and who took care of them"></picture><br><sub>Has it eaten?</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/repas_sombre.png"><img src="test/golden/goldens/repas_clair.png" width="220" alt="Meals and walks of a dog, day by day"></picture><br><sub>Meals and walks</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/soins_sombre.png"><img src="test/golden/goldens/soins_clair.png" width="220" alt="Everyday care: brushing, teeth, nails, each with its next day"></picture><br><sub>Everyday care</sub></td>
+  </tr>
 </table>
 
 The pictures are those the tests compare the app with, so they are always up to
@@ -117,6 +122,10 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
   held down, leads to the emergency page, a weighing, or a new record
 - **Stock**: what is left of a treatment, and a reminder before it runs out
 - **Expenses**: what a pet costs each year, and what for
+- **Everyday care**: nails, brushing, teeth, ears, a bath, the litter box, as often as you
+  choose; one tap says it is done, and none of it is ever shown as late
+- **Has it eaten?**: one tap notes a meal or a walk, and everyone in the household sees when it
+  was and who took care of it; a second meal too soon asks first
 - **Food**: how much to give a dog or a cat each day, from its age, its weight and what the bag
   says, then adjusted as the scales tell
 - **Heats**: when they were, when a dog's next ones are due, and what to watch for after

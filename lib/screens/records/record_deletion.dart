@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../error_message.dart';
+import '../../models/care_routine.dart';
 import '../../models/expense.dart';
 import '../../models/heat.dart';
 import '../../models/journal_entry.dart';
+import '../../models/moment.dart';
 import '../../models/treatment.dart';
 import '../../models/vaccination.dart';
 import '../../models/vet_visit.dart';
 import '../../models/weight_entry.dart';
+import '../../providers/care_routines_provider.dart';
 import '../../providers/expenses_provider.dart';
 import '../../providers/heats_provider.dart';
 import '../../providers/journal_provider.dart';
+import '../../providers/moments_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../providers/treatments_provider.dart';
 import '../../providers/vaccinations_provider.dart';
@@ -69,6 +73,26 @@ Deletion recordDeletion(Object record) => switch (record) {
     delete: (container) => container.read(heatsRepositoryProvider).delete(it.id),
     restore: (container) => container.read(heatsRepositoryProvider).create(it),
     refreshes: [heatsProvider(it.petId)],
+  ),
+  final CareRoutine it => Deletion(
+    label: 'Supprimer ce soin',
+    done: 'Soin supprimé',
+    delete: (container) => container.read(careRoutinesRepositoryProvider).delete(it.id),
+    restore: (container) => container.read(careRoutinesRepositoryProvider).create(it),
+    refreshes: [allCareRoutinesProvider, upcomingRemindersProvider],
+  ),
+  final Moment it => Deletion(
+    label: switch (it.kind) {
+      MomentKind.meal => 'Supprimer ce repas',
+      MomentKind.walk => 'Supprimer cette sortie',
+    },
+    done: switch (it.kind) {
+      MomentKind.meal => 'Repas supprimé',
+      MomentKind.walk => 'Sortie supprimée',
+    },
+    delete: (container) => container.read(momentsRepositoryProvider).delete(it.id),
+    restore: (container) => container.read(momentsRepositoryProvider).create(it),
+    refreshes: [momentsProvider],
   ),
   _ => throw ArgumentError.value(record, 'record', 'Not a record'),
 };

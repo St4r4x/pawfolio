@@ -15,3 +15,14 @@ Stream<AuthState> authChanges() => Supabase.instance.client.auth.onAuthStateChan
 final currentUserIdProvider = StreamProvider<String?>(
   (ref) => authChanges().map((event) => event.session?.user.id),
 );
+
+/// Who is signed in, for what is noted in their name. Listening while it is read matters: a
+/// stream that nobody listens to is paused, and might never answer.
+Future<String?> readCurrentUserId(ProviderContainer container) async {
+  final user = container.listen(currentUserIdProvider.future, (_, _) {});
+  try {
+    return await user.read();
+  } finally {
+    user.close();
+  }
+}

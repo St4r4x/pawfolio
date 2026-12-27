@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../error_message.dart';
+import '../models/care_routine.dart';
 import '../models/expense.dart';
 import '../models/heat.dart';
 import '../models/journal_entry.dart';
@@ -11,10 +12,12 @@ import '../models/vaccination.dart';
 import '../models/vet_visit.dart';
 import '../models/weight_entry.dart';
 import '../reminders.dart';
+import 'care_routines_provider.dart';
 import 'documents_provider.dart';
 import 'expenses_provider.dart';
 import 'heats_provider.dart';
 import 'journal_provider.dart';
+import 'moments_provider.dart';
 import 'rations_provider.dart';
 import 'reminders_provider.dart';
 import 'treatments_provider.dart';
@@ -33,6 +36,9 @@ typedef PetRecords = ({
   List<Expense> expenses,
   List<Heat> heats,
   Ration? ration,
+
+  /// The next to do first.
+  List<CareRoutine> routines,
   List<PetDocument> documents,
   List<DueItem> reminders,
 });
@@ -46,6 +52,10 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
   final expenses = _unlessUnreachable(ref.watch(expensesProvider(petId).future), const <Expense>[]);
   final heats = _unlessUnreachable(ref.watch(heatsProvider(petId).future), const <Heat>[]);
   final ration = _unlessUnreachable(ref.watch(rationProvider(petId).future), null);
+  final routines = _unlessUnreachable(
+    ref.watch(careRoutinesProvider(petId).future),
+    const <CareRoutine>[],
+  );
   final documents = ref.watch(documentsProvider(petId).future);
   final reminders = ref.watch(upcomingRemindersProvider.future);
   // Together first, so that a failure is reported once, as it is.
@@ -58,6 +68,7 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
     expenses,
     heats,
     ration,
+    routines,
     documents,
     reminders,
   ]);
@@ -70,6 +81,7 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
     expenses: await expenses,
     heats: await heats,
     ration: await ration,
+    routines: await routines,
     documents: await documents,
     reminders: [
       for (final item in await reminders)
@@ -110,6 +122,8 @@ void refreshPetRecords(WidgetRef ref, String petId) {
   ref.invalidate(expensesProvider(petId));
   ref.invalidate(heatsProvider(petId));
   ref.invalidate(rationProvider(petId));
+  ref.invalidate(allCareRoutinesProvider);
+  ref.invalidate(momentsProvider);
   ref.invalidate(documentsProvider(petId));
   ref.invalidate(upcomingRemindersProvider);
 }

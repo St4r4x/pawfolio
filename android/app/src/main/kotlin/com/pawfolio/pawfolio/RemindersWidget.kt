@@ -233,6 +233,8 @@ private data class Reminder(
     /** "8 h 30", when an appointment or a dose has one. */
     val time: String?,
     val isAppointment: Boolean,
+    /** Whether it is still only to be done a few days later, rather than late. */
+    val canWait: Boolean,
     /** "8 h et 20 h", for a treatment given over several days until [lastDay], if it has one. */
     val daily: String?,
     /** "un jour sur deux", when that isn't every day. */
@@ -286,6 +288,7 @@ private fun storedReminders(context: Context): List<Reminder>? {
             date = LocalDate.parse(row.getString("date")),
             time = row.text("time"),
             isAppointment = row.getBoolean("appointment"),
+            canWait = row.optBoolean("can_wait"),
             daily = row.text("daily"),
             days = row.text("days"),
             lastDay = row.text("last_day")?.let(LocalDate::parse),
@@ -313,7 +316,7 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
     val now = LocalDateTime.now()
     val reminders = storedReminders(context)
         ?.mapNotNull { it.at(now) }
-        ?.sortedBy { it.date }
+        ?.sortedBy { if (it.canWait) maxOf(it.date, now.toLocalDate()) else it.date }
     val views = RemoteViews(context.packageName, R.layout.reminders_widget)
     views.setOnClickPendingIntent(
         android.R.id.background,
@@ -362,11 +365,12 @@ private fun row(
 ): RemoteViews {
     val days = ChronoUnit.DAYS.between(today, reminder.date).toInt()
     // One text for each color, so that the phone picks the light or dark one itself. A booked
-    // visit has nothing urgent about it, nor does a dose before its time.
+    // visit has nothing urgent about it, nor does a dose or a care before its time.
     val due = when {
         reminder.isAppointment || days > 7 -> R.id.due_later
+        reminder.canWait && days > 0 -> R.id.due_later
         reminder.daily != null && reminder.button == null -> R.id.due_later
-        days < 0 -> R.id.due_late
+        days < 0 && !reminder.canWait -> R.id.due_late
         else -> R.id.due_soon
     }
     return RemoteViews(context.packageName, R.layout.reminders_widget_row).apply {
@@ -385,6 +389,8 @@ private fun row(
                 val day = when {
                     reminder.isUnsure -> reminder.days
                     days == -1 && reminder.daily != null -> "hier"
+                    days < 0 && reminder.canWait ->
+                        if (days == -1) "prévu hier" else "prévu il y a ${-days} jours"
                     else -> dueLabel(days, reminder.date)
                 }
                 setTextViewText(due, day + reminder.time?.let { " à $it" }.orEmpty())

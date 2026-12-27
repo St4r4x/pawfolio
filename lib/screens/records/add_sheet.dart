@@ -4,6 +4,7 @@ import '../../heats.dart';
 import '../../models/pet.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
+import 'care_routine_form.dart';
 import 'expense_form.dart';
 import 'heat_form.dart';
 import 'journal_form.dart';
@@ -66,6 +67,7 @@ class _AddSheetState extends State<_AddSheet> {
             (Icons.medical_services_outlined, 'Un rendez-vous', VetVisitForm(petId: _pet.id)),
             (Icons.monitor_weight_outlined, 'Une pesée', WeightForm(petId: _pet.id)),
             (Icons.edit_note, 'Un symptôme, une observation', JournalForm(petId: _pet.id)),
+            (Icons.spa_outlined, 'Un soin courant', CareRoutineForm(petId: _pet.id)),
             if (canBeInHeat(_pet)) (Icons.female, 'Des chaleurs', HeatForm(petId: _pet.id)),
             (Icons.savings_outlined, 'Une dépense', ExpenseForm(petId: _pet.id)),
           ])

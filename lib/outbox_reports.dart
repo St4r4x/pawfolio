@@ -41,6 +41,11 @@ String refusedReport(Change change, {Map<String, dynamic>? record, String? petNa
     'expenses' => 'Dépense${day('spent_on')}',
     'heats' => 'Chaleurs${day('started_on')}',
     'rations' => 'Ration',
+    'care_routines' => 'Soin courant',
+    'moments' => switch (row['kind']) {
+      'walk' => 'Sortie',
+      _ => 'Repas',
+    },
     _ => 'Fiche',
   };
   return "${_forPet(what, petName)} : ça n'a pas pu être enregistré. Quelqu'un du foyer l'a "

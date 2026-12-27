@@ -19,6 +19,14 @@ abstract class VaccinationsRepository {
 
   /// Postpones a record's reminder. Its due date stays as it was.
   Future<void> snooze(String id, DateTime until);
+
+  /// Changes when the record is due again, and until when that was put off. Without either,
+  /// nothing is announced any more.
+  Future<void> setReminder(
+    String id, {
+    required DateTime? due,
+    required DateTime? snoozedUntil,
+  });
 }
 
 class SupabaseVaccinationsRepository implements VaccinationsRepository {
@@ -65,5 +73,23 @@ class SupabaseVaccinationsRepository implements VaccinationsRepository {
   @override
   Future<void> snooze(String id, DateTime until) async {
     await _save(Change.update('vaccinations', {'snoozed_until': dateOnly(until)}, {'id': id}));
+  }
+
+  @override
+  Future<void> setReminder(
+    String id, {
+    required DateTime? due,
+    required DateTime? snoozedUntil,
+  }) async {
+    await _save(
+      Change.update(
+        'vaccinations',
+        {
+          'next_due_date': due == null ? null : dateOnly(due),
+          'snoozed_until': snoozedUntil == null ? null : dateOnly(snoozedUntil),
+        },
+        {'id': id},
+      ),
+    );
   }
 }

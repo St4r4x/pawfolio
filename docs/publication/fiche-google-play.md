@@ -18,6 +18,7 @@ NE PLUS RIEN OUBLIER
 • Un rappel sur ton téléphone le jour de chaque échéance
 • Une prise pas encore cochée est redite une demi-heure après
 • « Fait » enregistre le vaccin ou le traitement et prévoit le suivant
+• Griffes, brossage, dents, litière : au rythme que tu choisis
 
 UN CARNET COMPLET
 • Vaccins, traitements, visites et poids, année par année
@@ -33,6 +34,10 @@ TON VÉTÉRINAIRE EN UN GESTE
 • Cherche les vétérinaires près de toi
 • Garde le tien en favori pour l'appeler et t'y rendre
 • Urgence : ton véto et son numéro de garde, le 3115 et les centres antipoison, avec ce qu'il faut leur dire
+
+À PLUSIEURS
+• Partage le carnet avec ceux qui vivent avec tes animaux
+• A-t-il mangé, est-il sorti ? Un toucher, et tout le foyer sait à quelle heure et qui s'en est occupé
 
 PEUT-IL EN MANGER ?
 • Cherche un aliment ou une plante, avec une réponse par espèce et sa source

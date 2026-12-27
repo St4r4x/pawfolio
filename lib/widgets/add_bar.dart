@@ -14,6 +14,22 @@ class AddBar extends StatelessWidget {
   final String label;
 
   @override
+  Widget build(BuildContext context) => BottomBar(
+    child: FilledButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 22),
+      label: Text(label),
+    ),
+  );
+}
+
+/// Where what can be done on a page stays within reach of the thumb.
+class BottomBar extends StatelessWidget {
+  const BottomBar({required this.child, super.key});
+
+  final Widget child;
+
+  @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainer,
@@ -23,11 +39,7 @@ class AddBar extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        child: FilledButton.icon(
-          onPressed: onPressed,
-          icon: Icon(icon, size: 22),
-          label: Text(label),
-        ),
+        child: child,
       ),
     ),
   );

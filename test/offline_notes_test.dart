@@ -79,6 +79,7 @@ void main() {
         'offline_copy/u1/treatments/p1': copy([course]),
         'offline_copy/u1/upcoming_reminders': copy(const []),
         'offline_copy/u1/weighings': copy(const []),
+        'offline_copy/u1/care_routines': copy(const []),
       },
       server: server,
     ),

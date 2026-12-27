@@ -14,6 +14,7 @@ import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
+import 'package:pawfolio/weights.dart';
 
 import '../due_item.dart';
 import '../fake_records.dart';
@@ -24,7 +25,14 @@ class _FakePets extends Fake implements PetsRepository {
   @override
   Future<void> postponeWeighing(String petId, DateTime until) async =>
       postponed.add((petId, until));
+
+  final plans = <WeighingPlan?>[];
+
+  @override
+  Future<void> setWeighing(String petId, WeighingPlan? plan) async => plans.add(plan);
 }
+
+final _monthly = (every: WeighingRhythm.month, from: inDays(-40));
 
 void main() {
   late FakeRecords records;
@@ -70,7 +78,9 @@ void main() {
         overrides: [
           petsRepositoryProvider.overrideWithValue(pets),
           petsProvider.overrideWith(
-            (ref) async => [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
+            (ref) async => [
+              Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog', weighing: _monthly),
+            ],
           ),
           upcomingRemindersProvider.overrideWith((ref) async {
             reminderFetches++;
@@ -247,11 +257,69 @@ void main() {
     });
   });
 
+  group('"Ne plus me le rappeler"', () {
+    const label = 'Ne plus me le rappeler';
+
+    Future<void> hold(WidgetTester tester, String text) async {
+      await tester.longPress(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('leaves a vaccine in the records, without its date', (tester) async {
+      await pump(tester, const RemindersScreen());
+      await hold(tester, 'Rage');
+      await tap(tester, label);
+      expect(records.vaccinations.reminded, [('v1', null, null)]);
+      expect(find.text('Rage : plus de rappel pour Rex'), findsOneWidget);
+      expect(reminderFetches, 2);
+
+      await tap(tester, 'Annuler');
+      expect(records.vaccinations.reminded.last, ('v1', inDays(-35), null));
+      expect(reminderFetches, 3);
+    });
+
+    testWidgets('does the same for a treatment, and for a weighing', (tester) async {
+      reminders = [
+        dueItem('Collier', inDays(0), source: ReminderSource.treatment, recordId: 't1'),
+        dueItem('Pesée', inDays(-2), source: ReminderSource.weighing, recordId: 'p1'),
+      ];
+      await pump(tester, const RemindersScreen());
+      await hold(tester, 'Collier');
+      await tap(tester, label);
+      expect(records.treatments.reminded, [('t1', null, null)]);
+      await tap(tester, 'Annuler');
+      expect(records.treatments.reminded.last, ('t1', inDays(0), null));
+
+      await hold(tester, 'Pesée');
+      await tap(tester, label);
+      expect(pets.plans, [null]);
+      await tap(tester, 'Annuler');
+      expect(pets.plans.last, _monthly);
+    });
+
+    testWidgets('is explained when it fails', (tester) async {
+      records.vaccinations.failure = Exception('PGRST301');
+      await pump(tester, const RemindersScreen());
+      await hold(tester, 'Rage');
+      await tap(tester, label);
+      expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
+    });
+
+    testWidgets('is not for an appointment, which ends by itself', (tester) async {
+      reminders = [
+        dueItem('Contrôle', inDays(3), source: ReminderSource.vetVisit, recordId: 'r1'),
+      ];
+      await pump(tester, const RemindersScreen());
+      await hold(tester, 'Contrôle');
+      expect(find.text(label), findsNothing);
+    });
+  });
+
   group('a button of a notification', () {
     Future<void> tapNotice(WidgetTester tester, NoticeAction action) async {
       ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
           .read(noticeTapProvider.notifier)
-          .set(NoticeTap(action, [(source: ReminderSource.vaccination, recordId: 'v1', dose: null)]));
+          .set(NoticeTap(action, [(source: ReminderSource.vaccination, recordId: 'v1', dose: null, due: null)]));
       await tester.pumpAndSettle();
     }
 

@@ -95,4 +95,23 @@ class TreatmentsRepository {
   Future<void> snooze(String id, DateTime until) async {
     await _save(Change.update('treatments', {'snoozed_until': dateOnly(until)}, {'id': id}));
   }
+
+  /// Changes when the record is due again, and until when that was put off. Without either,
+  /// nothing is announced any more.
+  Future<void> setReminder(
+    String id, {
+    required DateTime? due,
+    required DateTime? snoozedUntil,
+  }) async {
+    await _save(
+      Change.update(
+        'treatments',
+        {
+          'next_due_date': due == null ? null : dateOnly(due),
+          'snoozed_until': snoozedUntil == null ? null : dateOnly(snoozedUntil),
+        },
+        {'id': id},
+      ),
+    );
+  }
 }

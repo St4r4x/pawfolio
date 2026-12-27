@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/models/care_routine.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
 import 'package:pawfolio/reminders.dart';
@@ -50,6 +51,36 @@ void main() {
           'date': '2027-01-02',
           'time': '8 h 30',
           'appointment': true,
+        },
+      ],
+    );
+  });
+
+  test('what is done again and again is said to wait', () {
+    final litter = CareRoutine(
+      id: 'c1',
+      petId: 'p1',
+      kind: CareKind.litter,
+      rhythm: (every: 1, unit: CareUnit.week),
+      dueFrom: DateTime(2026, 12, 28),
+    );
+    expect(
+      jsonDecode(
+        widgetReminders([
+          DueItem.routine(litter, petName: 'Mia', now: DateTime(2026, 12, 24)),
+        ]),
+      ),
+      [
+        {
+          'label': 'Litière',
+          'pet': 'Mia',
+          'date': '2026-12-28',
+          'time': null,
+          'appointment': false,
+          'can_wait': true,
+          'button': 'Fait',
+          'one_tap': true,
+          'subject': '[{"source":"routine","record":"c1","due":"2026-12-28"}]',
         },
       ],
     );

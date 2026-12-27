@@ -17,6 +17,8 @@ const _lists = <String, ({String table, List<String> order})>{
   'expenses': (table: 'expenses', order: ['spent_on', 'created_at']),
   'heats': (table: 'heats', order: ['started_on']),
   'rations': (table: 'rations', order: []),
+  'care_routines': (table: 'care_routines', order: []),
+  'moments': (table: 'moments', order: ['happened_at']),
 };
 
 /// The table that the rows of the list called [name] come from, or null for a list that is

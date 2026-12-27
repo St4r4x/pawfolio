@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/insights.dart';
+import 'package:pawfolio/models/care_routine.dart';
 import 'package:pawfolio/models/expense.dart';
 import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
@@ -36,6 +37,7 @@ void main() {
     expenses: expenses,
     heats: heats,
     ration: null,
+    routines: const [],
     documents: const [],
     reminders: reminders,
   );
@@ -199,6 +201,40 @@ void main() {
         (label: 'La dernière fois', value: 'il y a 1 an'),
       ],
     );
+  });
+
+  test('what is done again and again says how often, who did it last, and how to', () {
+    final teeth = CareRoutine(
+      id: 'c1',
+      petId: 'p1',
+      kind: CareKind.teeth,
+      rhythm: (every: 2, unit: CareUnit.day),
+      dueFrom: DateTime(2026, 12),
+      doneOn: DateTime(2026, 12, 23),
+      doneBy: 'u2',
+    );
+    const people = {'u1': 'toi', 'u2': 'Alix'};
+    final advice = (label: 'Bon à savoir', value: CareKind.teeth.advice!);
+    expect(
+      reminderInsights(
+        DueItem.routine(teeth, petName: 'Rex', now: _now),
+        records(),
+        people: people,
+        now: _now,
+      ),
+      [
+        (label: 'Prévu', value: 'ven. 25 déc.'),
+        (label: 'Rythme', value: 'Un jour sur deux'),
+        (label: 'La dernière fois', value: 'hier, par Alix'),
+        advice,
+      ],
+    );
+    // Alone, there is no one to tell apart.
+    expect(recordInsights(teeth, records(), now: _now), [
+      (label: 'La prochaine fois', value: 'ven. 25 déc.'),
+      (label: 'La dernière fois', value: 'hier'),
+      advice,
+    ]);
   });
 
   test('a dose says where the course is, and what is left of the box', () {

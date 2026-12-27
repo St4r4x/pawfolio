@@ -6,6 +6,7 @@ import '../../../formatting.dart';
 import '../../../insights.dart';
 import '../../../providers/clock_provider.dart';
 import '../../../providers/gesture_hint_provider.dart';
+import '../../../providers/household_provider.dart';
 import '../../../providers/pet_records_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
@@ -15,16 +16,18 @@ import '../../../widgets/large_text.dart';
 import '../../../widgets/peek.dart';
 import '../../../widgets/pet_avatar.dart';
 import '../../../widgets/quick_action.dart';
+import '../../../widgets/record_icons.dart';
 import '../../../widgets/swipe_actions.dart';
 import '../../records/record_gestures.dart';
 import 'reminder_actions.dart';
 
-IconData reminderIcon(ReminderSource source) => switch (source) {
+IconData reminderIcon(DueItem item) => switch (item.source) {
   ReminderSource.vaccination => Icons.vaccines_outlined,
   ReminderSource.treatment => Icons.medication_outlined,
   ReminderSource.vetVisit => Icons.medical_services_outlined,
   ReminderSource.weighing => Icons.monitor_weight_outlined,
   ReminderSource.stock => Icons.inventory_2_outlined,
+  ReminderSource.routine => careIcon(item.routine!.kind),
 };
 
 /// Which buttons a [ReminderTile] offers.
@@ -48,6 +51,8 @@ class ReminderTile extends ConsumerWidget {
           item.source,
           item.recordId,
           item.dose == null ? null : (item.dose!.day, item.dose!.number),
+          // Done today, it may be back for tomorrow.
+          item.routine == null ? null : item.dueDate,
         )),
       );
 
@@ -79,6 +84,7 @@ class ReminderTile extends ConsumerWidget {
         item,
         records,
         vets: vetNames(container),
+        people: container.read(householdNamesProvider),
         unit: unitOf(container, item.petId),
         now: container.read(clockProvider)(),
       ),
@@ -88,6 +94,13 @@ class ReminderTile extends ConsumerWidget {
       if (item.canBePostponed) postponeAction(context, item),
       if (_editLabel case final label?)
         QuickAction(Icons.edit_outlined, label, () => editReminded(context, item)),
+      // The others end by themselves, or are taken care of in their own form.
+      if (item.canBePostponed)
+        QuickAction.clearing(
+          Icons.notifications_off_outlined,
+          'Ne plus me le rappeler',
+          () => stopReminding(context, item),
+        ),
       if (opensPet)
         QuickAction(
           Icons.pets_outlined,
@@ -102,6 +115,7 @@ class ReminderTile extends ConsumerWidget {
   String? get _editLabel => switch (item.source) {
     ReminderSource.vaccination => 'Modifier le vaccin',
     ReminderSource.treatment || ReminderSource.stock => 'Modifier le traitement',
+    ReminderSource.routine => 'Modifier le soin',
     ReminderSource.vetVisit || ReminderSource.weighing => null,
   };
 
@@ -165,7 +179,7 @@ class ReminderTile extends ConsumerWidget {
               radius: 12,
               backgroundColor: colors.surfaceContainer,
               foregroundColor: colors.onSurface,
-              child: Icon(reminderIcon(item.source), size: 15),
+              child: Icon(reminderIcon(item), size: 15),
             ),
           ),
         ],

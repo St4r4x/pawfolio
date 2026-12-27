@@ -352,4 +352,32 @@ void main() {
       {'id': 'p2', 'weigh_every': 'week', 'weighing_from': '2026-12-26', 'weight_entries': null},
     ]);
   });
+
+  test('a meal and a routine noted without a connection show at once', () {
+    Map<String, dynamic> meal(String id, String at) => {
+      'id': id,
+      'pet_id': 'p1',
+      'kind': 'meal',
+      'happened_at': at,
+    };
+    // The server writes its times in another way.
+    final meals = [meal('m1', '2026-12-26T06:00:00+00:00')];
+    expect(
+      ids(shown('moments', meals, [Change.put('moments', meal('m2', '2026-12-26T07:30:00.000Z'))])),
+      ['m2', 'm1'],
+    );
+
+    final done = shown(
+      'care_routines',
+      [
+        {'id': 'c1', 'pet_id': 'p1', 'done_on': null},
+      ],
+      [
+        Change.update('care_routines', {'done_on': '2026-12-26', 'done_by': 'u1'}, {'id': 'c1'}),
+        Change.put('care_routines', {'id': 'c2', 'pet_id': 'p2'}),
+      ],
+    );
+    expect(done.firstWhere((row) => row['id'] == 'c1')['done_on'], '2026-12-26');
+    expect(done, hasLength(2));
+  });
 }
