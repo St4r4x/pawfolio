@@ -115,6 +115,16 @@ void main() {
   group('the album', () {
     const screen = AlbumScreen(petId: 'p1');
 
+    testWidgets('still empty, is pulled down to see what someone else has added', (tester) async {
+      await pumpScreen(tester, screen);
+      records.documents.rows.add(_photo(DateTime(2026, 12, 6)));
+      // Well above the few words in the middle.
+      await tester.flingFrom(const Offset(200, 150), const Offset(0, 500), 1200);
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune photo'), findsNothing);
+      expect(thumbnail(DateTime(2026, 12, 6)), findsOneWidget);
+    });
+
     testWidgets('takes one photo, with its day and what to remember of it', (tester) async {
       picked = [_picked(DateTime(2026, 7, 14))];
       await pumpScreen(tester, screen);

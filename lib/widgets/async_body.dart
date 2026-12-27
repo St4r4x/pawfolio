@@ -31,6 +31,22 @@ class AsyncBody<T> extends StatelessWidget {
         loading ??
         const SkeletonPage(),
     error: (error, _) => LoadError(error: error, onRetry: onRetry),
-    data: (items) => items.isEmpty ? empty : builder(items),
+    data: (items) => items.isEmpty ? _Pullable(child: empty) : builder(items),
+  );
+}
+
+/// A page without anything to scroll, that can still be pulled down to be refreshed: someone
+/// else in the household may have added the first record.
+class _Pullable extends StatelessWidget {
+  const _Pullable({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, constraints) => SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: SizedBox(height: constraints.maxHeight, child: child),
+    ),
   );
 }

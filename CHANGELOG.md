@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - In a browser, a page opened from its address had no way back.
+- A page of a pet's record that is still empty can be pulled down too, to see what someone else
+  has just added.
 
 ## [1.14.0] - 2026-12-27
 
