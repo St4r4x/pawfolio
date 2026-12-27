@@ -166,7 +166,7 @@ void main() {
       await tap(tester, tile);
 
       expect(find.textContaining('Elle date du 20 décembre 2026.'), findsOneWidget);
-      expect(find.text('À remettre, avec sa fiche et 5 éléments'), findsOneWidget);
+      expect(find.text('À remettre, avec sa fiche et 5\u00a0éléments'), findsOneWidget);
       expect(box(tester, 'Rex').value, isTrue);
       expect(find.text('Déjà là, rien ne lui manque'), findsOneWidget);
       expect(box(tester, 'Mia').onChanged, isNotNull);
@@ -184,7 +184,7 @@ void main() {
       backups.current['vet_visits'].clear();
       await open(tester);
       await tap(tester, tile);
-      expect(find.text('Déjà là, il lui manque 1 élément'), findsOneWidget);
+      expect(find.text('Déjà là, il lui manque 1\u00a0élément'), findsOneWidget);
       expect(box(tester, 'Rex').value, isFalse);
 
       await tap(tester, action);

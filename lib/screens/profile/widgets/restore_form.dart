@@ -112,12 +112,12 @@ class _RestoreFormState extends State<RestoreForm> {
   static String _whatIsMissing(PetToRestore pet) => switch ((pet.isNew, pet.count)) {
     _ when pet.isComplete => 'Déjà là, rien ne lui manque',
     (true, 0) => 'À remettre, avec sa fiche',
-    (true, 1) => 'À remettre, avec sa fiche et 1 élément',
-    (true, final count) => 'À remettre, avec sa fiche et $count éléments',
+    (true, 1) => 'À remettre, avec sa fiche et 1\u00a0élément',
+    (true, final count) => 'À remettre, avec sa fiche et $count\u00a0éléments',
     // Only ticks.
     (false, 0) => 'Déjà là, il lui manque des prises cochées',
-    (false, 1) => 'Déjà là, il lui manque 1 élément',
-    (false, final count) => 'Déjà là, il lui manque $count éléments',
+    (false, 1) => 'Déjà là, il lui manque 1\u00a0élément',
+    (false, final count) => 'Déjà là, il lui manque $count\u00a0éléments',
   };
 
   String? get _vets => switch (_restoration.vets.length) {
