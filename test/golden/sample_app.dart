@@ -41,6 +41,8 @@ import 'package:pawfolio/providers/reminders_widget_provider.dart';
 import 'package:pawfolio/providers/whats_new_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/change.dart';
+import 'package:pawfolio/screens/album/album_screen.dart';
+import 'package:pawfolio/screens/album/album_thumbnail.dart';
 import 'package:pawfolio/screens/auth/forgot_password_screen.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
 import 'package:pawfolio/screens/auth/signup_screen.dart';
@@ -72,6 +74,7 @@ import 'package:pawfolio/screens/tag/tag_screen.dart';
 import 'package:pawfolio/screens/tips/tips_screen.dart';
 import 'package:pawfolio/screens/travel/travel_screen.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
+import 'package:pawfolio/screens/year/year_screen.dart';
 import 'package:pawfolio/theme.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
 import 'package:pawfolio/weights.dart';
@@ -83,6 +86,7 @@ import '../fake_account.dart';
 import '../fake_backup.dart';
 import '../fake_household.dart';
 import '../fake_records.dart';
+import 'sample_photos.dart';
 
 // The whole app, with made-up pets, for the tests that look at real screens.
 
@@ -349,7 +353,28 @@ final _documents = [
       createdAt: DateTime(2026, 9, 3),
       record: source == null ? null : (source: source, id: record!),
     ),
+  for (final (index, (scene, takenOn, caption)) in [
+    ('neige', DateTime(2026, 12, 20), 'Première neige'),
+    ('salon', DateTime(2026, 12, 6), null),
+    ('automne', DateTime(2026, 10, 18), null),
+    ('plage', DateTime(2026, 7, 14), 'À la mer'),
+    ('foret', DateTime(2026, 4, 5), null),
+    ('neige', DateTime(2025, 1, 12), null),
+    ('chiot', DateTime(2021, 11, 28), 'Son premier jour à la maison'),
+  ].indexed)
+    PetDocument(
+      id: 'a$index',
+      petId: 'rex',
+      name: PetDocument.nameOfPhoto(takenOn, caption: caption),
+      path: 'album/$scene',
+      mimeType: 'image/png',
+      createdAt: takenOn,
+      takenOn: takenOn,
+    ),
 ];
+
+/// The photos of the album, by their path.
+late final Map<String, Uint8List> _photos;
 
 final _journal = [
   for (final (index, (symptom, date, time, notes)) in [
@@ -476,6 +501,17 @@ GoRouter _router(String location) => GoRouter(
       builder: (_, state) => DocumentsScreen(petId: state.pathParameters['id']!),
     ),
     GoRoute(
+      path: '/pets/:id/album',
+      builder: (_, state) => AlbumScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/annee',
+      builder: (_, state) => YearScreen(
+        petId: state.pathParameters['id']!,
+        year: int.tryParse(state.uri.queryParameters['de'] ?? ''),
+      ),
+    ),
+    GoRoute(
       path: '/pets/:id/journal',
       builder: (_, state) => JournalScreen(petId: state.pathParameters['id']!),
     ),
@@ -548,6 +584,9 @@ Future<void> prepareSampleApp() async {
   );
 
   _backup = await zipOf(sampleBackup());
+  _photos = {
+    for (final MapEntry(:key, :value) in (await drawSamplePhotos()).entries) 'album/$key': value,
+  };
 
   // Loaded up front, the drawings are there from the first frame.
   for (final name in [
@@ -641,7 +680,7 @@ Future<void> openSampleApp(
             _ => DateTime(2026, 12, 24),
           },
         ),
-        ...FakeRecords(
+        ...(FakeRecords(
           vaccinations: _vaccinations,
           treatments: _treatments,
           vetVisits: location == _appointments ? _aroundToday : _visits,
@@ -655,7 +694,7 @@ Future<void> openSampleApp(
           moments: location == _meals ? _moments : const [],
           documents: _documents,
           favoriteVets: _vets,
-        ).overrides,
+        )..documents.onPhone.addAll(_photos)).overrides,
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
@@ -669,13 +708,39 @@ Future<void> openSampleApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await _settle(tester);
   for (final target in taps) {
     await _reveal(tester, target);
     await tester.tap(target);
-    await tester.pumpAndSettle();
+    await _settle(tester);
   }
   await gesture?.call(tester);
+}
+
+/// Waits for the photos too: they are only read outside of a test's own time.
+Future<void> _settle(WidgetTester tester) async {
+  // Not until all is still: something may turn as long as a photo isn't there.
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await _loadPhotos(tester);
+  await tester.pumpAndSettle();
+  // Those that came with the rest of the page.
+  await _loadPhotos(tester);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _loadPhotos(WidgetTester tester) async {
+  final photos = find.byWidgetPredicate(
+    (widget) => widget is Image && widget.image is! NetworkImage,
+  );
+  if (photos.evaluate().isEmpty) return;
+  await tester.runAsync(
+    () => Future.wait([
+      for (final photo in photos.evaluate())
+        // Not all of them are real.
+        precacheImage((photo.widget as Image).image, photo, onError: (_, _) {}),
+    ]),
+  );
 }
 
 Future<void> _reveal(WidgetTester tester, Finder target) async {
@@ -684,7 +749,7 @@ Future<void> _reveal(WidgetTester tester, Finder target) async {
     await tester.scrollUntilVisible(target, 100, scrollable: _page, maxScrolls: 100);
   }
   await tester.ensureVisible(target);
-  await tester.pumpAndSettle();
+  await _settle(tester);
 }
 
 /// What scrolls the whole screen. A text field scrolls too, but sideways.
@@ -702,6 +767,14 @@ Finder _records(String title) =>
     find.descendant(of: find.byType(DailyCard), matching: find.text(title));
 
 final _petMenu = find.byTooltip('Autres actions');
+
+/// The photos of Rex.
+const _album = '/pets/rex/album';
+
+/// One of them, by its name.
+Finder _photoOf(String name) => find.byWidgetPredicate(
+  (widget) => widget is AlbumThumbnail && widget.photo.name == name,
+);
 
 /// Everything done for Rex.
 const _history = '/pets/rex/historique';
@@ -780,7 +853,7 @@ typedef Gesture = Future<void> Function(WidgetTester tester);
 Gesture _hold(Finder target) => (tester) async {
   if (target.hitTestable().evaluate().isEmpty) await _reveal(tester, target);
   await tester.longPress(target);
-  await tester.pumpAndSettle();
+  await _settle(tester);
 };
 
 /// Slides what is under [target] by [distance], and stays there.
@@ -800,6 +873,7 @@ final heldScreens = <String, ((String, List<Finder>), Gesture)>{
     _hold(find.textContaining('32,4 kg').last),
   ),
   'geste_document': (('/', [_rex, find.text('Documents')]), _hold(find.text('Ordonnance.pdf'))),
+  'geste_photo': ((_album, []), _hold(_photoOf('Photo du 6 déc. 2026').first)),
   'geste_veto': (('/vets', []), _hold(find.text('Clinique des Lilas'))),
 };
 
@@ -935,6 +1009,16 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'sac_de_croquettes': ('/', [_rex, _records('Ration'), find.text('Corriger')]),
   'sac_rachete': ('/', [_rex, _records('Ration'), find.text('Racheté')]),
   'documents': ('/', [_rex, find.text('Documents')]),
+  'album': (_album, []),
+  'album_photo': (_album, [_photoOf('Première neige').first]),
+  'album_vide': ('/pets/mia/album', []),
+  'formulaire_photo': (
+    _album,
+    [_photoOf('Première neige').first, find.byTooltip("Plus d'actions"), find.text('Modifier')],
+  ),
+  'son_annee': (_album, [find.text('Rex en 2026')]),
+  // The photos to choose from.
+  'son_annee_photos': (_album, [find.text('Rex en 2026'), _photoOf('Photo du 5 avr. 2026')]),
   'options_document': (
     '/',
     [_rex, find.text('Documents'), find.byTooltip('Options de Ordonnance.pdf')],

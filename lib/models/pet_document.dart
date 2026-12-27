@@ -1,3 +1,5 @@
+import '../formatting.dart';
+
 /// What a document can come with, by its name in the database.
 enum DocumentSource {
   vaccination('vaccination'),
@@ -13,7 +15,8 @@ enum DocumentSource {
       values.where((source) => source.json == json).firstOrNull;
 }
 
-/// A prescription, test result or any other paper, as a photo or a PDF.
+/// A prescription, test result or any other paper, as a photo or a PDF. Also a photo of the
+/// pet's album: see album.dart, which tells one from the other.
 class PetDocument {
   const PetDocument({
     required this.id,
@@ -23,6 +26,7 @@ class PetDocument {
     required this.mimeType,
     required this.createdAt,
     this.record,
+    this.takenOn,
   });
 
   final String id;
@@ -37,6 +41,19 @@ class PetDocument {
   /// What it came with, if anything. That record may be gone since: documents
   /// are kept when it is deleted.
   final DocumentRecord? record;
+
+  /// When a photo of the album was taken. Null for a paper.
+  final DateTime? takenOn;
+
+  /// What a photo of the album is called: its [caption], or its day without one.
+  static String nameOfPhoto(DateTime takenOn, {String? caption}) =>
+      caption ?? 'Photo du ${shortDate(takenOn)}';
+
+  /// What someone wrote about a photo of the album.
+  String? get caption => switch (takenOn) {
+    final takenOn? when name != nameOfPhoto(takenOn) => name,
+    _ => null,
+  };
 
   bool get isImage => mimeType.startsWith('image/');
 
@@ -58,6 +75,7 @@ class PetDocument {
       (final source?, final String id) => (source: source, id: id),
       _ => null,
     },
+    takenOn: json['taken_on'] == null ? null : DateTime.parse(json['taken_on'] as String),
   );
 }
 

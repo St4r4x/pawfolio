@@ -69,6 +69,9 @@ String withAmount(String name, String? amount) => amount == null ? name : '$name
 /// "19 novembre 2025"
 String fullDate(DateTime date) => '${_day(date)} ${_months[date.month - 1]} ${date.year}';
 
+/// "novembre"
+String monthName(DateTime date) => _months[date.month - 1];
+
 /// "novembre 2025"
 String monthLabel(DateTime date) => '${_months[date.month - 1]} ${date.year}';
 

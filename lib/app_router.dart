@@ -11,6 +11,7 @@ import 'auth_redirect.dart';
 import 'motion.dart';
 import 'providers/account_provider.dart';
 import 'providers/password_recovery_provider.dart';
+import 'screens/album/album_screen.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
@@ -42,6 +43,7 @@ import 'screens/ration/ration_screen.dart';
 import 'screens/tag/tag_screen.dart';
 import 'screens/travel/travel_screen.dart';
 import 'screens/vets/vets_screen.dart';
+import 'screens/year/year_screen.dart';
 import 'widgets/ready_sheet.dart';
 import 'widgets/page_column.dart';
 
@@ -58,6 +60,7 @@ final _petScreens = <String, Widget Function(String petId)>{
   'depenses': (petId) => ExpensesScreen(petId: petId),
   'ration': (petId) => RationScreen(petId: petId),
   'documents': (petId) => DocumentsScreen(petId: petId),
+  'album': (petId) => AlbumScreen(petId: petId),
   'historique': (petId) => HistoryScreen(petId: petId),
   'perdu': (petId) => LostPetScreen(petId: petId),
   'voyage': (petId) => TravelScreen(petId: petId),
@@ -202,6 +205,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/pets/:id',
         pageBuilder: (context, state) =>
             _page(context, state, PetDetailScreen(petId: state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/pets/:id/annee',
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          YearScreen(
+            petId: state.pathParameters['id']!,
+            year: int.tryParse(state.uri.queryParameters['de'] ?? ''),
+          ),
+        ),
       ),
       for (final MapEntry(key: path, value: screen) in _petScreens.entries)
         GoRoute(

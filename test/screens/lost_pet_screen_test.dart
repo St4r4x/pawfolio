@@ -10,7 +10,7 @@ import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/link_opener_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
-import 'package:pawfolio/providers/poster_sharer_provider.dart';
+import 'package:pawfolio/providers/picture_sharer_provider.dart';
 import 'package:pawfolio/screens/lost/lost_pet_screen.dart';
 import 'package:pawfolio/screens/lost/lost_poster.dart';
 import 'package:pawfolio/widgets/labeled_field.dart';
@@ -89,7 +89,7 @@ void main() {
           petsProvider.overrideWith((ref) async => pets),
           clockProvider.overrideWithValue(() => DateTime(2026, 12, 24, 15)),
           linkOpenerProvider.overrideWithValue((link) async => opened.add(link)),
-          posterSharerProvider.overrideWithValue((png, name) async {
+          pictureSharerProvider.overrideWithValue((png, name) async {
             if (failure case final failure?) throw failure;
             shared.add((png, name));
           }),
@@ -140,7 +140,7 @@ void main() {
 
     await share(tester);
     final (png, name) = shared.single;
-    expect(name, 'Rex');
+    expect(name, 'Rex, perdu');
     final picture = ByteData.sublistView(png);
     // A PNG says how large it is right after its signature: twice an A4 sheet in points.
     expect((picture.getUint32(16), picture.getUint32(20)), (1190, 1684));

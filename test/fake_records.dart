@@ -342,7 +342,12 @@ class FakeDocuments implements DocumentsRepository {
   ];
 
   @override
-  Future<void> add(PickedDocument file, {required String petId, DocumentRecord? record}) async {
+  Future<void> add(
+    PickedDocument file, {
+    required String petId,
+    DocumentRecord? record,
+    DateTime? takenOn,
+  }) async {
     _attempt();
     rows.add(
       PetDocument(
@@ -353,14 +358,25 @@ class FakeDocuments implements DocumentsRepository {
         mimeType: file.type.mimeType,
         createdAt: DateTime(2026, 12, 24),
         record: record,
+        takenOn: takenOn,
       ),
     );
   }
 
   @override
-  Future<void> rename(PetDocument document, String name) async {
+  Future<void> rename(PetDocument document, String name) async => _change(document, name: name);
+
+  @override
+  Future<void> describe(PetDocument photo, {required DateTime takenOn, String? caption}) async =>
+      _change(
+        photo,
+        name: PetDocument.nameOfPhoto(takenOn, caption: caption),
+        takenOn: takenOn,
+      );
+
+  void _change(PetDocument document, {required String name, DateTime? takenOn}) {
     _attempt();
-    rows[rows.indexOf(document)] = PetDocument(
+    rows[rows.indexWhere((row) => row.id == document.id)] = PetDocument(
       id: document.id,
       petId: document.petId,
       name: name,
@@ -368,6 +384,7 @@ class FakeDocuments implements DocumentsRepository {
       mimeType: document.mimeType,
       createdAt: document.createdAt,
       record: document.record,
+      takenOn: takenOn,
     );
   }
 
@@ -380,7 +397,7 @@ class FakeDocuments implements DocumentsRepository {
   @override
   Future<Uint8List> download(String path) async {
     _attempt();
-    return utf8.encode(path);
+    return onPhone[path] ?? utf8.encode(path);
   }
 
   @override

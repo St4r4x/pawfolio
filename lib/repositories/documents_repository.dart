@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../date_only.dart';
 import '../documents.dart';
 import '../error_message.dart';
 import '../models/pet_document.dart';
@@ -40,8 +41,14 @@ class DocumentsRepository {
     return rows.map(PetDocument.fromJson).toList();
   }
 
-  /// Sends [file], for a pet as a whole or for one of its records.
-  Future<void> add(PickedDocument file, {required String petId, DocumentRecord? record}) async {
+  /// Sends [file], for a pet as a whole or for one of its records, or for its album when it is
+  /// a photo that was [takenOn] some day.
+  Future<void> add(
+    PickedDocument file, {
+    required String petId,
+    DocumentRecord? record,
+    DateTime? takenOn,
+  }) async {
     // In the folder of the pet's owner, who may be someone else in the household:
     // the file stays with the pet when they part.
     final pet = await _client.from('pets').select('owner_id').eq('id', petId).single();
@@ -59,6 +66,8 @@ class DocumentsRepository {
         'name': file.name,
         'path': path,
         'mime_type': file.type.mimeType,
+        // Not said about a paper.
+        if (takenOn != null) 'taken_on': dateOnly(takenOn),
       });
     } catch (_) {
       // Nothing would ever show the file.
@@ -70,6 +79,17 @@ class DocumentsRepository {
 
   Future<void> rename(PetDocument document, String name) async {
     await _client.from('documents').update({'name': name}).eq('id', document.id);
+  }
+
+  /// Changes what is said about a [photo] of the album.
+  Future<void> describe(PetDocument photo, {required DateTime takenOn, String? caption}) async {
+    await _client
+        .from('documents')
+        .update({
+          'name': PetDocument.nameOfPhoto(takenOn, caption: caption),
+          'taken_on': dateOnly(takenOn),
+        })
+        .eq('id', photo.id);
   }
 
   Future<void> delete(PetDocument document) async {
@@ -111,11 +131,18 @@ class DocumentsRepository {
     return _onPhone(() => _phone.locate(path));
   }
 
+  /// A prescription is of use without a connection, more than a photo.
+  static int _byNeed(PetDocument a, PetDocument b) => switch ((a.takenOn, b.takenOn)) {
+    (null, _?) => -1,
+    (_?, null) => 1,
+    _ => b.createdAt.compareTo(a.createdAt),
+  };
+
   bool _isKeeping = false;
   int _left = _allowance;
 
-  /// Keeps [documents] on the phone, the latest first, and forgets all the others. What
-  /// can't be downloaded this time will be the next.
+  /// Keeps [documents] on the phone, the papers before the album and the latest first, and
+  /// forgets all the others. What can't be downloaded this time will be the next.
   Future<void> keepAll(Iterable<PetDocument> documents) async {
     if (_isKeeping) return;
     _isKeeping = true;
@@ -125,7 +152,7 @@ class DocumentsRepository {
       final wanted = {
         for (final document in [
           ...documents,
-        ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)))
+        ]..sort(_byNeed))
           document.path,
       };
       await _onPhone(() => _phone.remove(there.difference(wanted)));

@@ -1,7 +1,4 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,7 +8,7 @@ import '../../models/pet.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/link_opener_provider.dart';
 import '../../providers/pets_provider.dart';
-import '../../providers/poster_sharer_provider.dart';
+import '../../providers/picture_sharer_provider.dart';
 import '../../widgets/add_bar.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
@@ -137,7 +134,7 @@ class _LostPetState extends ConsumerState<_LostPet> {
       _error = null;
       _busy = true;
     });
-    final share = ref.read(posterSharerProvider);
+    final share = ref.read(pictureSharerProvider);
     final awaited = _photo;
     try {
       await _photoReady;
@@ -150,15 +147,8 @@ class _LostPetState extends ConsumerState<_LostPet> {
         }
         return;
       }
-      // With the last letters typed.
-      await WidgetsBinding.instance.endOfFrame;
-      final poster = _posterKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (poster == null) return;
-      // Enough to be printed, and light enough to be sent.
-      final image = await poster.toImage(pixelRatio: 2);
-      final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      await share(png!.buffer.asUint8List(), widget.pet.name);
+      final png = await pictureOf(_posterKey);
+      if (png != null) await share(png, '${widget.pet.name}, perdu');
     } catch (error) {
       if (mounted) setState(() => _error = errorMessage(error));
     } finally {

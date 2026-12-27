@@ -4,6 +4,7 @@ import '../../heats.dart';
 import '../../models/pet.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
+import '../album/album_photo_form.dart';
 import 'care_routine_form.dart';
 import 'expense_form.dart';
 import 'heat_form.dart';
@@ -13,17 +14,17 @@ import 'vaccination_form.dart';
 import 'vet_visit_form.dart';
 import 'weight_form.dart';
 
-/// Asks what to add, then opens its form. With several [pets] it can be for, which one
+/// Asks what to add, then opens its form, or the camera for a photo. With several [pets] it can be for, which one
 /// comes first.
 Future<void> showAddSheet(BuildContext context, List<Pet> pets) async {
-  final form = await showModalBottomSheet<Widget>(
+  final add = await showModalBottomSheet<Future<void> Function(BuildContext)>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (_) => _AddSheet(pets),
   );
-  if (form != null && context.mounted) await showFormSheet(context, form);
+  if (add != null && context.mounted) await add(context);
 }
 
 class _AddSheet extends StatefulWidget {
@@ -37,6 +38,13 @@ class _AddSheet extends StatefulWidget {
 
 class _AddSheetState extends State<_AddSheet> {
   late Pet _pet = widget.pets.first;
+
+  /// Closes the sheet first: [add] has its own.
+  Widget _choice(IconData icon, String label, Future<void> Function(BuildContext) add) => ListTile(
+    leading: Icon(icon),
+    title: Text(label),
+    onTap: () => Navigator.of(context).pop(add),
+  );
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -71,11 +79,12 @@ class _AddSheetState extends State<_AddSheet> {
             if (canBeInHeat(_pet)) (Icons.female, 'Des chaleurs', HeatForm(petId: _pet.id)),
             (Icons.savings_outlined, 'Une dépense', ExpenseForm(petId: _pet.id)),
           ])
-            ListTile(
-              leading: Icon(icon),
-              title: Text(label),
-              onTap: () => Navigator.of(context).pop(form),
-            ),
+            _choice(icon, label, (context) => showFormSheet(context, form)),
+          _choice(
+            Icons.add_a_photo_outlined,
+            'Une photo pour son album',
+            (context) => addToAlbum(context, _pet.id),
+          ),
           const SizedBox(height: 8),
         ],
       ),

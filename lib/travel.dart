@@ -1,3 +1,4 @@
+import 'album.dart';
 import 'formatting.dart';
 import 'models/pet.dart';
 import 'models/pet_document.dart';
@@ -159,7 +160,7 @@ List<TravelStep> travelSteps(
 
 /// The scans of a passport among [documents], by their name.
 List<PetDocument> passportsIn(List<PetDocument> documents) => [
-  for (final document in documents)
+  for (final document in papersIn(documents))
     if (plainText(document.name).contains('passeport')) document,
 ];
 

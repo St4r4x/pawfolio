@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../album.dart';
 import '../../../data/foods.dart';
 import '../../../formatting.dart';
 import '../../../models/pet.dart';
@@ -44,7 +45,7 @@ class PetTools extends ConsumerWidget {
       (
         icon: Icons.folder_open_outlined,
         label: 'Documents',
-        detail: switch (records.documents.length) {
+        detail: switch (papersIn(records.documents).length) {
           0 => null,
           1 => '1 fichier',
           final count => '$count fichiers',
