@@ -6,7 +6,8 @@ base. Rien ici ne coûte d'argent.
 # Point design, après la 1.13.0
 
 Les pages ont grandi à chaque lot : la fiche d'un animal faisait près de quatre écrans, et tout y
-était en couleur. Trois lots, sans toucher à la base.
+était en couleur. Trois lots, sans toucher à la base, publiés
+ensemble en 1.14.0.
 
 ## Lot 1 : les trois pages qu'on ouvre le plus. **Fait**
 
@@ -28,9 +29,7 @@ Les pages ont grandi à chaque lot : la fiche d'un animal faisait près de quatr
 - **Bout de ligne** : une flèche si une page s'ouvre, une autre icône si on sort de Pawfolio, et
   sinon rien. Toucher la ligne la modifie.
 
-## Lot 3 : le reste
-
-**Fait**, à publier avec les deux autres lots.
+## Lot 3 : le reste. **Fait**
 
 - **Profil** en sous-pages : notifications, foyer, données, compte. Chaque ligne dit déjà
   l'essentiel : l'heure des rappels, avec qui on partage, la date de la dernière sauvegarde.

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-27
+
 ### Changed
 - "Urgence" shows one number to call, in red, the right one for the time it is: a clinic known to
   be closed gives way to its number for emergencies. What to tell whoever answers is just below.

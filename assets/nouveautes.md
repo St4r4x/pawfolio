@@ -1,3 +1,12 @@
+# 1.14.0
+- **Des pages plus courtes** : la fiche de ton animal tient en quatre parties, sa santé, son quotidien, son identité et le pratique.
+- **Urgence** : un seul numéro à appeler, le bon selon l'heure. Ce qu'il faut dire au téléphone est juste en dessous.
+- **Des formulaires plus rapides** : ce qui sert rarement est rangé sous « Plus de détails ».
+- **Supprimer** : c'est dans le menu « … » en haut du formulaire, loin de « Enregistrer ».
+- **Tes vétos** : la carte dit s'ils sont ouverts. Touche-la pour les horaires, le site et le numéro de garde.
+- **Profil** : notifications, foyer, données et compte ont chacun leur page.
+- **Sur un ordinateur** : les pages restent au milieu de l'écran.
+
 # 1.13.0
 - **Le sac de croquettes** : combien de jours il va tenir, et un rappel pour en racheter à temps. C'est sur la page « Ration ».
 - **Recadre sa photo** : au moment de la choisir, ou plus tard depuis « Modifier ».
