@@ -1,3 +1,9 @@
+# 1.11.0
+- **Une prise oubliée ?** Si personne ne l'a cochée, elle est redite une demi-heure après. Ça se règle dans Profil.
+- **Maladies chroniques** : note-les sur sa fiche. Elles s'affichent dans « Urgence », sur la fiche de garde et dans le PDF pour le véto.
+- **Sauvegarder** : tout ton carnet dans un fichier, photos et documents compris, à ranger où tu veux.
+- **Remettre une sauvegarde** : ce qui te manque revient, sans rien changer à ce qui est déjà là.
+
 # 1.10.0
 - **Glisse un rappel** : vers la droite quand c'est fait, vers la gauche pour le reporter.
 - **Glisse pour supprimer** : un soin, une pesée ou une dépense s'efface vers la gauche. « Annuler » le fait revenir.

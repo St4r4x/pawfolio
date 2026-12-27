@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-27
+
 ### Added
 - "Sauvegarder", in the profile, puts everything in one file: the records, the photos and the
   documents. "Remettre une sauvegarde" adds back what the account no longer has, pet by pet, and
