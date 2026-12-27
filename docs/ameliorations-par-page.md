@@ -3,6 +3,64 @@
 Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier. 🗄️ = demande une mise à jour de la
 base. Rien ici ne coûte d'argent.
 
+# Troisième revue, après la 1.10.0
+
+À partir des captures, du code et des signalements reçus : aucun plantage à ce jour. Rien n'est
+encore décidé. 🗄️ demande toujours l'accord avant de toucher à la base.
+
+## Ce qui manque ou fragilise
+
+- ⭐ 🟡 **Une prise oubliée n'est annoncée qu'une fois.** Un vaccin en retard revient trois jours
+  après, pas une prise. La redire 30 minutes plus tard tant qu'elle n'est pas cochée. Sur iPhone,
+  la fonction `push` est à mettre à jour aussi.
+- ⭐ 🟡 **Aucune sauvegarde qu'on puisse remettre.** « Exporter toutes mes données » laisse les
+  documents de côté, et rien ne relit cet export. L'offre gratuite de Supabase ne donne pas non
+  plus de sauvegarde à télécharger. Tout exporter dans un seul fichier, documents compris, et
+  savoir le remettre.
+- 🟡 **La version web sur un ordinateur.** Elle s'étire sur toute la largeur. Limiter la largeur, et
+  passer les onglets sur le côté.
+- 🟢 **Toutes les lignes du journal ont la même icône.** Une par symptôme se repère plus vite.
+
+## Rappels
+
+- ⭐ 🟡 🗄️ **Soins courants** : griffes, brossage, dents, oreilles, bain, litière, au rythme choisi.
+  Il faut aujourd'hui les déguiser en traitement « Autre ».
+- 🟢 « Ne plus me le rappeler » dans le menu d'un rappel. Il faut ouvrir le vaccin ou le traitement
+  et choisir « Aucun ».
+- 🟡 Première année d'un chiot ou d'un chaton : proposer les dates de ses vaccins, à confirmer avec
+  le véto. Demande des sources à relire une fois par an.
+
+## Au quotidien, à plusieurs
+
+- ⭐ 🟡 🗄️ **« A-t-il mangé ? »** : cocher un repas ou une sortie, et voir qui l'a fait et à quelle
+  heure, comme pour une prise. Évite de le nourrir deux fois.
+- 🟡 🗄️ **Le sac de croquettes** : la ration est connue, donc aussi le nombre de jours qu'il reste,
+  avec un rappel pour en racheter.
+- 🔴 🗄️ **Accès pour la personne qui le garde** : voir et cocher pendant les dates de la garde, puis
+  plus rien. Le foyer donne tout, sans date de fin.
+
+## Fiche d'un animal
+
+- ⭐ 🟢 🗄️ **Maladies chroniques** (diabète, épilepsie, reins), à côté des allergies. À retrouver dans
+  « À dire au téléphone », la fiche de garde et le PDF.
+- 🟢 🗄️ Le numéro de tatouage, pour ceux qui n'ont pas de puce.
+- 🟢 Recadrer la photo : seul le centre se voit, ce qui peut couper la tête.
+- 🟡 🗄️ Album : une photo de temps en temps, pour le voir grandir.
+- 🟢 QR code pour sa médaille, avec le numéro à appeler. Se lit sans Pawfolio ni réseau.
+- 🟡 « Son année » : une image à partager, avec son poids, ses rendez-vous et ses photos.
+
+## Journal et poids
+
+- ⭐ 🟡 🗄️ **Une courte vidéo** dans le journal : une boiterie, une toux ou une convulsion se
+  montrent mieux qu'elles ne s'écrivent. À limiter en durée : le stockage gratuit est petit.
+- 🟡 Sa silhouette : trop maigre, bien, trop rond, avec des dessins. La balance seule ne le dit pas,
+  et la ration en dépend.
+
+## Dépenses et vétérinaires
+
+- 🟢 🗄️ « Remboursé par l'assurance », sur une dépense, avec ce qui reste à charge dans l'année.
+- 🟢 Le site d'un véto quand OpenStreetMap le connaît, souvent pour prendre rendez-vous en ligne.
+
 # Gestes, après la 1.9.0
 
 - 🟡 Glisser un rappel : à droite « Fait », à gauche « Reporter ». **Fait**, expliqué une fois en
