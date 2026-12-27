@@ -60,6 +60,7 @@ void main() {
       'neutered': false,
       'microchip': '250269812345678',
       'allergies': 'Poulet',
+      'conditions': 'Diabète',
       'target_weight_min': 30,
       'target_weight_max': 33.5,
     };
@@ -67,7 +68,7 @@ void main() {
     expect(pet.targetWeight, (min: 30.0, max: 33.5));
 
     final sent = pet.toInsertJson(ownerId: 'u1');
-    for (final key in ['sex', 'neutered', 'microchip', 'allergies']) {
+    for (final key in ['sex', 'neutered', 'microchip', 'allergies', 'conditions']) {
       expect(sent[key], row[key], reason: key);
     }
     // Sent as null, it would be erased each time the pet is edited.
@@ -85,6 +86,7 @@ void main() {
       'died_on': '2026-12-03',
       'weigh_every': 'month',
       'weighing_from': '2026-12-01',
+      'conditions': 'Diabète',
     });
     expect(pet.birthDateApproximate, isTrue);
     expect(pet.isInMemory, isTrue);
@@ -93,6 +95,7 @@ void main() {
     final changed = pet.withCare((meals: 'Croquettes', habits: null, contact: null));
     expect(changed.diedOn, pet.diedOn);
     expect(changed.weighing, pet.weighing);
+    expect(changed.conditions, 'Diabète');
     expect(changed.birthDateApproximate, isTrue);
 
     final sent = pet.toInsertJson(ownerId: 'u1');

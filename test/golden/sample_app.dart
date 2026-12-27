@@ -85,6 +85,7 @@ final _pets = [
     neutered: true,
     microchip: '250269812345678',
     allergies: 'Poulet',
+    conditions: 'Arthrose de la hanche',
     targetWeight: (min: 30, max: 32),
     weighing: (every: WeighingRhythm.month, from: DateTime(2026, 12, 2)),
     care: (

@@ -103,7 +103,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
               ),
           ],
         ),
-        if (pet.allergies case final allergies?) style.allergies(allergies),
+        ?style.warnings(pet),
         if (nothing)
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 16),

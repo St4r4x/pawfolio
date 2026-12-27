@@ -139,8 +139,8 @@ class _CareSheetFormState extends ConsumerState<CareSheetForm> {
       onSave: _send,
       fields: [
         Text(
-          'Une page à envoyer à la personne qui garde ${widget.pet.name}. Ses allergies et ses '
-          'traitements prévus y sont déjà.',
+          'Une page à envoyer à la personne qui garde ${widget.pet.name}. Ses allergies, ses '
+          'maladies et ses traitements prévus y sont déjà.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         _writtenField('Repas', _meals, "Deux fois par jour, 150 g, croquettes sous l'évier"),

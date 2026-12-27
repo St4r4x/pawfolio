@@ -29,6 +29,7 @@ const _rex = Pet(
   breed: 'Beagle',
   sex: 'male',
   allergies: 'Poulet',
+  conditions: 'Diabète',
 );
 const _kiwi = Pet(id: 'kiwi', ownerId: 'u1', name: 'Kiwi', species: 'bird');
 
@@ -313,6 +314,7 @@ void main() {
     expect(find.text('Chien, Beagle, mâle'), findsOneWidget);
     expect(find.text('12,5 kg, le 2 déc. 2026'), findsOneWidget);
     expect(find.text('Poulet'), findsOneWidget);
+    expect(find.text('Diabète'), findsOneWidget);
     expect(
       find.text('Cardalis, 1 comprimé, en cours\nMilbemax, le 20 déc. 2026'),
       findsOneWidget,
@@ -326,7 +328,8 @@ void main() {
     await tap(tester, 'Kiwi');
     expect(find.text('Oiseau'), findsOneWidget);
     expect(find.text('35 g, le 3 déc. 2026'), findsOneWidget);
-    expect(find.text('Aucune notée'), findsOneWidget);
+    // Allergies, then conditions.
+    expect(find.text('Aucune notée'), findsNWidgets(2));
     expect(find.text('Aucun noté'), findsOneWidget);
     expect(find.text('Dans son journal'), findsNothing);
   });

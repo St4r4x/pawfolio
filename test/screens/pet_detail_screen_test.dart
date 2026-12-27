@@ -272,12 +272,14 @@ void main() {
           neutered: true,
           microchip: '250269812345678',
           allergies: 'Poulet',
+          conditions: 'Diabète',
         ),
         records: FakeRecords(),
       );
 
       expect(find.text('Mâle, stérilisé'), findsOneWidget);
       expect(find.text('Poulet'), findsOneWidget);
+      expect(find.text('Diabète'), findsOneWidget);
       expect(find.text("Compléter l'identité"), findsNothing);
 
       await tester.tap(find.text('250 269 812 345 678'));

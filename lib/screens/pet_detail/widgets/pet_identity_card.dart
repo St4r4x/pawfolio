@@ -42,7 +42,7 @@ class PetIdentityCard extends StatelessWidget {
     );
 
     final sex = sexLabel(pet);
-    final Pet(:allergies, :microchip) = pet;
+    final Pet(:allergies, :conditions, :microchip) = pet;
     return TileCard(
       tiles: [
         if (pet.isInMemory)
@@ -55,6 +55,8 @@ class PetIdentityCard extends StatelessWidget {
             onTap: () => showFormSheet(context, MemoryForm(pet: pet)),
           ),
         if (allergies != null) tile(Icons.warning_amber_outlined, allergies, 'Allergies'),
+        if (conditions != null)
+          tile(Icons.monitor_heart_outlined, conditions, 'Maladies chroniques'),
         if (sex != null) tile(Icons.pets_outlined, sex, 'Sexe'),
         if (microchip != null)
           tile(
@@ -69,7 +71,7 @@ class PetIdentityCard extends StatelessWidget {
               messenger.showSnackBar(const SnackBar(content: Text('Numéro de puce copié')));
             },
           ),
-        if (allergies == null && sex == null && microchip == null && !pet.isInMemory)
+        if ((allergies ?? conditions ?? sex ?? microchip) == null && !pet.isInMemory)
           tile(
             Icons.badge_outlined,
             "Compléter l'identité",

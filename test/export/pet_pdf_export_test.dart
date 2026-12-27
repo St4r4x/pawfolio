@@ -10,6 +10,7 @@ import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/weight_entry.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 void main() {
   // The font comes with the app.
@@ -23,6 +24,30 @@ void main() {
     expect(clean('⅓ comprimé'), '1/3 comprimé');
     expect(clean('1⅓ comprimé'), '1 1/3 comprimé');
     expect(clean('2 ⅛ ml'), '2 1/8 ml');
+  });
+
+  test('allergies and conditions stand out together, when there are any', () async {
+    final style = await PdfStyle.load();
+    String? warnings({String? allergies, String? conditions}) {
+      final box = style.warnings(
+        Pet(
+          id: 'p1',
+          ownerId: 'u1',
+          name: 'Rex',
+          species: 'dog',
+          allergies: allergies,
+          conditions: conditions,
+        ),
+      );
+      return ((box as pw.Container?)?.child as pw.Text?)?.text.toPlainText();
+    }
+
+    expect(warnings(), isNull);
+    expect(warnings(conditions: 'Diabète 🙂'), 'Maladies chroniques : Diabète');
+    expect(
+      warnings(allergies: 'Poulet', conditions: 'Diabète'),
+      'Allergies : Poulet\nMaladies chroniques : Diabète',
+    );
   });
 
   test('buildPetExportPdf produces a non-empty PDF for a pet with and without records', () async {
