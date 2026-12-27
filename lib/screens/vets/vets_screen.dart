@@ -157,7 +157,6 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: 'Adresse ou ville',
-                      fillColor: Theme.of(context).colorScheme.surfaceContainer,
                       suffixIcon: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

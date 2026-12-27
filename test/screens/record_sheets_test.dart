@@ -11,6 +11,7 @@ import 'package:pawfolio/screens/records/treatments_screen.dart';
 import 'package:pawfolio/screens/records/vaccinations_screen.dart';
 import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
+import 'package:pawfolio/widgets/record_tile.dart';
 
 import '../fake_records.dart';
 
@@ -114,7 +115,8 @@ void main() {
       await pumpScreen(tester, record.screen);
       final original = record.rows().single;
 
-      await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+      await tapAndSettle(tester, find.byType(RecordTile));
+      await tapAndSettle(tester, find.byTooltip("Plus d'actions"));
       await tapAndSettle(tester, find.text(record.delete));
 
       expect(record.rows(), isEmpty);
@@ -132,7 +134,8 @@ void main() {
 
   testWidgets('the undo message goes away on its own', (tester) async {
     await pumpScreen(tester, const VaccinationsScreen(petId: 'p1'));
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
+    await tapAndSettle(tester, find.byTooltip("Plus d'actions"));
     await tapAndSettle(tester, find.text('Supprimer ce vaccin'));
     expect(find.text('Vaccin supprimé'), findsOneWidget);
 
@@ -155,7 +158,8 @@ void main() {
       ),
     );
     await tapAndSettle(tester, find.text('Ouvrir'));
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
+    await tapAndSettle(tester, find.byTooltip("Plus d'actions"));
     await tapAndSettle(tester, find.text('Supprimer ce vaccin'));
     final undo = tester.widget<SnackBarAction>(find.byType(SnackBarAction));
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
@@ -171,7 +175,8 @@ void main() {
     records.vaccinations.failure = Exception('PGRST301');
     await pumpScreen(tester, const VaccinationsScreen(petId: 'p1'));
 
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
+    await tapAndSettle(tester, find.byTooltip("Plus d'actions"));
     await tapAndSettle(tester, find.text('Supprimer ce vaccin'));
 
     expect(records.vaccinations.rows, hasLength(1));
@@ -183,7 +188,7 @@ void main() {
     records.vetVisits.failure = Exception('PGRST301');
     await pumpScreen(tester, const VetVisitsScreen(petId: 'p1'));
 
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
     await tapAndSettle(tester, find.text('Enregistrer'));
 
     expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
@@ -194,7 +199,8 @@ void main() {
     await pumpScreen(tester, const VaccinationsScreen(petId: 'p1'));
 
     await tapAndSettle(tester, find.text('Ajouter'));
-    expect(find.textContaining('Supprimer'), findsNothing);
+    // There is nothing to delete yet.
+    expect(find.byTooltip("Plus d'actions"), findsNothing);
     await tester.enterText(find.byType(TextField).first, 'CHPPiL');
     await tapAndSettle(tester, find.text('Enregistrer'));
 
@@ -205,7 +211,7 @@ void main() {
   testWidgets('a vaccination reminder can be removed', (tester) async {
     await pumpScreen(tester, const VaccinationsScreen(petId: 'p1'));
 
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
     await tapAndSettle(tester, find.text('Aucun'));
     expect(find.text('Pas de rappel'), findsOneWidget);
     await tapAndSettle(tester, find.text('Enregistrer'));
@@ -219,7 +225,7 @@ void main() {
   ) async {
     await pumpScreen(tester, const VaccinationsScreen(petId: 'p1'));
 
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
     await tester.enterText(find.widgetWithText(TextField, 'Bien toléré'), 'Lot A12');
     await tapAndSettle(tester, find.text('Enregistrer'));
 
@@ -229,7 +235,7 @@ void main() {
   testWidgets('a treatment reminder can be removed', (tester) async {
     await pumpScreen(tester, const TreatmentsScreen(petId: 'p1'));
 
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
     await tapAndSettle(tester, find.text('Aucun'));
     await tapAndSettle(tester, find.text('Enregistrer'));
 
@@ -265,12 +271,12 @@ void main() {
     await pumpScreen(tester, const VaccinationsScreen(petId: 'p1'));
     expect(find.textContaining('Bien toléré'), findsOneWidget);
 
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
     await tester.enterText(find.widgetWithText(TextField, 'Bien toléré'), 'Lot A12');
     await tapAndSettle(tester, find.text('Enregistrer'));
     expect(records.vaccinations.rows.single.notes, 'Lot A12');
 
-    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.byType(RecordTile));
     await tester.enterText(find.widgetWithText(TextField, 'Lot A12'), ' ');
     await tapAndSettle(tester, find.text('Enregistrer'));
     expect(records.vaccinations.rows.single.notes, isNull);

@@ -177,6 +177,7 @@ void main() {
     expect(records.journal.rows.single.time, const TimeOfDay(hour: 7, minute: 40));
 
     await tap(tester, find.text('Toux'));
+    await tap(tester, find.byTooltip("Plus d'actions"));
     await tap(tester, find.text('Supprimer du journal'));
     expect(records.journal.rows, isEmpty);
     await tap(tester, find.text('Annuler'));

@@ -103,6 +103,14 @@ Future<void> pumpApp(
   await tester.pumpAndSettle();
 }
 
+/// What the form of a new pet folds away.
+Future<void> showDetails(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('Plus de détails'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Plus de détails'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> openEditForm(WidgetTester tester) async {
   await tester.tap(find.text('Rex'));
   await tester.pumpAndSettle();
@@ -223,7 +231,7 @@ void main() {
     }
 
     final age = find.descendant(
-      of: find.widgetWithText(LabeledField, 'Âge approximatif (facultatif)'),
+      of: find.widgetWithText(LabeledField, 'Âge approximatif'),
       matching: find.byType(TextField),
     );
     await tap('Je ne connais que son âge');
@@ -272,12 +280,6 @@ void main() {
     await pumpApp(tester, repo);
     await openEditForm(tester);
 
-    // Nothing to show there yet.
-    expect(find.text('Femelle').hitTestable(), findsNothing);
-    await tester.ensureVisible(find.text('Plus de détails'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Plus de détails'));
-    await tester.pumpAndSettle();
     final microchip = find.widgetWithText(TextField, '15 chiffres');
     await tester.ensureVisible(microchip);
     await tester.enterText(microchip, '25026981234567');
@@ -308,6 +310,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'Mia');
+    await showDetails(tester);
     await tester.enterText(find.byType(TextField).at(1), 'Siamois');
     // The breed autocomplete's suggestion overlay needs a settle cycle to
     // close before it stops intercepting taps on content below it.
@@ -446,6 +449,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'Rex');
+    await showDetails(tester);
     await tester.enterText(find.byType(TextField).at(1), 'Labra');
     await tester.pumpAndSettle();
 
@@ -467,6 +471,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.add).last);
     await tester.pumpAndSettle();
 
+    await showDetails(tester);
     await tester.enterText(find.byType(TextField).at(1), 'Siamois');
     await tester.pumpAndSettle();
 
@@ -482,6 +487,8 @@ void main() {
       final repo = _FakePetsRepository([pet])..deleteError = deleteError;
       await pumpApp(tester, repo);
       await openEditForm(tester);
+      await tester.tap(find.byTooltip("Plus d'actions"));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Supprimer Rex'));
       await tester.pumpAndSettle();
       expect(find.text('Supprimer Rex ?'), findsOneWidget);
@@ -515,7 +522,7 @@ void main() {
 
       expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
       expect(find.textContaining('PGRST301'), findsNothing);
-      expect(find.text('Supprimer Rex'), findsOneWidget);
+      expect(find.text('Modifier Rex'), findsOneWidget);
     });
   });
 
@@ -541,11 +548,16 @@ void main() {
     );
     await openEditForm(tester);
 
+    await tester.tap(find.byTooltip("Plus d'actions"));
+    await tester.pumpAndSettle();
+    expect(find.text('Garder en souvenir'), findsOneWidget);
     expect(find.text('Supprimer Rex'), findsNothing);
     expect(
       find.text('Seule la personne qui a ajouté Rex peut supprimer sa fiche.'),
       findsOneWidget,
     );
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Ajouter une photo'));
     await tester.pumpAndSettle();

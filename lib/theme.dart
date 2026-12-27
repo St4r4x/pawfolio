@@ -18,6 +18,7 @@ class _Palette {
     required this.field,
     required this.border,
     required this.grip,
+    required this.edge,
     required this.ink,
     required this.muted,
     required this.primary,
@@ -33,6 +34,10 @@ class _Palette {
   final Color field;
   final Color border;
   final Color grip;
+
+  /// Around a field: it lies on cards and pages of nearly the same color, and has to be found
+  /// without looking for it. Three times the contrast of what is behind it.
+  final Color edge;
   final Color ink;
   final Color muted;
   final Color primary;
@@ -98,6 +103,7 @@ const _light = _Palette(
   field: Color(0xFFF1EFED),
   border: Color(0xFFE8E4E2),
   grip: Color(0xFFCDC5C1),
+  edge: Color(0xFF958A85),
   ink: Color(0xFF1A1412),
   muted: Color(0xFF665B56),
   primary: Color(0xFFA13D26),
@@ -118,6 +124,7 @@ const _dark = _Palette(
   field: Color(0xFF2F2825),
   border: Color(0xFF372F2C),
   grip: Color(0xFF6B5E59),
+  edge: Color(0xFF7B6D68),
   ink: Color(0xFFF4EDEA),
   muted: Color(0xFFB9ACA6),
   primary: Color(0xFFE2836A),
@@ -213,7 +220,7 @@ TextTheme _buildTextTheme(_Palette p) {
 ThemeData _buildTheme(_Palette p) {
   final colors = _buildColorScheme(p);
   final text = _buildTextTheme(p);
-  OutlineInputBorder fieldBorder([BorderSide side = BorderSide.none]) =>
+  OutlineInputBorder fieldBorder(BorderSide side) =>
       OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: side);
 
   return ThemeData(
@@ -267,10 +274,10 @@ ThemeData _buildTheme(_Palette p) {
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: p.field,
+      fillColor: p.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      border: fieldBorder(),
-      enabledBorder: fieldBorder(),
+      border: fieldBorder(BorderSide(color: p.edge)),
+      enabledBorder: fieldBorder(BorderSide(color: p.edge)),
       focusedBorder: fieldBorder(BorderSide(color: p.primary, width: 2)),
       errorBorder: fieldBorder(BorderSide(color: p.status.late.strong)),
       focusedErrorBorder: fieldBorder(BorderSide(color: p.status.late.strong, width: 2)),

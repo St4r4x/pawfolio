@@ -15,6 +15,7 @@ import '../../../providers/household_provider.dart';
 import '../../../providers/moments_provider.dart';
 import '../../../providers/pet_records_provider.dart';
 import '../../../widgets/large_text.dart';
+import '../../../widgets/line_end.dart';
 import '../../../widgets/record_icons.dart';
 import '../../../widgets/record_tile.dart';
 import '../../../widgets/section_title.dart';
@@ -137,7 +138,6 @@ class _DailyTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final last = switch (this.last) {
       final last? => Text(
         last,
@@ -159,7 +159,7 @@ class _DailyTile extends StatelessWidget {
               children: [Text(title), Expanded(child: last)],
             ),
       subtitle: usesLargeText(context) ? last : null,
-      trailing: Icon(Icons.chevron_right, size: 20, color: muted),
+      trailing: const LineEnd.page(),
       onTap: () => context.push(path),
     );
   }

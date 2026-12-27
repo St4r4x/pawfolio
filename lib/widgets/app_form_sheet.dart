@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../error_message.dart';
 import '../providers/outbox_provider.dart';
 import '../providers/pets_provider.dart';
+import 'deletion.dart';
 import 'inline_error.dart';
 import 'pet_avatar.dart';
+import 'quick_action.dart';
 
 /// Opens [form], a widget built on [AppFormSheet], from the bottom of the
 /// screen. Returns whether it was saved.
@@ -28,6 +30,9 @@ const _minHeightForPinnedButton = 480.0;
 
 /// The frame every form shares: a title, the fields, and a save button that
 /// stays in view. Saving closes the sheet; a failure is explained inside it.
+///
+/// What else can be done, such as deleting, is in a menu at the top: a thumb on its way to
+/// the save button never meets it.
 class AppFormSheet extends ConsumerStatefulWidget {
   const AppFormSheet({
     required this.title,
@@ -36,7 +41,9 @@ class AppFormSheet extends ConsumerStatefulWidget {
     required this.onSave,
     this.petId,
     this.action = 'Enregistrer',
-    this.footer,
+    this.deletion,
+    this.actions = const [],
+    this.note,
     super.key,
   });
 
@@ -56,8 +63,14 @@ class AppFormSheet extends ConsumerStatefulWidget {
   /// The save button's label.
   final String action;
 
-  /// Below the save button: deleting, when editing.
-  final Widget? footer;
+  /// How to delete what is being changed. Null for something new.
+  final Deletion? deletion;
+
+  /// What else can be done, before deleting.
+  final List<QuickAction> actions;
+
+  /// Said at the end of the menu, such as why deleting isn't in it.
+  final String? note;
 
   @override
   ConsumerState<AppFormSheet> createState() => _AppFormSheetState();
@@ -103,6 +116,27 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
     }
   }
 
+  Future<void> _delete(Deletion deletion) async {
+    // Looked up before the sheet closes: "Annuler" is still on screen after
+    // this widget, and even the pet's page, are gone.
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await deletion.run(messenger, container);
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = errorMessage(error);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -127,7 +161,22 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Header(title: widget.title, petId: widget.petId),
+                _Header(
+                  title: widget.title,
+                  petId: widget.petId,
+                  actions: [
+                    ...widget.actions,
+                    if (widget.deletion case final deletion?)
+                      QuickAction(
+                        deletion.destructive ? Icons.delete_outline : Icons.undo,
+                        deletion.label,
+                        () => _delete(deletion),
+                        destructive: deletion.destructive,
+                      ),
+                  ],
+                  note: widget.note,
+                  enabled: !_saving,
+                ),
                 Flexible(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(vertical: 18),
@@ -143,9 +192,6 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
                   onPressed: _saving ? null : _save,
                   child: Text(_saving ? 'Un instant…' : widget.action),
                 ),
-                // Out of the way while typing, when every line of the screen
-                // counts.
-                if (widget.footer != null && keyboard == 0) widget.footer!,
               ],
             ),
           ),
@@ -156,10 +202,21 @@ class _AppFormSheetState extends ConsumerState<AppFormSheet> {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.title, required this.petId});
+  const _Header({
+    required this.title,
+    required this.petId,
+    required this.actions,
+    required this.note,
+    required this.enabled,
+  });
 
   final String title;
   final String? petId;
+  final List<QuickAction> actions;
+  final String? note;
+
+  /// Whether nothing is being saved or deleted already.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -182,6 +239,42 @@ class _Header extends ConsumerWidget {
             ],
           ),
         ),
+        if (actions.isNotEmpty || note != null)
+          PopupMenuButton<QuickAction>(
+            icon: const Icon(Icons.more_horiz),
+            tooltip: "Plus d'actions",
+            enabled: enabled,
+            onSelected: (action) => action.run(),
+            itemBuilder: (_) => [
+              for (final action in actions)
+                PopupMenuItem(
+                  value: action,
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      Icon(
+                        action.icon,
+                        size: 20,
+                        color: action.destructive ? theme.colorScheme.error : null,
+                      ),
+                      Flexible(
+                        child: Text(
+                          action.label,
+                          style: action.destructive
+                              ? TextStyle(color: theme.colorScheme.error)
+                              : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (note case final note?)
+                PopupMenuItem(
+                  enabled: false,
+                  child: Text(note, style: theme.textTheme.bodySmall),
+                ),
+            ],
+          ),
         IconButton(
           icon: const Icon(Icons.close, size: 20),
           tooltip: 'Fermer',

@@ -8,6 +8,7 @@ import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/repositories/vaccinations_repository.dart';
 import 'package:pawfolio/screens/records/vaccinations_screen.dart';
+import 'package:pawfolio/widgets/record_tile.dart';
 
 import '../fake_records.dart';
 
@@ -48,7 +49,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byType(RecordTile));
     await tester.pumpAndSettle();
 
     expect(find.text('Rage'), findsWidgets);

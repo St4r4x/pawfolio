@@ -22,9 +22,9 @@ import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/more_details.dart';
 import '../../widgets/notes_field.dart';
 import '../../widgets/price_field.dart';
 import 'widgets/course_fields.dart';
@@ -120,13 +120,16 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
       MaterialPageRoute(builder: (_) => const BarcodeScannerPage()),
     );
     if (code == null || !mounted) return;
-    await applyScannedBarcode(
+    final applied = applyScannedBarcode(
       code: code,
       nameController: _name,
       referenceController: _reference,
       cache: ref.read(barcodeNameCacheProvider),
       lookupService: ref.read(barcodeLookupServiceProvider),
     );
+    // Its number is there already: this shows where, even when its name isn't found.
+    setState(() {});
+    await applied;
   }
 
   Future<void> _save(ProviderContainer container) async {
@@ -196,15 +199,23 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
         return PriceField.problemWith(_price);
       },
       onSave: _save,
-      footer: existing == null
-          ? null
-          : DeleteRecordButton(recordDeletion(existing)),
+      deletion: existing == null ? null : recordDeletion(existing),
       fields: [
         LabeledField(
           label: 'Nom du traitement',
           child: TextField(
             controller: _name,
             textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              // The service that names the product behind a code turns browsers away.
+              suffixIcon: ref.watch(browserProvider) != null
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.qr_code_scanner),
+                      tooltip: 'Scanner un code-barres',
+                      onPressed: _scan,
+                    ),
+            ),
           ),
         ),
         if (similarPets.isNotEmpty)
@@ -232,7 +243,8 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             LabeledField(
-              label: 'Dose (facultatif)',
+              label: 'Dose',
+              isOptional: true,
               child: TextField(
                 controller: _amount,
                 decoration: const InputDecoration(hintText: '1 comprimé, 2 ml…'),
@@ -243,23 +255,6 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
                 if (pet.id == widget.petId || _alsoFor.containsKey(pet.id)) pet,
             ]),
           ],
-        ),
-        LabeledField(
-          label: 'Référence (facultatif)',
-          child: TextField(
-            controller: _reference,
-            decoration: InputDecoration(
-              hintText: 'Code-barres',
-              // The service that names the product behind a code turns browsers away.
-              suffixIcon: ref.watch(browserProvider) != null
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.qr_code_scanner),
-                      tooltip: 'Scanner un code-barres',
-                      onPressed: _scan,
-                    ),
-            ),
-          ),
         ),
         LabeledField(
           label: 'Type',
@@ -299,7 +294,6 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
             announced: _lastDay == null || daysUntil(_lastDay!) >= 0,
             onChanged: (times) => setState(() => _times = times),
           ),
-          StockField(controller: _stock, amount: _amount),
         ],
         if (!_isEndless)
           DueDateField(
@@ -308,9 +302,31 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
             dueDate: _dueDate,
             onChanged: (date) => setState(() => _dueDate = date),
           ),
-        PriceField(_price),
-        NotesField(controller: _notes, hint: 'Avec le repas, réaction…'),
-        DocumentsField(_documents),
+        MoreDetails(
+          summary: [
+            if (_isCourse) "ce qu'il en reste",
+            'référence',
+            'prix',
+            'notes',
+            'documents',
+          ].join(', '),
+          // A code just scanned is there, or that of the same treatment last time.
+          isOpen: existing != null || _reference.text.isNotEmpty,
+          children: [
+            if (_isCourse) StockField(controller: _stock, amount: _amount),
+            LabeledField(
+              label: 'Référence',
+              isOptional: true,
+              child: TextField(
+                controller: _reference,
+                decoration: const InputDecoration(hintText: 'Code-barres'),
+              ),
+            ),
+            PriceField(_price),
+            NotesField(controller: _notes, hint: 'Avec le repas, réaction…'),
+            DocumentsField(_documents),
+          ],
+        ),
       ],
     );
   }

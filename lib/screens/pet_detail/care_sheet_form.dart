@@ -164,12 +164,14 @@ class _CareSheetFormState extends ConsumerState<CareSheetForm> {
             ),
           ),
         DateField(
-          label: 'Départ (facultatif)',
+          label: 'Départ',
+          isOptional: true,
           date: _from,
           onChanged: (date) => setState(() => _from = date),
         ),
         DateField(
-          label: 'Retour (facultatif)',
+          label: 'Retour',
+          isOptional: true,
           date: _until,
           onChanged: (date) => setState(() => _until = date),
         ),

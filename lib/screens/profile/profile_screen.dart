@@ -22,6 +22,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/line_end.dart';
 import '../../widgets/person_avatar.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/whats_new.dart';
@@ -83,8 +84,7 @@ class ProfileScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.widgets_outlined),
                   title: const Text("Rappels sur l'écran d'accueil"),
-                  subtitle: const Text('Ce qui est à faire, sans ouvrir Pawfolio'),
-                  trailing: const Icon(Icons.add, size: 20),
+                  subtitle: const Text("Touche ici pour l'ajouter : ce qui est à faire, sans ouvrir Pawfolio"),
                   onTap: () => ref.read(remindersWidgetProvider).add(),
                 ),
               ],
@@ -97,7 +97,6 @@ class ProfileScreen extends ConsumerWidget {
                 leading: const Icon(Icons.feedback_outlined),
                 title: const Text('Signaler un problème'),
                 subtitle: const Text('Une panne, un oubli, une idée'),
-                trailing: const _Chevron(),
                 onTap: () => _tellProblem(context),
               ),
               SwitchListTile(
@@ -117,14 +116,13 @@ class ProfileScreen extends ConsumerWidget {
                   leading: const Icon(Icons.auto_awesome_outlined),
                   title: const Text('Quoi de neuf ?'),
                   subtitle: const Text('Ce que les mises à jour ont apporté'),
-                  trailing: const _Chevron(),
                   onTap: () => showWhatsNew(context, versions),
                 ),
               if (AppConfig.privacyPolicyUrl.isNotEmpty) const _PrivacyPolicyTile(),
               ListTile(
                 leading: const Icon(Icons.description_outlined),
                 title: const Text('Licences des logiciels utilisés'),
-                trailing: const _Chevron(),
+                trailing: const LineEnd.page(),
                 onTap: () => showLicensePage(
                   context: context,
                   useRootNavigator: true,
@@ -147,7 +145,6 @@ class ProfileScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.password),
                   title: const Text('Changer de mot de passe'),
-                  trailing: const _Chevron(),
                   onTap: () => _changePassword(context),
                 ),
               const _SignOutTile(),
@@ -184,17 +181,6 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
-class _Chevron extends StatelessWidget {
-  const _Chevron();
-
-  @override
-  Widget build(BuildContext context) => Icon(
-    Icons.chevron_right,
-    size: 20,
-    color: Theme.of(context).colorScheme.onSurfaceVariant,
-  );
-}
-
 /// Who is signed in.
 class _Identity extends ConsumerWidget {
   const _Identity();
@@ -209,12 +195,6 @@ class _Identity extends ConsumerWidget {
         leading: PersonAvatar(firstName: firstName, radius: 26),
         title: Text(firstName ?? 'Ajoute ton prénom'),
         subtitle: email == null ? null : Text(email),
-        trailing: Icon(
-          Icons.edit_outlined,
-          size: 20,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          semanticLabel: 'Modifier',
-        ),
         onTap: () => showFormSheet(context, FirstNameForm(firstName: firstName)),
       ),
     );
@@ -228,7 +208,7 @@ class _PrivacyPolicyTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => ListTile(
     leading: const Icon(Icons.lock_outline),
     title: const Text('Politique de confidentialité'),
-    trailing: const _Chevron(),
+    trailing: const LineEnd.outside(),
     onTap: () async {
       final messenger = ScaffoldMessenger.of(context);
       try {

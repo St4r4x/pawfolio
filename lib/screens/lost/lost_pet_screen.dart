@@ -17,6 +17,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/inline_error.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/line_end.dart';
 import '../../widgets/notes_field.dart';
 import '../../widgets/record_tile.dart';
 import '../home/widgets/pet_form.dart';
@@ -171,8 +172,10 @@ class _LostPetState extends ConsumerState<_LostPet> {
     String hint, {
     TextInputType? keyboardType,
     int maxLines = 1,
+    bool isOptional = false,
   }) => LabeledField(
     label: label,
+    isOptional: isOptional,
     child: TextField(
       controller: controller,
       keyboardType: keyboardType,
@@ -213,12 +216,18 @@ class _LostPetState extends ConsumerState<_LostPet> {
               lastDate: now,
               onChanged: (date) => setState(() => _since = date),
             ),
-            _field('Vu pour la dernière fois (facultatif)', _place, 'Parc, rue, ville'),
             _field(
-              'Pour le reconnaître (facultatif)',
+              'Vu pour la dernière fois',
+              _place,
+              'Parc, rue, ville',
+              isOptional: true,
+            ),
+            _field(
+              'Pour le reconnaître',
               _signs,
               'Collier rouge, tache blanche, craintif',
               maxLines: 3,
+              isOptional: true,
             ),
             if (pet.photoUrl == null)
               TileCard(
@@ -227,7 +236,6 @@ class _LostPetState extends ConsumerState<_LostPet> {
                     leading: const Icon(Icons.add_a_photo_outlined),
                     title: const Text('Ajoute sa photo'),
                     subtitle: const Text("C'est elle qu'on regarde en premier."),
-                    trailing: const Icon(Icons.chevron_right, size: 20),
                     onTap: () => showFormSheet(context, PetForm(existing: pet)),
                   ),
                 ],
@@ -344,14 +352,14 @@ class _WhomToTellState extends ConsumerState<_WhomToTell> {
                     if (tattoo != null) 'Son tatouage : $tattoo',
                   ].join('\n'),
                 ),
-                trailing: const Icon(Icons.open_in_new, size: 20),
+                trailing: const LineEnd.outside(),
                 onTap: _openRegister,
               ),
             ListTile(
               leading: const Icon(Icons.local_hospital_outlined),
               title: const Text('Les vétérinaires autour'),
               subtitle: const Text('On leur amène souvent les animaux trouvés.'),
-              trailing: const Icon(Icons.chevron_right, size: 20),
+              trailing: const LineEnd.page(),
               onTap: () => context.go('/vets'),
             ),
             const ListTile(

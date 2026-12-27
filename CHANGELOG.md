@@ -17,6 +17,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A reminder looks and works the same everywhere: "Fait" at the end of its line, and a tap to
   open everything else, "Reporter" included.
 - Buttons and filters are neutral, for the main action of a page to stand out.
+- Fields are white with a clear outline, on pages as well as in forms: they used to be gray on
+  gray.
+- Adding something takes a short form. What few people fill in is under "Plus de détails", which
+  is open when something is changed. "(facultatif)" is no longer repeated by every field in there.
+- "Supprimer" and "Garder en souvenir" are in a menu at the top of a form, away from
+  "Enregistrer".
+- A barcode is scanned from the name of a treatment, which it fills in.
+- A line ends with an arrow only when it opens a page. The pencils are gone: touching the line
+  was already enough.
 
 ## [1.13.0] - 2026-12-27
 

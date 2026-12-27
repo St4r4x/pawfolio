@@ -18,10 +18,10 @@ import '../../providers/vet_visits_provider.dart';
 import '../../providers/visit_follow_up_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/inline_error.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/more_details.dart';
 import '../../widgets/notes_field.dart';
 import '../../widgets/price_field.dart';
 import '../../widgets/vet_field.dart';
@@ -118,14 +118,13 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     final vets = ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[];
     const kind = NoticeKind.appointment;
     final notices = (ref.watch(noticesProvider).value ?? const NoticeChoices())[kind];
+    final isOver = isAppointmentOver(_date, _time);
     return AppFormSheet(
       title: existing == null ? 'Nouveau rendez-vous' : 'Modifier le rendez-vous',
       petId: widget.petId,
       validate: _problem,
       onSave: _save,
-      footer: existing == null
-          ? null
-          : DeleteRecordButton(recordDeletion(existing)),
+      deletion: existing == null ? null : recordDeletion(existing),
       fields: [
         LabeledField(
           label: 'Motif',
@@ -143,7 +142,8 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TimeField(
-              label: 'Heure (facultatif)',
+              label: 'Heure',
+              isOptional: true,
               time: _time,
               onChanged: (time) => setState(() => _time = time),
             ),
@@ -166,17 +166,26 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
           ],
         ),
         VetField(_vet, withActions: true),
-        PriceField(_price),
-        // The same notes before and after: the answers go below the questions.
-        if (isAppointmentOver(_date, _time))
-          NotesField(controller: _notes, hint: 'Conseils, ordonnance…')
-        else
-          NotesField(
-            controller: _notes,
-            label: 'À demander au véto',
-            hint: "Une question par ligne, et ce qu'il ne faut pas oublier",
-          ),
-        DocumentsField(_documents),
+        MoreDetails(
+          summary: isOver
+              ? 'notes, prix, documents'
+              : 'questions pour le véto, prix, documents',
+          // Once over, that is what is left to write down.
+          isOpen: existing != null || isOver,
+          children: [
+            // The same notes before and after: the answers go below the questions.
+            if (isOver)
+              NotesField(controller: _notes, hint: 'Conseils, ordonnance…')
+            else
+              NotesField(
+                controller: _notes,
+                label: 'À demander au véto',
+                hint: "Une question par ligne, et ce qu'il ne faut pas oublier",
+              ),
+            PriceField(_price),
+            DocumentsField(_documents),
+          ],
+        ),
       ],
     );
   }

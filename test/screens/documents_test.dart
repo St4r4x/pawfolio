@@ -245,6 +245,7 @@ void main() {
       await tapAndSettle(tester, find.text('Ajouter'));
       await tester.enterText(find.byType(TextField).first, 'Rage');
       await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Plus de détails'));
       await tapAndSettle(tester, find.text('Joindre une photo ou un PDF'));
       await tapAndSettle(tester, find.text('Choisir un PDF'));
       expect(find.text('Ordonnance.pdf'), findsOneWidget);

@@ -9,7 +9,6 @@ import '../../providers/weight_entries_provider.dart';
 import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
 import '../../widgets/weight_field.dart';
 import 'record_deletion.dart';
 
@@ -64,9 +63,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
       petId: widget.petId,
       validate: () => _unit.parse(_weight.text) == null ? _unit.hint : null,
       onSave: _save,
-      footer: existing == null
-          ? null
-          : DeleteRecordButton(recordDeletion(existing)),
+      deletion: existing == null ? null : recordDeletion(existing),
       fields: [
         WeightField(label: 'Poids', unit: _unit, controller: _weight),
         DateField(

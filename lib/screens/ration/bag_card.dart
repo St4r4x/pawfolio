@@ -40,7 +40,6 @@ class BagCard extends ConsumerWidget {
             ),
             title: const Text('Suivre son sac de croquettes'),
             subtitle: const Text('Combien de jours il dure, et quand en racheter'),
-            trailing: Icon(Icons.chevron_right, size: 20, color: colors.onSurfaceVariant),
             onTap: () => showFormSheet(context, BagForm(petId: pet.id)),
           ),
         ],

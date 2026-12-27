@@ -8,6 +8,7 @@ import '../../../providers/clock_provider.dart';
 import '../../../providers/favorite_vets_provider.dart';
 import '../../../vets/vet_clinic.dart';
 import '../../../widgets/large_text.dart';
+import '../../../widgets/line_end.dart';
 import '../../../widgets/load_error.dart';
 import 'call_button.dart';
 
@@ -68,7 +69,7 @@ class FirstCallCard extends ConsumerWidget {
                     subtitle: Text(
                       ['Appelle avant de partir', ?clinic.address].join(' · '),
                     ),
-                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    trailing: const LineEnd.outside(),
                     onTap: () => openOrTell(
                       ref,
                       clinic.directionsLink!,
@@ -83,7 +84,7 @@ class FirstCallCard extends ConsumerWidget {
                     leading: const Icon(Icons.add_call),
                     title: const Text('Ajoute ton véto'),
                     subtitle: const Text('Son numéro sera ici le jour où il le faudra.'),
-                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    trailing: const LineEnd.page(),
                     onTap: () => context.go('/vets'),
                   ),
                 ],

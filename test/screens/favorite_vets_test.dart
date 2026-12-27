@@ -262,11 +262,11 @@ void main() {
         of: find.widgetWithText(LabeledField, label),
         matching: find.byType(TextField),
       );
-      await tester.enterText(field('Adresse (facultatif)'), '3 rue Haute, Lyon');
-      await tester.enterText(field('Site (facultatif)'), 'le site du docteur');
+      await tester.enterText(field('Adresse'), '3 rue Haute, Lyon');
+      await tester.enterText(field('Site'), 'le site du docteur');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(find.textContaining("Vérifie l'adresse du site"), findsOneWidget);
-      await tester.enterText(field('Site (facultatif)'), 'dr-martin.fr');
+      await tester.enterText(field('Site'), 'dr-martin.fr');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(records.favoriteVets.rows, hasLength(1));
       expect(records.favoriteVets.rows.single.clinic.website, 'https://dr-martin.fr');
@@ -404,7 +404,7 @@ void main() {
 
       await tapAndSettle(tester, find.text('Bilan'));
       final price = find.descendant(
-        of: find.widgetWithText(LabeledField, 'Prix (facultatif)'),
+        of: find.widgetWithText(LabeledField, 'Prix'),
         matching: find.byType(TextField),
       );
       await tester.enterText(price, 'cher');

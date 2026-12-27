@@ -406,13 +406,25 @@ void main() {
     });
   });
 
+  testWidgets('a code scanned from the name shows where it went', (tester) async {
+    await pump(tester, const Scaffold(body: TreatmentForm(petId: 'p1')));
+    await tester.enterText(find.byType(TextField).first, 'Milbemax');
+    await tester.tap(find.byTooltip('Scanner un code-barres'));
+    await tester.pump();
+    tester.state<NavigatorState>(find.byType(Navigator)).pop('3411112');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '3411112').hitTestable(), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Milbemax'), findsOneWidget);
+  });
+
   group('what is left', () {
     testWidgets('is typed in the unit of the dose, and only written when it changes', (
       tester,
     ) async {
       await pump(tester, const Scaffold(body: TreatmentForm(petId: 'p1')));
       await tester.enterText(find.byType(TextField).first, 'Apoquel');
-      expect(find.text('Il en reste (facultatif)'), findsNothing);
+      await tap(tester, 'Plus de détails');
+      expect(find.text('Il en reste'), findsNothing);
       await tap(tester, 'Sans fin');
       await tester.enterText(find.widgetWithText(TextField, '1 comprimé, 2 ml…'), '½ comprimé');
       // It is counted in what the dose says.

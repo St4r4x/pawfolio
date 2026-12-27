@@ -202,6 +202,8 @@ void main() {
     expect(find.text('Il en reste pour environ 10 jours'), findsOneWidget);
 
     await tap(tester, 'Corriger');
+    await tester.tap(find.byTooltip("Plus d'actions"));
+    await tester.pumpAndSettle();
     await tap(tester, 'Ne plus suivre ce sac');
     expect(records.foodBags.rows, isEmpty);
     expect(find.text('Suivre son sac de croquettes'), findsOneWidget);

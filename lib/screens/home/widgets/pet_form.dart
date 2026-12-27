@@ -12,7 +12,9 @@ import '../../../widgets/choice_chips.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/inline_error.dart';
 import '../../../widgets/labeled_field.dart';
+import '../../../widgets/more_details.dart';
 import '../../../widgets/pet_photo_field.dart';
+import '../../../widgets/quick_action.dart';
 import '../../../widgets/species_picker.dart';
 import 'memory_form.dart';
 
@@ -48,19 +50,6 @@ class _PetFormState extends ConsumerState<PetForm> {
   late String? _sex = widget.existing?.sex;
   late bool? _neutered = widget.existing?.neutered;
   late String? _photoUrl = widget.existing?.photoUrl;
-
-  late final _hasDetails = switch (widget.existing) {
-    Pet(
-      :final sex,
-      :final neutered,
-      :final microchip,
-      :final tattoo,
-      :final allergies,
-      :final conditions,
-    ) =>
-      (sex ?? neutered ?? microchip ?? tattoo ?? allergies ?? conditions) != null,
-    null => false,
-  };
 
   /// What went wrong with the deletion. Saving has its own message, handled by
   /// [AppFormSheet].
@@ -154,35 +143,27 @@ class _PetFormState extends ConsumerState<PetForm> {
       title: existing == null ? 'Nouvel animal' : 'Modifier ${existing.name}',
       validate: _validate,
       onSave: _save,
-      footer: existing == null
-          ? null
-          : Column(
-              children: [
-                // First: most people would rather keep it than delete it.
-                if (!existing.isInMemory)
-                  TextButton(
-                    onPressed: () => _keepInMemory(existing),
-                    child: const Text('Garder en souvenir', textAlign: TextAlign.center),
-                  ),
-                if (isSomeoneElses)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      'Seule la personne qui a ajouté ${existing.name} peut supprimer sa fiche.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  )
-                else
-                  TextButton(
-                    onPressed: () => _delete(existing),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error,
-                    ),
-                    child: Text('Supprimer ${existing.name}', textAlign: TextAlign.center),
-                  ),
-              ],
+      actions: [
+        if (existing != null) ...[
+          // First: most people would rather keep it than delete it.
+          if (!existing.isInMemory)
+            QuickAction(
+              Icons.favorite_border,
+              'Garder en souvenir',
+              () => _keepInMemory(existing),
             ),
+          if (!isSomeoneElses)
+            QuickAction(
+              Icons.delete_outline,
+              'Supprimer ${existing.name}',
+              () => _delete(existing),
+              destructive: true,
+            ),
+        ],
+      ],
+      note: isSomeoneElses
+          ? 'Seule la personne qui a ajouté ${existing.name} peut supprimer sa fiche.'
+          : null,
       fields: [
         Column(
           children: [
@@ -206,85 +187,75 @@ class _PetFormState extends ConsumerState<PetForm> {
           value: _species,
           onChanged: (species) => setState(() => _species = species),
         ),
-        BreedField(controller: _breed, species: _species),
-        BirthField(birth: _birth, onChanged: (birth) => setState(() => _birth = birth)),
-        // What few people know by heart, or fill in on the first day.
-        ExpansionTile(
-          title: const Text('Plus de détails'),
-          subtitle: Text(
-            'Sexe, stérilisation, puce, tatouage, allergies, maladies',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-          initiallyExpanded: _hasDetails,
-          // Typed text stays when it is folded again.
-          maintainState: true,
-          shape: const Border(),
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(top: 8),
+        MoreDetails(
+          summary: 'race, âge, puce, allergies, maladies',
+          isOpen: existing != null,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 18,
-              children: [
-                // Neither is always known, so tapping an answer again takes it back.
-                LabeledField(
-                  label: 'Sexe (facultatif)',
-                  child: ChoiceChips<String?>(
-                    options: const {'male': 'Mâle', 'female': 'Femelle'},
-                    value: _sex,
-                    onChanged: (sex) => setState(() => _sex = sex == _sex ? null : sex),
-                  ),
-                ),
-                LabeledField(
-                  label: 'Stérilisation (facultatif)',
-                  child: ChoiceChips<bool?>(
-                    options: {
-                      true: _sex == 'female' ? 'Stérilisée' : 'Stérilisé',
-                      false: _sex == 'female' ? 'Non stérilisée' : 'Non stérilisé',
-                    },
-                    value: _neutered,
-                    onChanged: (neutered) =>
-                        setState(() => _neutered = neutered == _neutered ? null : neutered),
-                  ),
-                ),
-                LabeledField(
-                  label: 'Numéro de puce (facultatif)',
-                  child: TextField(
-                    controller: _microchip,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(hintText: '15 chiffres'),
-                  ),
-                ),
-                LabeledField(
-                  label: 'Numéro de tatouage (facultatif)',
-                  child: TextField(
-                    controller: _tattoo,
-                    textCapitalization: TextCapitalization.characters,
-                    autocorrect: false,
-                    decoration: const InputDecoration(hintText: '2ABC123'),
-                  ),
-                ),
-                LabeledField(
-                  label: 'Allergies (facultatif)',
-                  child: TextField(
-                    controller: _allergies,
-                    minLines: 1,
-                    maxLines: 3,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(hintText: 'Aliment, médicament, pollen…'),
-                  ),
-                ),
-                LabeledField(
-                  label: 'Maladies chroniques (facultatif)',
-                  child: TextField(
-                    controller: _conditions,
-                    minLines: 1,
-                    maxLines: 3,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(hintText: 'Diabète, épilepsie, arthrose…'),
-                  ),
-                ),
-              ],
+            BreedField(controller: _breed, species: _species),
+            BirthField(birth: _birth, onChanged: (birth) => setState(() => _birth = birth)),
+            // Neither is always known, so tapping an answer again takes it back.
+            LabeledField(
+              label: 'Sexe',
+              isOptional: true,
+              child: ChoiceChips<String?>(
+                options: const {'male': 'Mâle', 'female': 'Femelle'},
+                value: _sex,
+                onChanged: (sex) => setState(() => _sex = sex == _sex ? null : sex),
+              ),
+            ),
+            LabeledField(
+              label: 'Stérilisation',
+              isOptional: true,
+              child: ChoiceChips<bool?>(
+                options: {
+                  true: _sex == 'female' ? 'Stérilisée' : 'Stérilisé',
+                  false: _sex == 'female' ? 'Non stérilisée' : 'Non stérilisé',
+                },
+                value: _neutered,
+                onChanged: (neutered) =>
+                    setState(() => _neutered = neutered == _neutered ? null : neutered),
+              ),
+            ),
+            LabeledField(
+              label: 'Numéro de puce',
+              isOptional: true,
+              child: TextField(
+                controller: _microchip,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(hintText: '15 chiffres'),
+              ),
+            ),
+            LabeledField(
+              label: 'Numéro de tatouage',
+              isOptional: true,
+              child: TextField(
+                controller: _tattoo,
+                textCapitalization: TextCapitalization.characters,
+                autocorrect: false,
+                decoration: const InputDecoration(hintText: '2ABC123'),
+              ),
+            ),
+            LabeledField(
+              label: 'Allergies',
+              isOptional: true,
+              child: TextField(
+                controller: _allergies,
+                minLines: 1,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(hintText: 'Aliment, médicament, pollen…'),
+              ),
+            ),
+            LabeledField(
+              label: 'Maladies chroniques',
+              isOptional: true,
+              child: TextField(
+                controller: _conditions,
+                minLines: 1,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(hintText: 'Diabète, épilepsie, arthrose…'),
+              ),
             ),
           ],
         ),

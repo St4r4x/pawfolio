@@ -8,6 +8,7 @@ import 'package:pawfolio/providers/weight_entries_provider.dart';
 import 'package:pawfolio/repositories/weight_entries_repository.dart';
 import 'package:pawfolio/screens/records/weight_form.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
+import 'package:pawfolio/widgets/record_tile.dart';
 
 void main() {
   testWidgets('a weight is in kilograms, even before it is typed', (tester) async {
@@ -37,7 +38,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('36 g'), findsNWidgets(2));
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byType(RecordTile));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, '36'), findsOneWidget);
 
@@ -69,7 +70,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byType(RecordTile));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(TextField, '12,5'), findsOneWidget);

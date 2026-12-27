@@ -10,8 +10,9 @@ import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
+import '../../widgets/deletion.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/more_details.dart';
 
 /// What a pet eats, how rich it is, and how much the pet moves.
 class RationForm extends ConsumerStatefulWidget {
@@ -99,17 +100,15 @@ class _RationFormState extends ConsumerState<RationForm> {
       action: 'Calculer sa ration',
       validate: _problem,
       onSave: _save,
-      footer: existing == null
+      deletion: existing == null
           ? null
-          : DeleteRecordButton(
-              Deletion(
-                label: 'Supprimer sa ration',
-                done: 'Ration supprimée',
-                delete: (container) =>
-                    container.read(rationsRepositoryProvider).delete(existing.petId),
-                restore: (container) => container.read(rationsRepositoryProvider).save(existing),
-                refreshes: [rationProvider(existing.petId)],
-              ),
+          : Deletion(
+              label: 'Supprimer sa ration',
+              done: 'Ration supprimée',
+              delete: (container) =>
+                  container.read(rationsRepositoryProvider).delete(existing.petId),
+              restore: (container) => container.read(rationsRepositoryProvider).save(existing),
+              refreshes: [rationProvider(existing.petId)],
             ),
       fields: [
         LabeledField(
@@ -120,49 +119,27 @@ class _RationFormState extends ConsumerState<RationForm> {
             onChanged: (food) => setState(() => _food = food),
           ),
         ),
-        LabeledField(
-          label: 'Marque (facultatif)',
-          child: TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.sentences,
-          ),
-        ),
-        if (_hasWet) ...[
-          _KcalField(
-            key: const ValueKey(PetFood.wet),
-            label: 'Calories de la pâtée (facultatif)',
-            controller: _wetKcal,
-            average: averageWetKcal,
-          ),
-          if (_food == PetFood.both)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LabeledField(
-                  label: 'Pâtée par jour',
-                  child: TextField(
-                    controller: _wetGrams,
-                    decoration: const InputDecoration(
-                      suffixText: 'g',
-                      // Otherwise the unit only shows once something is typed.
-                      floatingLabelBehavior: FloatingLabelBehavior.always,
-                    ),
-                    keyboardType: TextInputType.number,
+        if (_food == PetFood.both)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LabeledField(
+                label: 'Pâtée par jour',
+                child: TextField(
+                  controller: _wetGrams,
+                  decoration: const InputDecoration(
+                    suffixText: 'g',
+                    // Otherwise the unit only shows once something is typed.
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                   ),
+                  keyboardType: TextInputType.number,
                 ),
-                const NoticeLine(
-                  'Les croquettes complètent le reste de la journée',
-                  icon: Icons.restaurant_outlined,
-                ),
-              ],
-            ),
-        ],
-        if (_hasDry)
-          _KcalField(
-            key: const ValueKey(PetFood.dry),
-            label: 'Calories des croquettes (facultatif)',
-            controller: _dryKcal,
-            average: averageDryKcal,
+              ),
+              const NoticeLine(
+                'Les croquettes complètent le reste de la journée',
+                icon: Icons.restaurant_outlined,
+              ),
+            ],
           ),
         // It grows whatever it does.
         if (!_isYoung)
@@ -188,6 +165,34 @@ class _RationFormState extends ConsumerState<RationForm> {
             value: _meals,
             onChanged: (meals) => setState(() => _meals = meals),
           ),
+        ),
+        MoreDetails(
+          summary: 'marque, calories',
+          isOpen: existing != null,
+          children: [
+            LabeledField(
+              label: 'Marque',
+              isOptional: true,
+              child: TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.sentences,
+              ),
+            ),
+            if (_hasWet)
+              _KcalField(
+                key: const ValueKey(PetFood.wet),
+                label: 'Calories de la pâtée',
+                controller: _wetKcal,
+                average: averageWetKcal,
+              ),
+            if (_hasDry)
+              _KcalField(
+                key: const ValueKey(PetFood.dry),
+                label: 'Calories des croquettes',
+                controller: _dryKcal,
+                average: averageDryKcal,
+              ),
+          ],
         ),
       ],
     );
@@ -252,6 +257,7 @@ class _KcalFieldState extends State<_KcalField> {
     children: [
       LabeledField(
         label: widget.label,
+        isOptional: true,
         child: TextField(
           controller: widget.controller,
           decoration: InputDecoration(

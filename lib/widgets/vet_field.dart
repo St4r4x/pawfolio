@@ -62,7 +62,8 @@ class _VetFieldState extends ConsumerState<VetField> {
     final vets = choice._clinics(ref.watch(favoriteVetsProvider).value ?? const []);
     final vet = choice._among(vets);
     return LabeledField(
-      label: 'Vétérinaire (facultatif)',
+      label: 'Vétérinaire',
+      isOptional: true,
       child: vets.isEmpty
           ? Text(
               "Ajoute ton véto en favori dans l'onglet Vétos pour le retrouver ici.",

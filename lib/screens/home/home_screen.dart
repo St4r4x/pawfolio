@@ -28,6 +28,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/foods_tile.dart';
 import '../../widgets/home_screen_hint.dart';
 import '../../widgets/large_text.dart';
+import '../../widgets/line_end.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/peek.dart';
 import '../../widgets/pet_avatar.dart';
@@ -373,11 +374,7 @@ class _MoreToDo extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
     title: Text(count == 1 ? 'Et 1 autre rappel' : 'Et $count autres rappels'),
-    trailing: Icon(
-      Icons.chevron_right,
-      size: 20,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    ),
+    trailing: const LineEnd.page(),
     onTap: () => context.go('/reminders'),
   );
 }
@@ -421,7 +418,7 @@ class _TipOfTheDay extends ConsumerWidget {
         leading: Icon(tip.icon, color: theme.colorScheme.onPrimaryContainer),
         title: Text(tip.title),
         subtitle: Text('Conseil du jour · ${tip.theme.label}'),
-        trailing: Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.onSurfaceVariant),
+        trailing: const LineEnd.page(),
         onTap: () => context.push('/conseils'),
       ),
     );
@@ -617,11 +614,7 @@ class _InMemory extends StatelessWidget {
                 leading: PetAvatar(species: pet.species, radius: 22, photoUrl: pet.photoUrl),
                 title: Text(pet.name),
                 subtitle: Text(yearsLabel(pet)),
-                trailing: Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                trailing: const LineEnd.page(),
                 onTap: () => context.push('/pets/${pet.id}'),
               ),
             ),

@@ -19,6 +19,7 @@ import '../../widgets/date_field.dart';
 import '../../widgets/document_tile.dart';
 import '../../widgets/inline_error.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/line_end.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
@@ -135,7 +136,8 @@ class _TravelScreenState extends ConsumerState<TravelScreen> {
                 if (abroad) ...[
                   const SizedBox(height: 16),
                   DateField(
-                    label: 'Départ (facultatif)',
+                    label: 'Départ',
+                    isOptional: true,
                     date: _departure,
                     firstDate: DateUtils.dateOnly(now),
                     onChanged: (date) => setState(() => _departure = date),
@@ -272,9 +274,14 @@ class _StepTile extends StatelessWidget {
   final TravelStep step;
   final VoidCallback? onTap;
 
+  /// Otherwise it is about noting something here, as its details say.
+  bool get _opensPage => switch (step.need) {
+    TravelNeed.rabies || TravelNeed.dewormer => true,
+    _ => step.status != TravelStatus.missing,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final TravelStep(:need, :status, :details) = step;
     final tone = _toneOf(context, status);
     final (icon, label) = switch (status) {
@@ -291,16 +298,7 @@ class _StepTile extends StatelessWidget {
       ),
       title: Text(need.title),
       subtitle: Text(details),
-      trailing: onTap == null
-          ? null
-          : Icon(
-              // Vaccinations have a page of their own, where one is added.
-              status == TravelStatus.missing && need != TravelNeed.rabies
-                  ? Icons.add
-                  : Icons.chevron_right,
-              size: 20,
-              color: colors.onSurfaceVariant,
-            ),
+      trailing: onTap != null && _opensPage ? const LineEnd.page() : null,
       onTap: onTap,
     );
   }

@@ -9,6 +9,7 @@ import '../../models/pet.dart';
 import '../../providers/favorite_vets_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../widgets/choice_chips.dart';
+import '../../widgets/line_end.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/section_title.dart';
 import 'poison_screen.dart';
@@ -91,7 +92,7 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
     leading: Icon(icon),
     title: Text(title),
     subtitle: Text(subtitle),
-    trailing: const Icon(Icons.chevron_right, size: 20),
+    trailing: const LineEnd.page(),
     onTap: () => context.push(path),
   );
 }

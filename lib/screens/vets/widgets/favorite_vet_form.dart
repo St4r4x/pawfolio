@@ -6,6 +6,7 @@ import '../../../providers/favorite_vets_provider.dart';
 import '../../../vets/vet_clinic.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/labeled_field.dart';
+import '../../../widgets/more_details.dart';
 
 /// Corrects a favorite vet, since public sources often lack the phone number, or
 /// adds one that they don't know at all.
@@ -95,11 +96,13 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
           child: TextField(controller: _name, textCapitalization: TextCapitalization.words),
         ),
         LabeledField(
-          label: 'Téléphone (facultatif)',
+          label: 'Téléphone',
+          isOptional: true,
           child: TextField(controller: _phone, keyboardType: TextInputType.phone),
         ),
         LabeledField(
-          label: 'Numéro de garde (facultatif)',
+          label: 'Numéro de garde',
+          isOptional: true,
           child: TextField(
             controller: _onCallPhone,
             keyboardType: TextInputType.phone,
@@ -110,28 +113,36 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
             ),
           ),
         ),
-        LabeledField(
-          label: 'Site (facultatif)',
-          child: TextField(
-            controller: _website,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              hintText: 'clinique-du-parc.fr',
-              helperText: 'Ou sa page pour prendre rendez-vous en ligne.',
-            ),
-          ),
-        ),
-        LabeledField(
-          label: 'Adresse (facultatif)',
-          child: TextField(controller: _address, keyboardType: TextInputType.streetAddress),
-        ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Vétérinaire principal'),
           subtitle: const Text("Proposé d'office pour un rendez-vous ou un vaccin."),
           value: _isMain,
           onChanged: (isMain) => setState(() => _isMain = isMain),
+        ),
+        MoreDetails(
+          summary: 'site, adresse',
+          isOpen: vet != null,
+          children: [
+            LabeledField(
+              label: 'Site',
+              isOptional: true,
+              child: TextField(
+                controller: _website,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                decoration: const InputDecoration(
+                  hintText: 'clinique-du-parc.fr',
+                  helperText: 'Ou sa page pour prendre rendez-vous en ligne.',
+                ),
+              ),
+            ),
+            LabeledField(
+              label: 'Adresse',
+              isOptional: true,
+              child: TextField(controller: _address, keyboardType: TextInputType.streetAddress),
+            ),
+          ],
         ),
       ],
     );

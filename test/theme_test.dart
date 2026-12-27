@@ -21,7 +21,8 @@ void main() {
       final neutrals = {
         colors.surface,
         theme.cardTheme.color,
-        theme.inputDecorationTheme.fillColor,
+        // Behind an icon, or a block of text.
+        colors.surfaceContainerHighest,
       };
       expect(neutrals, {
         colors.surfaceDim,
@@ -64,6 +65,14 @@ void main() {
           greaterThanOrEqualTo(4.5),
           reason: '$text on $background',
         );
+      }
+    });
+
+    test('$name: a field stands out, on a page as in a form', () {
+      final field = theme.inputDecorationTheme;
+      final edge = field.enabledBorder!.borderSide.color;
+      for (final behind in [colors.surface, theme.bottomSheetTheme.backgroundColor!, field.fillColor!]) {
+        expect(_contrast(edge, behind), greaterThanOrEqualTo(3), reason: '$edge on $behind');
       }
     });
   }

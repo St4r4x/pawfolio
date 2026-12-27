@@ -6,7 +6,6 @@ import '../../models/moment.dart';
 import '../../providers/moments_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
 import 'record_deletion.dart';
 
 /// Puts a meal or a walk back at the time it was: it is often noted a while later.
@@ -45,7 +44,7 @@ class _MomentFormState extends State<MomentForm> {
         await container.read(momentsRepositoryProvider).update(moment.movedTo(_at!));
         container.invalidate(momentsProvider);
       },
-      footer: DeleteRecordButton(recordDeletion(moment)),
+      deletion: recordDeletion(moment),
       fields: [
         TimeField(
           label: 'Heure, ${weekdayDate(moment.at)}',

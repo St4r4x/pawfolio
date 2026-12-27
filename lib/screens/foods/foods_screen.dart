@@ -7,6 +7,7 @@ import '../../models/pet.dart';
 import '../../providers/pets_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/choice_chips.dart';
+import '../../widgets/line_end.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/status_pill.dart';
 
@@ -94,7 +95,7 @@ class _FoodsScreenState extends ConsumerState<FoodsScreen> {
                       leading: const Icon(Icons.emergency_outlined),
                       title: const Text('Il en a déjà avalé ?'),
                       subtitle: const Text("N'attends pas les signes : appelle."),
-                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      trailing: const LineEnd.page(),
                       onTap: () => context.push('/urgence'),
                     ),
                   ],

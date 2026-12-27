@@ -154,7 +154,7 @@ void main() {
       expect(find.text('il y a 1 an'), findsOneWidget);
 
       await tap(tester, 'Modifier le vaccin');
-      expect(find.text('Supprimer ce vaccin'), findsOneWidget);
+      expect(find.text('Modifier le vaccin'), findsOneWidget);
     });
   });
 
@@ -220,7 +220,7 @@ void main() {
       await tester.longPress(find.text('31 kg').last);
       await tester.pumpAndSettle();
       await tap(tester, 'Modifier');
-      expect(find.text('Supprimer cette pesée'), findsOneWidget);
+      expect(find.text('Modifier la pesée'), findsOneWidget);
     });
 
     testWidgets('that is an old course can be started again', (tester) async {

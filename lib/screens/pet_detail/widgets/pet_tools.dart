@@ -12,11 +12,19 @@ import '../../../spending.dart';
 import '../../../travel.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/large_text.dart';
+import '../../../widgets/line_end.dart';
 import '../../../widgets/record_tile.dart';
 import '../../../widgets/section_title.dart';
 import '../care_sheet_form.dart';
 
-typedef _Tool = ({IconData icon, String label, String? detail, VoidCallback open});
+/// One that doesn't open a page opens a form.
+typedef _Tool = ({
+  IconData icon,
+  String label,
+  String? detail,
+  bool opensPage,
+  VoidCallback open,
+});
 
 /// What is looked for now and then, three by three: papers, money, and what to get ready.
 class PetTools extends ConsumerWidget {
@@ -41,6 +49,7 @@ class PetTools extends ConsumerWidget {
           1 => '1 fichier',
           final count => '$count fichiers',
         },
+        opensPage: true,
         open: () => open('documents'),
       ),
       if (!pet.isInMemory || spending.isNotEmpty)
@@ -54,6 +63,7 @@ class PetTools extends ConsumerWidget {
                   'en $year',
             null => null,
           },
+          opensPage: true,
           open: () => open('depenses'),
         ),
       if (!pet.isInMemory && foodSpecies.contains(pet.species))
@@ -61,6 +71,7 @@ class PetTools extends ConsumerWidget {
           icon: Icons.restaurant_outlined,
           label: 'Peut-il en manger\u00A0?',
           detail: null,
+          opensPage: true,
           open: () => context.push('/aliments?espece=${pet.species}'),
         ),
       if (!pet.isInMemory)
@@ -68,6 +79,7 @@ class PetTools extends ConsumerWidget {
           icon: Icons.house_outlined,
           label: 'Faire garder',
           detail: null,
+          opensPage: false,
           open: () => showFormSheet(context, CareSheetForm(pet: pet)),
         ),
       if (canCheckTravel(pet))
@@ -75,6 +87,7 @@ class PetTools extends ConsumerWidget {
           icon: Icons.luggage_outlined,
           label: 'Prêt à voyager\u00A0?',
           detail: null,
+          opensPage: true,
           open: () => open('voyage'),
         ),
       if (canWearTag(pet))
@@ -82,6 +95,7 @@ class PetTools extends ConsumerWidget {
           icon: Icons.qr_code_2,
           label: 'QR code pour sa médaille',
           detail: null,
+          opensPage: true,
           open: () => open('medaille'),
         ),
     ];
@@ -93,12 +107,12 @@ class PetTools extends ConsumerWidget {
         if (usesLargeText(context) || tools.length < _perRow)
           TileCard(
             tiles: [
-              for (final (:icon, :label, :detail, :open) in tools)
+              for (final (:icon, :label, :detail, :opensPage, :open) in tools)
                 ListTile(
                   leading: Icon(icon),
                   title: Text(label),
                   subtitle: detail == null ? null : Text(detail),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  trailing: opensPage ? const LineEnd.page() : null,
                   onTap: open,
                 ),
             ],
@@ -135,7 +149,7 @@ class _ToolTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final (:icon, :label, :detail, :open) = tool;
+    final (:icon, :label, :detail, opensPage: _, :open) = tool;
     return Card(
       child: InkWell(
         onTap: open,

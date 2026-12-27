@@ -18,7 +18,7 @@ import '../../../providers/treatments_provider.dart';
 import '../../../providers/vaccinations_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
 import '../../../reminders.dart';
-import '../../../widgets/delete_record_button.dart';
+import '../../../widgets/deletion.dart';
 import '../../../widgets/quick_action.dart';
 import '../../ration/bag_form.dart';
 import '../../records/care_routine_actions.dart';

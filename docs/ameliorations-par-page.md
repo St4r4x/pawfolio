@@ -18,11 +18,15 @@ Les pages ont grandi à chaque lot : la fiche d'un animal faisait près de quatr
 - **Couleurs** : boutons et filtres neutres. La terracotta ne sert qu'à l'action principale, et le
   rouge plein qu'à appeler à l'aide.
 
-## Lot 2 : les formulaires
+## Lot 2 : les formulaires. **Fait**
 
-- Des champs qu'on voit sans les chercher, et « Plus de détails » pour ce qui sert rarement.
-- « Supprimer » loin de « Enregistrer ».
-- Un chevron en bout de ligne seulement quand une page s'ouvre.
+- **Champs** : blancs avec un bord net, dans les formulaires et sur les pages. Le bord a trois fois
+  le contraste de ce qui est derrière lui, en clair comme en sombre.
+- **« Plus de détails »** : replié pour ajouter, ouvert pour modifier. « Facultatif » y est écrit une
+  fois, en haut, avec la liste de ce qu'on y trouve.
+- **« Supprimer »** et « Garder en souvenir » : dans un menu, en haut du formulaire.
+- **Bout de ligne** : une flèche si une page s'ouvre, une autre icône si on sort de Pawfolio, et
+  sinon rien. Toucher la ligne la modifie.
 
 ## Lot 3 : le reste
 

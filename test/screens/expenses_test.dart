@@ -96,6 +96,8 @@ void main() {
     expect(records.expenses.rows.single.kind, ExpenseKind.other);
 
     await tap(tester, 'Médaille gravée');
+    await tester.tap(find.byTooltip("Plus d'actions"));
+    await tester.pumpAndSettle();
     await tap(tester, 'Supprimer cette dépense');
     expect(records.expenses.rows, isEmpty);
     await tap(tester, 'Annuler');

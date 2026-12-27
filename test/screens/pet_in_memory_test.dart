@@ -139,6 +139,7 @@ void main() {
     await tap(tester, find.text('Rex'));
     await tap(tester, find.byTooltip('Autres actions'));
     await tap(tester, find.text('Modifier Rex'));
+    await tap(tester, find.byTooltip("Plus d'actions"));
     await tap(tester, find.text('Garder en souvenir'));
     expect(find.text('En souvenir de Rex'), findsOneWidget);
     await tap(tester, find.text('Enregistrer').last);
@@ -150,6 +151,7 @@ void main() {
     expect(find.text('Faire garder'), findsNothing);
 
     await tap(tester, find.text('En souvenir'));
+    await tap(tester, find.byTooltip("Plus d'actions"));
     await tap(tester, find.text('Reprendre ses rappels'));
     expect(pets.pets.first.diedOn, isNull);
     expect(find.text('Rex est de retour parmi tes animaux'), findsOneWidget);
@@ -160,6 +162,7 @@ void main() {
     await open(tester, [_pet('p1', 'Rex')], at: '/pets/p1');
     await tap(tester, find.byTooltip('Autres actions'));
     await tap(tester, find.text('Modifier Rex'));
+    await tap(tester, find.byTooltip("Plus d'actions"));
     await tap(tester, find.text('Garder en souvenir'));
     await tap(tester, find.byTooltip('Fermer').last);
     expect(find.text('Modifier Rex'), findsOneWidget);

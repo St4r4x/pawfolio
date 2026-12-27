@@ -360,7 +360,6 @@ class _HistorySearchState extends ConsumerState<_HistorySearch> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: 'Milbemax, rage, boiterie…',
-              fillColor: theme.colorScheme.surfaceContainer,
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(

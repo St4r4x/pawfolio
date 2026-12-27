@@ -840,7 +840,8 @@ final datedScreens = <String, (String, List<Finder>)>{
       find.text('Ajouter'),
       find.text('7 jours'),
       find.text('Un jour sur deux'),
-      // The whole of it, for the page not to stop in its middle.
+      find.text('Plus de détails'),
+      // For the page not to stop in the middle of a row of chips.
       find.widgetWithText(ChoiceChip, '3 fois'),
     ],
   ),
@@ -880,6 +881,16 @@ final sampleScreens = <String, (String, List<Finder>)>{
     [_rex, find.text('Traitements').first, find.text("J'en ai racheté")],
   ),
   'formulaire_animal': ('/', [find.text('Noisette'), _petMenu, find.text('Modifier Noisette')]),
+  'formulaire_menu': (
+    '/',
+    [
+      find.text('Noisette'),
+      _petMenu,
+      find.text('Modifier Noisette'),
+      find.byTooltip("Plus d'actions"),
+    ],
+  ),
+  'nouvel_animal': ('/', [find.text('Ajouter')]),
   'formulaire_visite': (
     '/',
     [_rex, find.text('Rendez-vous').first, find.text('Boiterie patte avant')],

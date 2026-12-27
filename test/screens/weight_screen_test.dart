@@ -189,6 +189,8 @@ void main() {
       expect(find.text('Dans la cible'), findsOneWidget);
 
       await tapAndSettle(tester, 'Poids cible');
+      await tester.tap(find.byTooltip("Plus d'actions"));
+      await tester.pumpAndSettle();
       await tapAndSettle(tester, 'Retirer la cible');
       expect(pets.target, isNull);
       expect(find.text('Dans la cible'), findsNothing);

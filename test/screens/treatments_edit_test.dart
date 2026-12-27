@@ -5,6 +5,7 @@ import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/providers/treatments_provider.dart';
 import 'package:pawfolio/repositories/treatments_repository.dart';
 import 'package:pawfolio/screens/records/treatments_screen.dart';
+import 'package:pawfolio/widgets/record_tile.dart';
 
 void main() {
   testWidgets('editing a treatment pre-fills the sheet and calls update', (tester) async {
@@ -29,7 +30,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byType(RecordTile));
     await tester.pumpAndSettle();
 
     expect(find.text('Milbemax'), findsWidgets);

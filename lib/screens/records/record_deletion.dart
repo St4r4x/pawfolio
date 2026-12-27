@@ -21,7 +21,7 @@ import '../../providers/treatments_provider.dart';
 import '../../providers/vaccinations_provider.dart';
 import '../../providers/vet_visits_provider.dart';
 import '../../providers/weight_entries_provider.dart';
-import '../../widgets/delete_record_button.dart';
+import '../../widgets/deletion.dart';
 
 /// How to delete [record], of any kind a pet has several of.
 Deletion recordDeletion(Object record) => switch (record) {

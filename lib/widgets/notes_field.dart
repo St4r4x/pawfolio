@@ -24,7 +24,8 @@ class NotesField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LabeledField(
-    label: isOptional ? '$label (facultatif)' : label,
+    label: label,
+    isOptional: isOptional,
     child: TextField(
       controller: controller,
       minLines: 2,
