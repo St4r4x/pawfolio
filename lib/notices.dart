@@ -160,11 +160,18 @@ List<Notice> noticesOf(
   required DateTime now,
 }) {
   final groups =
-      <({DateTime at, String petId, bool doses, bool again}), List<Announced>>{};
+      <({DateTime at, String petId, String petName, bool doses, bool again}), List<Announced>>{};
   void add(DateTime at, DueItem item, {Dose? dose, bool again = false}) {
     if (at.isBefore(now)) return;
     groups
-        .putIfAbsent((at: at, petId: item.petId, doses: dose != null, again: again), () => [])
+        .putIfAbsent((
+          at: at,
+          petId: item.petId,
+          // A bag of food may be for others as well: it comes on its own.
+          petName: item.petName,
+          doses: dose != null,
+          again: again,
+        ), () => [])
         .add((item: item, dose: dose));
   }
 
@@ -192,7 +199,7 @@ List<Notice> noticesOf(
     add(again, item, dose: dose, again: true);
   }
   return [
-    for (final MapEntry(key: (:at, petId: _, doses: _, :again), value: announced)
+    for (final MapEntry(key: (:at, petId: _, :petName, doses: _, :again), value: announced)
         in groups.entries)
       (
         at: at,
@@ -202,7 +209,7 @@ List<Notice> noticesOf(
           for (final (:item, :dose) in announced)
             if (dose != null) (again ? null : repeats[dose]) ?? item.course!.endOf(dose),
         ].fold(null, (first, end) => first == null || end.isBefore(first) ? end : first),
-        petName: announced.first.item.petName,
+        petName: petName,
         announced: announced,
         lines: _linesOf(announced, at),
       ),
@@ -240,10 +247,10 @@ const pausedText = 'Ouvre Pawfolio pour continuer à recevoir ses rappels.';
       // An appointment is only useful with its day and time.
       DueItem(isAppointment: true) => dueLabel(item, now: at),
       // Nothing is due yet: how long is left is said with it.
-      DueItem(source: ReminderSource.stock) => null,
+      DueItem(isToBuy: true) => null,
       _ => daysUntil(item.dueDate, now: at) == 0 ? null : dueLabel(item, now: at),
     },
-    text: item.source == ReminderSource.stock
+    text: item.isToBuy
         ? '${item.title}, ${uncapitalized(dueLabel(item, now: at))}'
         : item.title,
   );

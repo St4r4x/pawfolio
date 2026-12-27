@@ -8,6 +8,7 @@ import 'current_user_id_provider.dart';
 import 'documents_provider.dart';
 import 'expenses_provider.dart';
 import 'favorite_vets_provider.dart';
+import 'food_bags_provider.dart';
 import 'household_provider.dart';
 import 'heats_provider.dart';
 import 'journal_provider.dart';
@@ -75,6 +76,7 @@ final offlineRecordsProvider = Provider<void>((ref) {
       _keepDocuments(ref, [for (final pet in next.requireValue) pet.id]).ignore();
       ref.read(favoriteVetsProvider.future).ignore();
       ref.read(allCareRoutinesProvider.future).ignore();
+      ref.read(foodBagsProvider.future).ignore();
       ref.read(momentsProvider.future).ignore();
     });
 });
@@ -103,6 +105,7 @@ void refreshEverything(void Function(ProviderOrFamily provider) invalidate) {
     heatsProvider,
     rationProvider,
     allCareRoutinesProvider,
+    foodBagsProvider,
     momentsProvider,
     documentsProvider,
     favoriteVetsProvider,

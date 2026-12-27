@@ -22,6 +22,17 @@ bool isUnreachable(Object error) => switch (error) {
   _ => '$error'.startsWith('HandshakeException'),
 };
 
+/// [nothing] without an answer nor a copy: the app was just updated, and never had the time
+/// to keep one. What goes with these records did, and is worth showing.
+Future<T> unlessUnreachable<T>(Future<T> records, T nothing) async {
+  try {
+    return await records;
+  } catch (error) {
+    if (!isUnreachable(error)) rethrow;
+    return nothing;
+  }
+}
+
 /// Hears of the errors the app has no words for. Set as the app starts.
 void Function(Object error)? onUnexpectedError;
 

@@ -11,6 +11,25 @@ String phoneLabel(String phone) {
   return [for (var i = 0; i < 10; i += 2) digits.substring(i, i + 2)].join(' ');
 }
 
+/// [text] as a link that opens, "https://clinique-du-parc.fr". Null when it isn't the address
+/// of a site: both search results and people write all sorts of things.
+String? websiteIn(String? text) {
+  // Several of them are separated by semicolons.
+  final typed = text?.split(';').first.trim() ?? '';
+  if (typed.isEmpty) return null;
+  final link = Uri.tryParse(typed.contains('://') ? typed : 'https://$typed');
+  final isSite =
+      link != null &&
+      (link.isScheme('https') || link.isScheme('http')) &&
+      link.userInfo.isEmpty &&
+      RegExp(r'^[^\s.]+(\.[^\s.]+)+$').hasMatch(link.host);
+  final website = '$link';
+  return isSite && website.length <= 500 ? website : null;
+}
+
+/// "clinique-du-parc.fr", from its link.
+String websiteLabel(String website) => Uri.parse(website).host.replaceFirst('www.', '');
+
 class VetClinic {
   const VetClinic({
     required this.id,
@@ -20,6 +39,7 @@ class VetClinic {
     this.address,
     this.phone,
     this.onCallPhone,
+    this.website,
     this.hours,
     this.takesEmergencies = false,
   });
@@ -35,6 +55,9 @@ class VetClinic {
 
   /// Whom to call when it is closed. Never comes from a search: noted on a favorite.
   final String? onCallPhone;
+
+  /// A link, checked by [websiteIn].
+  final String? website;
 
   /// In OpenStreetMap's own format, see opening_hours.dart. Like [takesEmergencies], only
   /// ever comes from a search.
@@ -65,6 +88,9 @@ class VetClinic {
         final String phones => phones.split(';').first.trim(),
         _ => null,
       },
+      website: websiteIn(
+        (tags['website'] ?? tags['contact:website'] ?? tags['url']) as String?,
+      ),
       hours: tags['opening_hours'] as String?,
       takesEmergencies: tags['emergency'] == 'yes',
     );

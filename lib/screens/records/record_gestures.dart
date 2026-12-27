@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../food_bags.dart';
 import '../../insights.dart';
 import '../../models/care_routine.dart';
 import '../../models/expense.dart';
@@ -21,6 +22,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/peek.dart';
 import '../../widgets/quick_action.dart';
 import '../../widgets/swipe_actions.dart';
+import '../ration/bag_form.dart';
 import 'care_routine_form.dart';
 import 'expense_form.dart';
 import 'heat_form.dart';
@@ -65,6 +67,7 @@ Widget recordForm(Object record) => switch (record) {
   final Heat it => HeatForm(petId: it.petId, existing: it),
   final CareRoutine it => CareRoutineForm(petId: it.petId, existing: it),
   final Moment it => MomentForm(it),
+  final FoodSupply it => BagForm(petId: it.bag.petId, existing: it),
   _ => throw ArgumentError.value(record, 'record', 'Not a record'),
 };
 

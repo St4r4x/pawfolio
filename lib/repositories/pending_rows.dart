@@ -18,6 +18,7 @@ const _lists = <String, ({String table, List<String> order})>{
   'heats': (table: 'heats', order: ['started_on']),
   'rations': (table: 'rations', order: []),
   'care_routines': (table: 'care_routines', order: []),
+  'food_bags': (table: 'food_bags', order: []),
   'moments': (table: 'moments', order: ['happened_at']),
 };
 

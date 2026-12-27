@@ -79,7 +79,7 @@ List<CareTask> careTasks({
     for (final item in reminders)
       if (item.source != ReminderSource.vaccination &&
           item.source != ReminderSource.weighing &&
-          item.source != ReminderSource.stock &&
+          !item.isToBuy &&
           item.source != ReminderSource.routine &&
           item.dose == null &&
           daysUntil(item.dueDate, now: start) >= 0 &&

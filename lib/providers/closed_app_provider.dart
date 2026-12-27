@@ -11,6 +11,7 @@ import '../reminders.dart';
 import '../reminders_widget.dart';
 import 'care_routines_provider.dart';
 import 'current_user_id_provider.dart';
+import 'food_bags_provider.dart';
 import 'notices_provider.dart';
 import 'offline_provider.dart';
 import 'outbox_provider.dart';
@@ -81,7 +82,9 @@ Future<T> _withReminders<T>(
   final listening = container.listen(upcomingRemindersProvider, (_, _) {});
   Future<List<DueItem>> latest() {
     if (!container.read(upcomingRemindersProvider).isLoading) {
-      container.invalidate(upcomingRemindersProvider);
+      container
+        ..invalidate(foodBagsProvider)
+        ..invalidate(upcomingRemindersProvider);
     }
     return container.read(upcomingRemindersProvider.future);
   }

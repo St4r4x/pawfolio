@@ -93,6 +93,21 @@ void main() {
     expect(restored({me})['done_on'], '2026-12-20');
   });
 
+  test('a bag of food is still for the same pets in another account', () {
+    final backup = sampleBackup();
+    backup.tables['food_bags'] = [
+      {'pet_id': 'rex', 'others': ['mia'], 'bag_grams': 12000},
+    ];
+    final [rex, mia] = plan(backup, userId: stranger).pets;
+    expect(rex.records['food_bags']!.single, {
+      'pet_id': rex.id,
+      'others': [mia.id],
+      'bag_grams': 12000,
+    });
+    // Nothing changes in the one it was made from.
+    expect(plan(backup).pets.first.records['food_bags']!.single['others'], ['mia']);
+  });
+
   group('in another account', () {
     final backup = sampleBackup();
     final restoration = plan(backup, userId: stranger);

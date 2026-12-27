@@ -34,6 +34,7 @@ class _PetFormState extends ConsumerState<PetForm> {
       null => null,
     },
   );
+  late final _tattoo = TextEditingController(text: widget.existing?.tattoo);
   late final _allergies = TextEditingController(text: widget.existing?.allergies);
   late final _conditions = TextEditingController(text: widget.existing?.conditions);
   late String _species = widget.existing?.species ?? 'dog';
@@ -49,8 +50,15 @@ class _PetFormState extends ConsumerState<PetForm> {
   late String? _photoUrl = widget.existing?.photoUrl;
 
   late final _hasDetails = switch (widget.existing) {
-    Pet(:final sex, :final neutered, :final microchip, :final allergies, :final conditions) =>
-      (sex ?? neutered ?? microchip ?? allergies ?? conditions) != null,
+    Pet(
+      :final sex,
+      :final neutered,
+      :final microchip,
+      :final tattoo,
+      :final allergies,
+      :final conditions,
+    ) =>
+      (sex ?? neutered ?? microchip ?? tattoo ?? allergies ?? conditions) != null,
     null => false,
   };
 
@@ -63,6 +71,7 @@ class _PetFormState extends ConsumerState<PetForm> {
     _name.dispose();
     _breed.dispose();
     _microchip.dispose();
+    _tattoo.dispose();
     _allergies.dispose();
     _conditions.dispose();
     super.dispose();
@@ -70,11 +79,18 @@ class _PetFormState extends ConsumerState<PetForm> {
 
   String get _microchipDigits => _microchip.text.replaceAll(RegExp(r'[\s.-]'), '');
 
+  String get _tattooed => _tattoo.text.replaceAll(RegExp(r'[\s.-]'), '').toUpperCase();
+
   String? _validate() {
     if (_name.text.trim().isEmpty) return 'Indique le nom de ton animal.';
     // Fifteen digits everywhere in Europe, nine or ten on some older chips.
     if (!RegExp(r'^(|\d{9}|\d{10}|\d{15})$').hasMatch(_microchipDigits)) {
       return 'Vérifie le numéro de puce : il compte 15 chiffres.';
+    }
+    // Three letters and three digits in France, often with a digit before them. Other
+    // countries have their own.
+    if (!RegExp(r'^(|[A-Z0-9]{3,12})$').hasMatch(_tattooed)) {
+      return 'Vérifie le tatouage : des lettres et des chiffres, comme 2ABC123.';
     }
     return null;
   }
@@ -96,6 +112,7 @@ class _PetFormState extends ConsumerState<PetForm> {
       sex: _sex,
       neutered: _neutered,
       microchip: _microchipDigits.isEmpty ? null : _microchipDigits,
+      tattoo: _tattooed.isEmpty ? null : _tattooed,
       allergies: allergies.isEmpty ? null : allergies,
       conditions: conditions.isEmpty ? null : conditions,
     );
@@ -195,7 +212,7 @@ class _PetFormState extends ConsumerState<PetForm> {
         ExpansionTile(
           title: const Text('Plus de détails'),
           subtitle: Text(
-            'Sexe, stérilisation, puce, allergies, maladies',
+            'Sexe, stérilisation, puce, tatouage, allergies, maladies',
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           initiallyExpanded: _hasDetails,
@@ -236,6 +253,15 @@ class _PetFormState extends ConsumerState<PetForm> {
                     controller: _microchip,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(hintText: '15 chiffres'),
+                  ),
+                ),
+                LabeledField(
+                  label: 'Numéro de tatouage (facultatif)',
+                  child: TextField(
+                    controller: _tattoo,
+                    textCapitalization: TextCapitalization.characters,
+                    autocorrect: false,
+                    decoration: const InputDecoration(hintText: '2ABC123'),
                   ),
                 ),
                 LabeledField(

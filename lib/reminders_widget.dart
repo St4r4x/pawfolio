@@ -80,7 +80,7 @@ String widgetReminders(List<DueItem> items, {DateTime? now}) => jsonEncode([
       'time': item.time == null ? null : timeLabel(item.time!),
       'appointment': item.isAppointment,
       // A few days after, it is not late as a vaccine is.
-      if (item.routine != null) 'can_wait': true,
+      if (item.isNeverLate) 'can_wait': true,
       // An appointment only has to be waited for.
       if (!item.isAppointment) ...{
         'button': doneLabel(item),

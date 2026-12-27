@@ -42,6 +42,7 @@ String refusedReport(Change change, {Map<String, dynamic>? record, String? petNa
     'heats' => 'Chaleurs${day('started_on')}',
     'rations' => 'Ration',
     'care_routines' => 'Soin courant',
+    'food_bags' => 'Sac de croquettes',
     'moments' => switch (row['kind']) {
       'walk' => 'Sortie',
       _ => 'Repas',

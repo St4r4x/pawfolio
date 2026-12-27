@@ -269,7 +269,8 @@ class _LostPetState extends ConsumerState<_LostPet> {
               ),
             ),
             Text(
-              "Son numéro de puce n'y est pas exprès : des escrocs s'en servent pour se faire "
+              "Son numéro ${pet.microchip == null && pet.tattoo != null ? 'de tatouage' : 'de puce'} "
+              "n'y est pas exprès : des escrocs s'en servent pour se faire "
               "passer pour l'I-CAD. Ne paie personne avant d'avoir revu ${pet.name}.",
               style: theme.textTheme.bodySmall,
             ),
@@ -323,7 +324,7 @@ class _WhomToTellState extends ConsumerState<_WhomToTell> {
 
   @override
   Widget build(BuildContext context) {
-    final Pet(:species, :microchip) = widget.pet;
+    final Pet(:species, :microchip, :tattoo) = widget.pet;
     // The others aren't in the register.
     final registered = species == 'dog' || species == 'cat';
     final small = Theme.of(context).textTheme.bodySmall;
@@ -340,6 +341,7 @@ class _WhomToTellState extends ConsumerState<_WhomToTell> {
                   [
                     'Déclare sa perte en ligne, dans ton espace.',
                     if (microchip != null) 'Sa puce : ${microchipLabel(microchip)}',
+                    if (tattoo != null) 'Son tatouage : $tattoo',
                   ].join('\n'),
                 ),
                 trailing: const Icon(Icons.open_in_new, size: 20),

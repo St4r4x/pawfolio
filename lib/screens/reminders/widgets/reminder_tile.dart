@@ -26,7 +26,7 @@ IconData reminderIcon(DueItem item) => switch (item.source) {
   ReminderSource.treatment => Icons.medication_outlined,
   ReminderSource.vetVisit => Icons.medical_services_outlined,
   ReminderSource.weighing => Icons.monitor_weight_outlined,
-  ReminderSource.stock => Icons.inventory_2_outlined,
+  ReminderSource.stock || ReminderSource.food => Icons.inventory_2_outlined,
   ReminderSource.routine => careIcon(item.routine!.kind),
 };
 
@@ -101,7 +101,13 @@ class ReminderTile extends ConsumerWidget {
           'Ne plus me le rappeler',
           () => stopReminding(context, item),
         ),
-      if (opensPet)
+      if (item.food != null)
+        QuickAction(
+          Icons.scale_outlined,
+          'Voir la ration',
+          () => context.push('/pets/${item.petId}/ration'),
+        )
+      else if (opensPet)
         QuickAction(
           Icons.pets_outlined,
           'Voir ${item.petName}',
@@ -116,6 +122,7 @@ class ReminderTile extends ConsumerWidget {
     ReminderSource.vaccination => 'Modifier le vaccin',
     ReminderSource.treatment || ReminderSource.stock => 'Modifier le traitement',
     ReminderSource.routine => 'Modifier le soin',
+    ReminderSource.food => 'Corriger ce qui reste',
     ReminderSource.vetVisit || ReminderSource.weighing => null,
   };
 

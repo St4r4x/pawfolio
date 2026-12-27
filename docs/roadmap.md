@@ -135,7 +135,8 @@ Idées qui prolongent naturellement l'app, à prioriser selon l'usage réel :
   salle d'attente vétérinaire, souvent mal couverte). Chantier technique
   significatif (conflict resolution avec Supabase) — à envisager seulement si les
   retours utilisateurs le réclament vraiment.
-- **QR code d'urgence** 🟡 — un QR code par animal (à imprimer sur une médaille ou
+- **QR code d'urgence** 🟡 — **Fait**, avec le seul numéro à appeler : rien à héberger, et rien
+  de public. Un QR code par animal (à imprimer sur une médaille ou
   un collier) pointant vers une fiche minimale publique (nom, race, contact
   propriétaire, allergies) — utile en cas de perte de l'animal.
 - **Accessibilité** 🟢 — labels `Semantics` sur les icônes/illustrations,

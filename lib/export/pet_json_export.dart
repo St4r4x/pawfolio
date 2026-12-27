@@ -25,6 +25,7 @@ Map<String, dynamic> _petJson(PetExportData data) {
       'sex': ?pet.sex,
       'neutered': ?pet.neutered,
       'microchip': ?pet.microchip,
+      'tattoo': ?pet.tattoo,
       'allergies': ?pet.allergies,
       'conditions': ?pet.conditions,
       if (pet.targetWeight case final target?)

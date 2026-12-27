@@ -271,6 +271,7 @@ void main() {
           sex: 'male',
           neutered: true,
           microchip: '250269812345678',
+          tattoo: '2ABC123',
           allergies: 'Poulet',
           conditions: 'Diabète',
         ),
@@ -286,6 +287,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(copied, {'text': '250269812345678'});
       expect(find.text('Numéro de puce copié'), findsOneWidget);
+      await tester.tap(find.text('2ABC123'));
+      await tester.pumpAndSettle();
+      expect(copied, {'text': '2ABC123'});
     });
 
     testWidgets('the history goes from the latest record to the oldest, year by year', (

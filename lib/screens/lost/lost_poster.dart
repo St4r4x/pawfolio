@@ -65,10 +65,9 @@ class LostPoster extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (notice.pet.microchip != null)
+          if (notice.identification case final identification?)
             Text(
-              'Identifié${notice.pet.sex == 'female' ? 'e' : ''} par une puce, qu\'un vétérinaire '
-              'peut lire',
+              identification,
               style: style(16 * large).copyWith(color: colors.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),

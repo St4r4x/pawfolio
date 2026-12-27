@@ -63,6 +63,8 @@ dependencies:
   google_sign_in: ^7.2.0
   web: ^1.1.1
   archive: ^4.0.9
+  image: ^4.9.2
+  qr: ^3.0.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

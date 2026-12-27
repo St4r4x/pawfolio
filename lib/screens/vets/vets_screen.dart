@@ -88,7 +88,7 @@ class _VetsScreenState extends ConsumerState<VetsScreen> {
     final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _state = const _Loading());
     final clinics = await ref.read(vetSearchServiceProvider).nearby(center);
-    keepFavoriteHours(container, clinics).ignore();
+    keepFavoriteDetails(container, clinics).ignore();
     if (!mounted) return;
     setState(() {
       _state = _Success(center: center, clinics: clinics);

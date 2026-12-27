@@ -17,6 +17,28 @@ void main() {
     }
   });
 
+  test('the poster says how a vet can tell whose it is, without the number', () {
+    String? identified({String? microchip, String? tattoo, String? sex}) => LostNotice(
+      pet: Pet(
+        id: 'p1',
+        ownerId: 'u1',
+        name: 'Rex',
+        species: 'dog',
+        sex: sex,
+        microchip: microchip,
+        tattoo: tattoo,
+      ),
+      since: DateTime(2026, 12, 24),
+      phone: '',
+    ).identification;
+    expect(identified(), isNull);
+    expect(identified(tattoo: '2ABC123', sex: 'female'), 'Identifiée par un tatouage');
+    expect(
+      identified(microchip: '250269812345678', tattoo: '2ABC123'),
+      "Identifié par une puce, qu'un vétérinaire peut lire",
+    );
+  });
+
   test('the poster speaks of the pet, never of its microchip number', () {
     final notice = LostNotice(
       pet: Pet(

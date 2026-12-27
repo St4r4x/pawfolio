@@ -5,7 +5,7 @@ import '../../../providers/link_opener_provider.dart';
 import '../../../vets/vet_clinic.dart';
 import '../../../widgets/inline_error.dart';
 
-/// Calling a clinic, and getting there.
+/// Calling a clinic, getting there, or going to its site.
 class VetActions extends ConsumerStatefulWidget {
   const VetActions(this.clinic, {this.onAddPhone, super.key});
 
@@ -64,6 +64,16 @@ class _VetActionsState extends ConsumerState<VetActions> {
             onPressed: () => _open(link, "Impossible d'ouvrir l'itinéraire."),
             icon: const Icon(Icons.directions_outlined, size: 20),
             label: const Text('Itinéraire'),
+          ),
+        if (clinic.website case final website?)
+          TextButton.icon(
+            style: style,
+            onPressed: () => _open(
+              Uri.parse(website),
+              "Impossible d'ouvrir son site, ${websiteLabel(website)}.",
+            ),
+            icon: const Icon(Icons.language, size: 20),
+            label: const Text('Son site'),
           ),
         if (clinic.onCallPhone case final phone?)
           TextButton.icon(

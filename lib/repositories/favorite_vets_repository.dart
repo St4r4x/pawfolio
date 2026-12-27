@@ -27,6 +27,7 @@ class FavoriteVetsRepository {
       'address': clinic.address,
       'phone': clinic.phone,
       'on_call_phone': clinic.onCallPhone,
+      'website': clinic.website,
       'latitude': clinic.latitude,
       'longitude': clinic.longitude,
       ..._hours(clinic),
@@ -36,6 +37,15 @@ class FavoriteVetsRepository {
   /// Keeps what a search just said about when [clinic] is open, for all of its copies.
   Future<void> noteHours(VetClinic clinic) async {
     await _client.from('favorite_vets').update(_hours(clinic)).eq('place_id', clinic.id);
+  }
+
+  /// Keeps the site that a search just found for [clinic], unless one was typed.
+  Future<void> noteWebsite(VetClinic clinic) async {
+    await _client
+        .from('favorite_vets')
+        .update({'website': clinic.website})
+        .eq('place_id', clinic.id)
+        .isFilter('website', null);
   }
 
   static Map<String, Object?> _hours(VetClinic clinic) => {
@@ -54,6 +64,7 @@ class FavoriteVetsRepository {
           'address': vet.clinic.address,
           'phone': vet.clinic.phone,
           'on_call_phone': vet.clinic.onCallPhone,
+          'website': vet.clinic.website,
         })
         .eq('place_id', vet.clinic.id);
   }

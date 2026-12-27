@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/models/expense.dart';
+import 'package:pawfolio/models/food_bag.dart';
 import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
@@ -123,6 +124,23 @@ void main() {
     final changed = shown('rations/p1', rows, [Change.put('rations', ration(3).toJson())]);
     expect(Ration.fromJson(changed.single).meals, 3);
     expect(shown('rations/p1', rows, [Change.delete('rations', {'pet_id': 'p1'})]), isEmpty);
+  });
+
+  test('a bag of food is weighed up again, or forgotten', () {
+    FoodBag bag(String petId, int left) => FoodBag(
+      petId: petId,
+      bagGrams: 3000,
+      leftGrams: left,
+      countedOn: DateTime(2026, 12, 24),
+    );
+    final rows = [bag('p1', 500).toJson(), bag('p2', 900).toJson()];
+    Iterable<(String, int)> after(Change change) =>
+        shown('food_bags', rows, [change]).map(FoodBag.fromJson).map((it) => (it.petId, it.leftGrams));
+    expect(
+      after(Change.put('food_bags', bag('p1', 3500).toJson())),
+      unorderedEquals([('p1', 3500), ('p2', 900)]),
+    );
+    expect(after(Change.delete('food_bags', {'pet_id': 'p1'})), [('p2', 900)]);
   });
 
   test('a pet has what was changed about it', () {

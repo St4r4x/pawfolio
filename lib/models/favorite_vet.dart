@@ -38,6 +38,7 @@ class FavoriteVet {
       address: json['address'] as String?,
       phone: json['phone'] as String?,
       onCallPhone: json['on_call_phone'] as String?,
+      website: websiteIn(json['website'] as String?),
       hours: json['opening_hours'] as String?,
       takesEmergencies: json['takes_emergencies'] as bool? ?? false,
     ),

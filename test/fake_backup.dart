@@ -48,6 +48,7 @@ Backup sampleBackup() => Backup(
     'expenses': [],
     'heats': [],
     'care_routines': [],
+    'food_bags': [],
     'documents': [
       {
         'id': 'd1',
