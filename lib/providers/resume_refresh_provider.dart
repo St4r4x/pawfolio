@@ -11,13 +11,15 @@ const _longEnough = Duration(minutes: 1);
 /// household may have changed it, and yesterday's "demain" is today. Watched by
 /// the app's root widget.
 final resumeRefreshProvider = Provider<void>((ref) {
-  final now = ref.watch(clockProvider);
+  DateTime now() => ref.read(clockProvider)();
   DateTime? leftAt;
   final listener = AppLifecycleListener(
     onHide: () => leftAt = now(),
     onShow: () {
       final since = leftAt;
       if (since == null || now().difference(since) < _longEnough) return;
+      // The day shown on the home screen, and the ages.
+      ref.invalidate(clockProvider);
       refreshEverything(ref.invalidate);
     },
   );

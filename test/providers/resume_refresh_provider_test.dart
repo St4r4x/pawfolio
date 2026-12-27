@@ -9,9 +9,10 @@ void main() {
   testWidgets('loads the pets again after a while away, not after a photo', (tester) async {
     var now = DateTime(2026, 12, 25, 9);
     var loads = 0;
+    final days = <int>[];
     final container = ProviderContainer(
       overrides: [
-        clockProvider.overrideWithValue(() => now),
+        clockProvider.overrideWith((ref) => () => now),
         petsProvider.overrideWith((ref) async {
           loads++;
           return [];
@@ -21,6 +22,7 @@ void main() {
     addTearDown(container.dispose);
     container
       ..listen(petsProvider, (_, _) {})
+      ..listen(clockProvider, (_, clock) => days.add(clock().day))
       ..listen(resumeRefreshProvider, (_, _) {});
     await tester.pump(const Duration(milliseconds: 1));
     expect(loads, 1);
@@ -48,5 +50,10 @@ void main() {
     expect(loads, 1);
     await leaveFor(const Duration(minutes: 5));
     expect(loads, 2);
+
+    // What shows the day is told that it may be another one.
+    await leaveFor(const Duration(days: 1));
+    expect(days, [25, 26]);
+    expect(loads, 3);
   });
 }

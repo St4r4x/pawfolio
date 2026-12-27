@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - A connection lost while a document is being sent is called by its name, instead of "Une erreur
   est survenue".
+- The home screen shows today's date again when the app was left open overnight.
 
 ## [1.10.0] - 2026-12-27
 
