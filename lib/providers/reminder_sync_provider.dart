@@ -18,7 +18,7 @@ Future<bool> publishReminders(
   RemindersWidget widget,
   ReminderScheduler scheduler,
   List<DueItem>? items,
-  Map<NoticeKind, NoticeTimes> notices,
+  NoticeChoices notices,
 ) async {
   try {
     await widget.show(items);
@@ -45,7 +45,7 @@ Future<bool> publishReminders(
 Future<void> planNextCheck(
   RemindersWidget widget,
   List<DueItem>? items,
-  Map<NoticeKind, NoticeTimes> notices,
+  NoticeChoices notices,
 ) {
   final now = DateTime.now();
   return widget.checkAt(

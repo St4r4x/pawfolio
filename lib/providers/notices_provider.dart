@@ -9,35 +9,50 @@ import '../notices.dart';
 import '../notifications/reminder_scheduler.dart';
 
 const _prefsKey = 'notices';
+const _repeatsKey = 'repeats_doses';
 
 /// When this phone announces reminders. Not shared with the household: everyone
 /// has their own hours.
-class NoticesNotifier extends AsyncNotifier<Map<NoticeKind, NoticeTimes>> {
+class NoticesNotifier extends AsyncNotifier<NoticeChoices> {
   @override
-  Future<Map<NoticeKind, NoticeTimes>> build() async {
+  Future<NoticeChoices> build() async {
     final prefs = await SharedPreferences.getInstance();
     final stored = jsonDecode(prefs.getString(_prefsKey) ?? '{}') as Map<String, dynamic>;
-    return {
-      for (final kind in NoticeKind.values)
-        kind: switch (stored[kind.name]) {
-          final Map<String, dynamic> times => NoticeTimes.fromJson(times),
-          _ => kind.usual,
-        },
-    };
+    return NoticeChoices(
+      times: {
+        for (final kind in NoticeKind.values)
+          if (stored[kind.name] case final Map<String, dynamic> times)
+            kind: NoticeTimes.fromJson(times),
+      },
+      repeatsDoses: stored[_repeatsKey] as bool? ?? true,
+    );
   }
 
   Future<void> change(NoticeKind kind, NoticeTimes times) async {
-    final notices = {...await future, kind: times};
+    final now = await future;
+    await _keep(
+      NoticeChoices(times: {...now.times, kind: times}, repeatsDoses: now.repeatsDoses),
+    );
+  }
+
+  Future<void> repeatDoses(bool repeats) async =>
+      _keep(NoticeChoices(times: (await future).times, repeatsDoses: repeats));
+
+  Future<void> _keep(NoticeChoices notices) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _prefsKey,
-      jsonEncode({for (final entry in notices.entries) entry.key.name: entry.value.toJson()}),
+      jsonEncode({
+        for (final MapEntry(key: kind, value: times) in notices.times.entries)
+          kind.name: times.toJson(),
+        _repeatsKey: notices.repeatsDoses,
+      }),
     );
     state = AsyncData(notices);
   }
 }
 
-final noticesProvider = AsyncNotifierProvider<NoticesNotifier, Map<NoticeKind, NoticeTimes>>(
+final noticesProvider = AsyncNotifierProvider<NoticesNotifier, NoticeChoices>(
   NoticesNotifier.new,
 );
 

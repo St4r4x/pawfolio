@@ -140,7 +140,7 @@ void main() {
     });
 
     test('is announced a week before, then two days before', () {
-      final notices = noticesOf([restock(40)!], const {}, now: _now);
+      final notices = noticesOf([restock(40)!], const NoticeChoices(), now: _now);
       expect(
         [for (final notice in notices) (notice.at, notice.lines.single)],
         [

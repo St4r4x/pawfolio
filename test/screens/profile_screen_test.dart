@@ -6,6 +6,7 @@ import 'package:http/http.dart' show ClientException;
 import 'package:pawfolio/export/pet_exporter.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
+import 'package:pawfolio/providers/notices_provider.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
@@ -242,6 +243,18 @@ void main() {
 
     expect(summary('La veille vers 18 h'), findsOneWidget);
     expect(summary('La veille vers 18 h\nLe jour même vers 9 h'), findsOneWidget);
+  });
+
+  testWidgets('a missed dose can be announced once only', (tester) async {
+    final container = await open(tester);
+    bool isOn() => tester
+        .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Prise oubliée'))
+        .value;
+    expect(isOn(), isTrue);
+
+    await tap(tester, 'Prise oubliée');
+    expect(isOn(), isFalse);
+    expect((await container.read(noticesProvider.future)).repeatsDoses, isFalse);
   });
 
   testWidgets('warns that an early appointment is announced the day before', (tester) async {

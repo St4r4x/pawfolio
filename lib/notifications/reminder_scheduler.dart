@@ -55,8 +55,8 @@ class ReminderScheduler {
   Future<bool> askForPermission() async =>
       await _android?.requestNotificationsPermission() ?? true;
 
-  /// Replaces every scheduled notification with those of [items], at the times
-  /// chosen in [notices]. Returns whether there is any.
+  /// Replaces every scheduled notification with those of [items], as chosen in [notices].
+  /// Returns whether there is any.
   ///
   /// Those that already show go away as well when the user has [seen] the reminders in the
   /// app. Otherwise only those about something done since: nobody has read the others. Android
@@ -67,7 +67,7 @@ class ReminderScheduler {
   /// cancellations and schedules.
   Future<bool> scheduleAll(
     List<DueItem> items,
-    Map<NoticeKind, NoticeTimes> notices, {
+    NoticeChoices notices, {
     bool seen = true,
   }) {
     final run = _lastRun.then((_) => _replaceAll(items, notices, seen: seen));
@@ -77,7 +77,7 @@ class ReminderScheduler {
 
   Future<bool> _replaceAll(
     List<DueItem> items,
-    Map<NoticeKind, NoticeTimes> notices, {
+    NoticeChoices notices, {
     required bool seen,
   }) async {
     final prefs = await SharedPreferences.getInstance();

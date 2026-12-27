@@ -52,7 +52,7 @@ void main() {
   test('are checked a little before, once a day at least', () {
     final now = DateTime(2024, 6, 20, 8);
     DateTime next(List<DateTime> due, DateTime now) => nextCheck(
-      noticesOf([for (final date in due) dueItem('Rage', date)], const {}, now: now),
+      noticesOf([for (final date in due) dueItem('Rage', date)], const NoticeChoices(), now: now),
       now: now,
     );
 
@@ -132,6 +132,91 @@ void main() {
         ('Amoxicilline', DateTime(2026, 12, 25, 11)),
       ]);
       expect(next, isNull);
+    });
+
+    group('come once more', () {
+      /// When each notification of [items] comes, what it says and until when.
+      List<(DateTime, String, DateTime?)> notices(
+        List<DueItem> items, {
+        DateTime? at,
+        NoticeChoices choices = const NoticeChoices(),
+      }) => [
+        for (final notice in noticesOf(items, choices, now: at ?? now))
+          (notice.at, notice.lines.single, notice.until),
+      ];
+      final today = DateTime(2026, 12, 24);
+      final until = DateTime(2026, 12, 25, 8);
+      const asked = 'À donner à 11 h : Amoxicilline';
+
+      test('half an hour later, in place of the first time', () {
+        expect(notices([course(lastDay: today)]), [
+          (DateTime(2026, 12, 24, 11), asked, DateTime(2026, 12, 24, 11, 30)),
+          (DateTime(2026, 12, 24, 11, 30), 'Oublié ? $asked', until),
+        ]);
+      });
+
+      test('even when the app was opened in between, and nothing ticked', () {
+        expect(notices([course(lastDay: today)], at: DateTime(2026, 12, 24, 11, 10)), [
+          (DateTime(2026, 12, 24, 11, 30), 'Oublié ? $asked', until),
+        ]);
+      });
+
+      test('unless the user would rather not', () {
+        expect(
+          notices([course(lastDay: today)], choices: const NoticeChoices(repeatsDoses: false)),
+          [(DateTime(2026, 12, 24, 11), asked, until)],
+        );
+      });
+
+      test('but not once the next one is due', () {
+        final often = DueItem.nextDose(
+          Treatment(
+            id: 'Collyre',
+            petId: 'p1',
+            type: 'other',
+            name: 'Collyre',
+            dateGiven: today,
+            doseTimes: const [
+              TimeOfDay(hour: 10, minute: 0),
+              TimeOfDay(hour: 10, minute: 30),
+            ],
+            lastDay: today,
+          ),
+          petName: 'Rex',
+          now: now,
+        )!;
+        expect(
+          [for (final (at, line, _) in notices([often])) (at.hour, at.minute, line)],
+          [
+            (10, 0, 'À donner à 10 h : Collyre'),
+            (10, 30, 'À donner à 10 h 30 : Collyre'),
+            (11, 0, 'Oublié ? À donner à 10 h 30 : Collyre'),
+          ],
+        );
+      });
+
+      test('apart from what is due by then', () {
+        final eleven = DueItem.nextDose(
+          Treatment(
+            id: 'Collyre',
+            petId: 'p1',
+            type: 'other',
+            name: 'Collyre',
+            dateGiven: today,
+            doseTimes: const [TimeOfDay(hour: 11, minute: 30)],
+            lastDay: today,
+          ),
+          petName: 'Rex',
+          now: now,
+        )!;
+        expect(
+          [
+            for (final (at, line, _) in notices([course(lastDay: today), eleven]))
+              if (at.minute == 30 && at.hour == 11) line,
+          ],
+          unorderedEquals(['Oublié ? $asked', 'À donner à 11 h 30 : Collyre']),
+        );
+      });
     });
 
     test('stop after a month, and tell which one comes next', () {

@@ -77,7 +77,7 @@ void main() {
     await ReminderScheduler(
       FlutterLocalNotificationsPlugin(),
       now: () => times.length > 1 ? times.removeAt(0) : times.single,
-    ).scheduleAll([dueItem('Rage', DateTime(year, 1, 15))], const {});
+    ).scheduleAll([dueItem('Rage', DateTime(year, 1, 15))], const NoticeChoices());
     expect(calls.where((call) => call.method == 'zonedSchedule'), hasLength(2));
 
     calls.clear();
@@ -85,7 +85,7 @@ void main() {
     await ReminderScheduler(
       FlutterLocalNotificationsPlugin(),
       now: () => times.length > 1 ? times.removeAt(0) : times.single,
-    ).scheduleAll([dueItem('Rage', DateTime(year, 1, 15))], const {});
+    ).scheduleAll([dueItem('Rage', DateTime(year, 1, 15))], const NoticeChoices());
     expect(
       [
         for (final call in calls.where((call) => call.method == 'zonedSchedule'))
@@ -102,7 +102,7 @@ void main() {
       dueItem('En retard', DateTime(2020)),
       dueItem('Hiver', DateTime(year, 1, 15)),
       dueItem('Été', DateTime(year, 7, 15)),
-    ], const {});
+    ], const NoticeChoices());
 
     final schedules = calls.where((call) => call.method == 'zonedSchedule');
     expect(calls.first.method, 'cancelAll');
@@ -128,7 +128,7 @@ void main() {
       visit('Contrôle', 15, const TimeOfDay(hour: 8, minute: 30)),
       visit('Détartrage', 20, const TimeOfDay(hour: 14, minute: 0)),
       visit('Bilan', 25, null),
-    ], const {});
+    ], const NoticeChoices());
 
     final scheduled = [
       for (final call in calls)
@@ -158,13 +158,15 @@ void main() {
         dueItem('Milbemax', DateTime(year, 1, 15), amount: '2 comprimés'),
         dueItem('Contrôle', DateTime(year, 1, 20), source: ReminderSource.vetVisit),
       ],
-      const {
-        NoticeKind.care: NoticeTimes(
-          dayBefore: TimeOfDay(hour: 20, minute: 30),
-          sameDay: TimeOfDay(hour: 7, minute: 0),
-        ),
-        NoticeKind.appointment: NoticeTimes(),
-      },
+      const NoticeChoices(
+        times: {
+          NoticeKind.care: NoticeTimes(
+            dayBefore: TimeOfDay(hour: 20, minute: 30),
+            sameDay: TimeOfDay(hour: 7, minute: 0),
+          ),
+          NoticeKind.appointment: NoticeTimes(),
+        },
+      ),
     );
 
     expect(
@@ -190,7 +192,7 @@ void main() {
       dueItem('Rage', due, recordId: 'v1'),
       dueItem('Pesée', due, petId: 'p2', source: ReminderSource.weighing, recordId: 'p2'),
       dueItem('Contrôle', due, petId: 'p3', source: ReminderSource.vetVisit, recordId: 'r1'),
-    ], const {});
+    ], const NoticeChoices());
 
     final buttons = <String, (List<Object?>, Object?)>{
       for (final call in calls)
@@ -218,8 +220,8 @@ void main() {
       scheduler.scheduleAll([
         dueItem('A', due),
         dueItem('B', due, petId: 'p2'),
-      ], const {}),
-      scheduler.scheduleAll([dueItem('C', due)], const {}),
+      ], const NoticeChoices()),
+      scheduler.scheduleAll([dueItem('C', due)], const NoticeChoices()),
     ]);
 
     expect(
@@ -249,7 +251,7 @@ void main() {
     final rabies = dueItem('Rage', due, recordId: 'v1');
     final dewormer = dueItem('Milbemax', due, recordId: 't1', petId: 'p2');
     final both = dueItem('Typhus', due, recordId: 'v2', petId: 'p2');
-    await scheduler.scheduleAll([rabies, dewormer, both], const {});
+    await scheduler.scheduleAll([rabies, dewormer, both], const NoticeChoices());
     int idOf(String body) =>
         calls
                 .firstWhere(
@@ -262,7 +264,7 @@ void main() {
 
     Future<List<int>> cancelledWith(List<DueItem> items) async {
       calls.clear();
-      await scheduler.scheduleAll(items, const {}, seen: false);
+      await scheduler.scheduleAll(items, const NoticeChoices(), seen: false);
       expect([for (final call in calls) call.method], isNot(contains('cancelAll')));
       final cancelled = [
         for (final call in calls)
@@ -305,7 +307,7 @@ void main() {
     )!;
     Future<List<String>> changesWith(List<DueItem> items) async {
       calls.clear();
-      await scheduler.scheduleAll(items, const {}, seen: false);
+      await scheduler.scheduleAll(items, const NoticeChoices(), seen: false);
       return [
         for (final call in calls)
           if (call.method == 'zonedSchedule')
@@ -340,7 +342,7 @@ void main() {
     ]);
     // What the app says once open doesn't depend on what was there.
     final left = {...pending};
-    await scheduler.scheduleAll([later, tablets], const {});
+    await scheduler.scheduleAll([later, tablets], const NoticeChoices());
     expect(pending.keys.toSet(), left.keys.toSet());
   });
 
@@ -349,7 +351,7 @@ void main() {
     final year = DateTime.now().year + 1;
     Future<Set<int>> idsFor(DateTime due) async {
       calls.clear();
-      await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due, petId: 'p2')], const {});
+      await scheduler.scheduleAll([dueItem('A', due), dueItem('B', due, petId: 'p2')], const NoticeChoices());
       return {
         for (final call in calls)
           if (call.method == 'zonedSchedule') call.arguments['id'] as int,
@@ -446,9 +448,9 @@ void main() {
     final due = DateTime(DateTime.now().year + 1, 1, 15);
 
     await scheduler.init(onOpened: (_) {});
-    expect(await scheduler.scheduleAll([], const {}), isFalse);
-    expect(await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))], const {}), isFalse);
-    expect(await scheduler.scheduleAll([dueItem('A', due)], const {}), isTrue);
+    expect(await scheduler.scheduleAll([], const NoticeChoices()), isFalse);
+    expect(await scheduler.scheduleAll([dueItem('En retard', DateTime(2020))], const NoticeChoices()), isFalse);
+    expect(await scheduler.scheduleAll([dueItem('A', due)], const NoticeChoices()), isTrue);
     expect([for (final call in calls) call.method], isNot(contains(question)));
   });
 
@@ -468,7 +470,7 @@ void main() {
       dueItem('Typhus', due, recordId: 'v2', petId: 'p2', petName: 'Mia'),
       dueItem('Milbemax', due, source: ReminderSource.treatment, recordId: 't1'),
       dueItem('Contrôle', due, source: ReminderSource.vetVisit, recordId: 'r1'),
-    ], const {});
+    ], const NoticeChoices());
 
     final notifications = [
       for (final call in calls)
@@ -513,7 +515,7 @@ void main() {
       calls.clear();
       await ReminderScheduler(
         FlutterLocalNotificationsPlugin(),
-      ).scheduleAll([heart, water, rabies], const {});
+      ).scheduleAll([heart, water, rabies], const NoticeChoices());
       return [
         for (final call in calls)
           if (call.method == 'zonedSchedule') call.arguments as Map,
@@ -527,8 +529,19 @@ void main() {
     final morning = byBody['À donner à 8 h : Cardalis, 1 comprimé · Furosémide, 1 comprimé']!;
     final specifics = morning['platformSpecifics']! as Map;
     expect((specifics['actions'] as List).single['title'], 'Tout est donné');
+    // Makes room for the one that asks again.
+    expect(specifics['timeoutAfter'], const Duration(minutes: 30).inMilliseconds);
+    final again =
+        byBody['Oublié ? À donner à 8 h : Cardalis, 1 comprimé · Furosémide, 1 comprimé']!;
     // Until the evening's, though the other treatment is only given in the morning.
-    expect(specifics['timeoutAfter'], const Duration(hours: 12).inMilliseconds);
+    expect(
+      (again['platformSpecifics']! as Map)['timeoutAfter'],
+      const Duration(hours: 11, minutes: 30).inMilliseconds,
+    );
+    expect(modeOf(again), 'exactAllowWhileIdle');
+    // The same doses, and the same button.
+    expect(again['payload'], morning['payload']);
+    expect(again['id'], isNot(morning['id']));
     expect(modeOf(morning), 'exactAllowWhileIdle');
     expect(modeOf(byBody['Rage']!), 'inexactAllowWhileIdle');
 
@@ -543,7 +556,8 @@ void main() {
 
   test('announces each dose at its time, then asks to open the app again', () async {
     final now = DateTime.now();
-    DateTime at(int days, int hour) => DateTime(now.year, now.month, now.day + days, hour);
+    DateTime at(int days, int hour, [int minute = 0]) =>
+        DateTime(now.year, now.month, now.day + days, hour, minute);
     final course = DueItem.nextDose(
       Treatment(
         id: 't1',
@@ -559,7 +573,7 @@ void main() {
     // Turned off for vaccines: a dose has its own time.
     await ReminderScheduler(FlutterLocalNotificationsPlugin()).scheduleAll(
       [course],
-      const {NoticeKind.care: NoticeTimes()},
+      const NoticeChoices(times: {NoticeKind.care: NoticeTimes()}),
     );
 
     final notifications = [
@@ -575,20 +589,24 @@ void main() {
         ),
     ];
     expect(scheduled.first, (at(1, 8), 'Rex', 'À donner à 8 h : Cardalis, ½ comprimé'));
-    expect(scheduled[1], (at(1, 20), 'Rex', 'À donner à 20 h : Cardalis, ½ comprimé'));
+    expect(scheduled[1], (at(1, 8, 30), 'Rex', 'Oublié ? À donner à 8 h : Cardalis, ½ comprimé'));
+    expect(scheduled[2], (at(1, 20), 'Rex', 'À donner à 20 h : Cardalis, ½ comprimé'));
     // The morning's doesn't stay next to the evening's: that would be two to give.
     Duration shownFor(int index) => Duration(
       milliseconds: (notifications[index]['platformSpecifics'] as Map)['timeoutAfter'] as int,
     );
-    expect(shownFor(0), at(1, 20).difference(at(1, 8)));
-    expect(shownFor(1), at(2, 8).difference(at(1, 20)));
+    expect(shownFor(0), at(1, 8, 30).difference(at(1, 8)));
+    expect(shownFor(1), at(1, 20).difference(at(1, 8, 30)));
+    expect(shownFor(3), at(2, 8).difference(at(1, 20, 30)));
     // Each says which dose it is, for the button not to tick another.
     NoticeTap tapOn(int index) =>
         NoticeTap.parse(action: 'done', payload: notifications[index]['payload'] as String?)!;
-    expect(tapOn(1).subjects.single.dose, (day: at(1, 0), number: 1));
+    expect(tapOn(2).subjects.single.dose, (day: at(1, 0), number: 1));
     expect(tapOn(0).isAbout(course), isTrue);
-    expect(tapOn(1).isAbout(course), isFalse);
-    expect(scheduled, hasLength(29 * 2 + 1));
+    expect(tapOn(1).isAbout(course), isTrue);
+    expect(tapOn(2).isAbout(course), isFalse);
+    // The first ones are announced again. Twice as many would take twice as long.
+    expect(scheduled, hasLength(29 * 2 + 40 + 1));
     expect(scheduled.last, (
       at(30, 8),
       'Un traitement est en cours',

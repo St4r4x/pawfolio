@@ -33,7 +33,7 @@ class _FakeScheduler implements ReminderScheduler {
   @override
   Future<bool> scheduleAll(
     List<DueItem> items,
-    Map<NoticeKind, NoticeTimes> notices, {
+    NoticeChoices notices, {
     bool seen = true,
   }) async {
     this.seen.add(seen);

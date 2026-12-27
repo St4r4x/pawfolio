@@ -89,12 +89,34 @@ class NoticeTimes {
   }
 }
 
+/// What the user wants the phone to announce.
+class NoticeChoices {
+  const NoticeChoices({this.times = const {}, this.repeatsDoses = true});
+
+  /// Those that were changed.
+  final Map<NoticeKind, NoticeTimes> times;
+
+  /// Whether a dose nobody has ticked is announced once more.
+  final bool repeatsDoses;
+
+  NoticeTimes operator [](NoticeKind kind) => times[kind] ?? kind.usual;
+}
+
+/// How long after its time a dose is announced again. Its first notification has often been
+/// swept away by then, with the hands full.
+const doseRepeatedAfter = Duration(minutes: 30);
+
 /// How many days of doses are planned ahead, and how many doses at most: each is
 /// an alarm of its own, and Android only grants 500 to an app.
 const _daysAhead = 30;
 const _mostDoses = 100;
 
-/// The doses to announce among [items], the earliest first. [next] is the first one
+/// How many of them are announced twice. The phone plans them all over again each time the app
+/// is opened: that would take too long with twice as many.
+const _mostRepeated = 40;
+
+/// The doses to announce among [items], the earliest first: those to come, and those that are
+/// just late enough to be announced again. [next] is the first one
 /// that had to be left out: by then, the app must have been opened again.
 ({List<(DueItem, Dose)> announced, Dose? next}) dosesToAnnounce(
   Iterable<DueItem> items, {
@@ -109,7 +131,7 @@ const _mostDoses = 100;
         ...course
             .dosesToCome(now: now)
             .takeWhile((dose) => dose.day.isBefore(end))
-            .where((dose) => dose.at.isAfter(now))
+            .where((dose) => dose.at.add(doseRepeatedAfter).isAfter(now))
             .map((dose) => (item, dose)),
   ]..sort((a, b) => a.$2.at.compareTo(b.$2.at));
   final announced = doses.where((dose) => dose.$2.at.isBefore(limit)).take(_mostDoses).toList();
@@ -119,8 +141,8 @@ const _mostDoses = 100;
 /// A reminder to announce, and which dose for a treatment over several days.
 typedef Announced = ({DueItem item, Dose? dose});
 
-/// What the phone says about one pet at one time. [until] is when that stops being true,
-/// for the doses.
+/// What the phone says about one pet at one time. [until] is when that stops being true, or
+/// is said again, for the doses.
 typedef Notice = ({
   DateTime at,
   DateTime? until,
@@ -129,25 +151,26 @@ typedef Notice = ({
   List<String> lines,
 });
 
-/// Everything to announce about [items], at the times chosen in [notices]. What is due at
-/// the same time for the same pet comes together, except that doses stay apart from the
-/// rest: they are the only ones to go away by themselves.
+/// Everything to announce about [items], as chosen in [notices]. What is due at the same time
+/// for the same pet comes together, except that doses stay apart from the rest: they are the
+/// only ones to go away by themselves.
 List<Notice> noticesOf(
   Iterable<DueItem> items,
-  Map<NoticeKind, NoticeTimes> notices, {
+  NoticeChoices notices, {
   required DateTime now,
 }) {
-  final groups = <({DateTime at, String petId, bool doses}), List<Announced>>{};
-  void add(DateTime at, DueItem item, [Dose? dose]) {
+  final groups =
+      <({DateTime at, String petId, bool doses, bool again}), List<Announced>>{};
+  void add(DateTime at, DueItem item, {Dose? dose, bool again = false}) {
     if (at.isBefore(now)) return;
     groups
-        .putIfAbsent((at: at, petId: item.petId, doses: dose != null), () => [])
+        .putIfAbsent((at: at, petId: item.petId, doses: dose != null, again: again), () => [])
         .add((item: item, dose: dose));
   }
 
   for (final item in items.where((item) => item.dose == null)) {
     final kind = item.isAppointment ? NoticeKind.appointment : NoticeKind.care;
-    final times = notices[kind] ?? kind.usual;
+    final times = notices[kind];
     for (final day in item.announcedOn) {
       for (final at in times.on(day, time: item.time)) {
         add(at, item);
@@ -158,17 +181,26 @@ List<Notice> noticesOf(
       add(again, item);
     }
   }
-  for (final (item, dose) in dosesToAnnounce(items, now: now).announced) {
-    add(dose.at, item, dose);
+  final repeats = <Dose, DateTime>{};
+  for (final (index, (item, dose)) in dosesToAnnounce(items, now: now).announced.indexed) {
+    add(dose.at, item, dose: dose);
+    final again = dose.at.add(doseRepeatedAfter);
+    if (!notices.repeatsDoses || index >= _mostRepeated) continue;
+    // Too late for it once the next one is due.
+    if (!again.isBefore(item.course!.endOf(dose))) continue;
+    repeats[dose] = again;
+    add(again, item, dose: dose, again: true);
   }
   return [
-    for (final MapEntry(key: (:at, petId: _, doses: _), value: announced) in groups.entries)
+    for (final MapEntry(key: (:at, petId: _, doses: _, :again), value: announced)
+        in groups.entries)
       (
         at: at,
-        // Next to the evening's, this morning's would ask for a second tablet.
+        // Next to the evening's, this morning's would ask for a second tablet. The same goes
+        // for a dose that is announced twice.
         until: [
           for (final (:item, :dose) in announced)
-            if (dose != null) item.course!.endOf(dose),
+            if (dose != null) (again ? null : repeats[dose]) ?? item.course!.endOf(dose),
         ].fold(null, (first, end) => first == null || end.isBefore(first) ? end : first),
         petName: announced.first.item.petName,
         announced: announced,
@@ -203,7 +235,8 @@ const pausedText = 'Ouvre Pawfolio pour continuer à recevoir ses rappels.';
   final (:item, :dose) = announced;
   return (
     day: switch (item) {
-      _ when dose != null => 'À donner à ${timeLabel(dose.time)}',
+      _ when dose != null =>
+        '${at.isAfter(dose.at) ? 'Oublié ? ' : ''}À donner à ${timeLabel(dose.time)}',
       // An appointment is only useful with its day and time.
       DueItem(isAppointment: true) => dueLabel(item, now: at),
       // Nothing is due yet: how long is left is said with it.
