@@ -117,7 +117,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     final existing = widget.existing;
     final vets = ref.watch(favoriteVetsProvider).value ?? const <FavoriteVet>[];
     const kind = NoticeKind.appointment;
-    final notices = ref.watch(noticesProvider).value?[kind] ?? kind.usual;
+    final notices = (ref.watch(noticesProvider).value ?? const NoticeChoices())[kind];
     return AppFormSheet(
       title: existing == null ? 'Nouveau rendez-vous' : 'Modifier le rendez-vous',
       petId: widget.petId,

@@ -19,7 +19,7 @@ class NoticesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notices = ref.watch(noticesProvider).value;
+    final notices = ref.watch(noticesProvider).value ?? const NoticeChoices();
     final inBrowser = ref.watch(browserProvider) != null;
     final push = ref.watch(pushProvider).value;
     final colors = Theme.of(context).colorScheme;
@@ -45,7 +45,7 @@ class NoticesSection extends ConsumerWidget {
               NoticeKind.appointment => Icons.medical_services_outlined,
             }),
             title: Text(kind.label),
-            subtitle: Text((notices?[kind] ?? kind.usual).label),
+            subtitle: Text(notices[kind].label),
             trailing: Icon(
               Icons.edit_outlined,
               size: 20,
@@ -54,8 +54,19 @@ class NoticesSection extends ConsumerWidget {
             ),
             onTap: () => showFormSheet(
               context,
-              _NoticeForm(kind: kind, times: notices?[kind] ?? kind.usual),
+              _NoticeForm(kind: kind, times: notices[kind]),
             ),
+          ),
+        // A calendar has no way to know that it was given.
+        if (!inBrowser || push != PushState.unavailable)
+          SwitchListTile(
+            secondary: const Icon(Icons.alarm_on),
+            title: const Text('Prise oubliée'),
+            subtitle: Text(
+              'La redire ${doseRepeatedAfter.inMinutes} minutes après, si personne ne l\'a cochée',
+            ),
+            value: notices.repeatsDoses,
+            onChanged: ref.read(noticesProvider.notifier).repeatDoses,
           ),
       ],
     );

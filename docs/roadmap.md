@@ -127,7 +127,7 @@ Idées qui prolongent naturellement l'app, à prioriser selon l'usage réel :
 - **Objectif de poids par race** 🟡 — plage de poids idéale par race/âge, alerte
   visuelle sur le graphique de poids (Task 6) si l'animal sort de la plage.
   S'appuie sur le même jeu de données que 2.3.
-- **Export/sauvegarde des données** 🟢 — export CSV/JSON de l'historique complet,
+- **Export/sauvegarde des données** 🟢 — **Fait**, et la sauvegarde se remet. Export CSV/JSON de l'historique complet,
   utile pour la portabilité et la tranquillité d'esprit (pas de verrouillage chez
   un seul fournisseur).
 - **Mode hors-ligne basique** 🔴 — **Fait.** Mise en cache locale + file d'attente de

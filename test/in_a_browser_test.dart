@@ -255,6 +255,7 @@ void main() {
     setUp(() => push.isSupported = true);
 
     final tile = find.text('Recevoir les rappels');
+    final isOn = find.widgetWithText(SwitchListTile, 'Recevoir les rappels');
 
     testWidgets('start from the profile, once the user agrees', (tester) async {
       await show(tester, _icon, const NoticesSection());
@@ -264,7 +265,7 @@ void main() {
       // Safari only asks right after the tap: nothing may come before.
       expect(push.calls, ['ask', 'key', 'subscribe k']);
       expect((push.plans.single.first['parts'] as List).single, containsPair('text', 'Rage'));
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      expect(tester.widget<SwitchListTile>(isOn).value, isTrue);
       expect(find.textContaining('te préviendra'), findsOneWidget);
     });
 
@@ -278,7 +279,7 @@ void main() {
 
         expect(await push.address(), isNull);
         expect(push.forgotten, hasLength(failure == null ? 1 : 0));
-        expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+        expect(tester.widget<SwitchListTile>(isOn).value, isFalse);
       }
     });
 
@@ -289,7 +290,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Notifications bloquées'), findsOneWidget);
-      expect(find.byType(Switch), findsNothing);
+      expect(isOn, findsNothing);
       expect(find.textContaining("changer d'avis"), findsOneWidget);
       expect(push.calls, ['ask']);
     });
@@ -301,7 +302,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(await push.address(), isNull);
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(tester.widget<SwitchListTile>(isOn).value, isFalse);
       expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
     });
 

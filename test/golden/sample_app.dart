@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +21,7 @@ import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/outbox_reports.dart';
+import 'package:pawfolio/providers/backup_provider.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
@@ -68,6 +71,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../due_item.dart';
 import '../fake_account.dart';
+import '../fake_backup.dart';
 import '../fake_household.dart';
 import '../fake_records.dart';
 
@@ -80,11 +84,12 @@ final _pets = [
     name: 'Rex',
     species: 'dog',
     breed: 'Berger Allemand',
-    birthDate: inDays(-5 * 365 - 90),
+    birthDate: DateTime(2021, 9, 20),
     sex: 'male',
     neutered: true,
     microchip: '250269812345678',
     allergies: 'Poulet',
+    conditions: 'Arthrose de la hanche',
     targetWeight: (min: 30, max: 32),
     weighing: (every: WeighingRhythm.month, from: DateTime(2026, 12, 2)),
     care: (
@@ -99,7 +104,7 @@ final _pets = [
     name: 'Mia',
     species: 'cat',
     breed: 'Maine Coon',
-    birthDate: inDays(-6 * 365 - 90),
+    birthDate: DateTime(2020, 9, 20),
   ),
   Pet(
     id: 'noisette',
@@ -107,7 +112,7 @@ final _pets = [
     name: 'Noisette',
     species: 'rabbit',
     breed: 'Bélier nain',
-    birthDate: inDays(-2 * 365 - 90),
+    birthDate: DateTime(2024, 9, 20),
     birthDateApproximate: true,
   ),
   Pet(
@@ -440,6 +445,9 @@ GoRouter _router(String location) => GoRouter(
   ],
 );
 
+/// A backup of two pets, one of which is no longer in the account.
+late final Uint8List _backup;
+
 /// To be called once, before the first screen is opened.
 Future<void> prepareSampleApp() async {
   // The profile screen reads the signed-in user straight from Supabase.
@@ -451,6 +459,8 @@ Future<void> prepareSampleApp() async {
     // Listening to incoming links needs a plugin that tests don't have.
     authOptions: const FlutterAuthClientOptions(detectSessionInUri: false),
   );
+
+  _backup = await zipOf(sampleBackup());
 
   // Loaded up front, the drawings are there from the first frame.
   for (final name in [
@@ -527,6 +537,8 @@ Future<void> openSampleApp(
           ]),
         ),
         accountRepositoryProvider.overrideWithValue(FakeAccount()),
+        backupPlaceProvider.overrideWithValue(FakeBackupPlace()..chosen = _backup),
+        backupRepositoryProvider.overrideWithValue(FakeBackups()..loseRex()),
         // Never tapped: only there for its button.
         googleAccountsProvider.overrideWithValue(
           PhoneGoogleAccounts(Supabase.instance.client.auth, clientId: 'web-client'),
@@ -820,6 +832,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'notifications': ('/profile', [find.text('Rendez-vous')]),
   'signaler': ('/profile', [find.text('Signaler un problème')]),
   'mot_de_passe': ('/profile', [find.text('Changer de mot de passe')]),
+  'remettre_sauvegarde': ('/profile', [find.text('Remettre une sauvegarde')]),
   'deconnexion': ('/profile', [find.text('Se déconnecter')]),
   'invitation': ('/profile', [find.text("Inviter quelqu'un")]),
   'connexion': ('/login', []),

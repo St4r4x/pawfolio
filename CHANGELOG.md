@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-27
+
+### Added
+- "Sauvegarder", in the profile, puts everything in one file: the records, the photos and the
+  documents. "Remettre une sauvegarde" adds back what the account no longer has, pet by pet, and
+  changes nothing of what is there. It works in another account too, and can be done again if it
+  was interrupted.
+- A dose that nobody has ticked is announced once more half an hour later. This can be turned off
+  in the profile.
+- Chronic conditions, such as diabetes, next to a pet's allergies: on its page, in "Urgence", on
+  the pet-sitter's sheet and in the exports.
+
+### Changed
+- Backing up and exporting are together in the profile, under "Mes données".
+
+### Fixed
+- A connection lost while a document is being sent is called by its name, instead of "Une erreur
+  est survenue".
+- The home screen shows today's date again when the app was left open overnight.
+
 ## [1.10.0] - 2026-12-27
 
 ### Added

@@ -20,7 +20,7 @@ import '../due_item.dart';
 
 class _FakeScheduler implements ReminderScheduler {
   final runs = <List<String>>[];
-  Map<NoticeKind, NoticeTimes>? times;
+  NoticeChoices? times;
   bool fails = false;
 
   bool isAllowed = true;
@@ -34,7 +34,7 @@ class _FakeScheduler implements ReminderScheduler {
   @override
   Future<bool> scheduleAll(
     List<DueItem> items,
-    Map<NoticeKind, NoticeTimes> notices, {
+    NoticeChoices notices, {
     bool seen = true,
   }) async {
     runs.add([for (final item in items) item.label]);
@@ -153,7 +153,7 @@ void main() {
   test('schedules again when the times change', () async {
     userIds.add('user-a');
     await pumpEventQueue();
-    expect(scheduler.times?[NoticeKind.care]?.label, 'Le jour même vers 9 h');
+    expect(scheduler.times?[NoticeKind.care].label, 'Le jour même vers 9 h');
 
     await container
         .read(noticesProvider.notifier)
@@ -161,7 +161,7 @@ void main() {
     await pumpEventQueue();
 
     expect(scheduler.runs, [['Rage'], ['Rage']]);
-    expect(scheduler.times?[NoticeKind.care]?.label, 'La veille vers 20 h');
+    expect(scheduler.times?[NoticeKind.care].label, 'La veille vers 20 h');
   });
 
   group('the question about notifications', () {

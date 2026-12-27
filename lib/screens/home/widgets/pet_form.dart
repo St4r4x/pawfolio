@@ -35,6 +35,7 @@ class _PetFormState extends ConsumerState<PetForm> {
     },
   );
   late final _allergies = TextEditingController(text: widget.existing?.allergies);
+  late final _conditions = TextEditingController(text: widget.existing?.conditions);
   late String _species = widget.existing?.species ?? 'dog';
   late Birth? _birth = switch (widget.existing) {
     Pet(birthDate: final date?, :final birthDateApproximate) => (
@@ -48,8 +49,8 @@ class _PetFormState extends ConsumerState<PetForm> {
   late String? _photoUrl = widget.existing?.photoUrl;
 
   late final _hasDetails = switch (widget.existing) {
-    Pet(:final sex, :final neutered, :final microchip, :final allergies) =>
-      sex != null || neutered != null || microchip != null || allergies != null,
+    Pet(:final sex, :final neutered, :final microchip, :final allergies, :final conditions) =>
+      (sex ?? neutered ?? microchip ?? allergies ?? conditions) != null,
     null => false,
   };
 
@@ -63,6 +64,7 @@ class _PetFormState extends ConsumerState<PetForm> {
     _breed.dispose();
     _microchip.dispose();
     _allergies.dispose();
+    _conditions.dispose();
     super.dispose();
   }
 
@@ -81,6 +83,7 @@ class _PetFormState extends ConsumerState<PetForm> {
     final existing = widget.existing;
     final breed = _breed.text.trim();
     final allergies = _allergies.text.trim();
+    final conditions = _conditions.text.trim();
     final pet = Pet(
       id: existing?.id ?? '',
       ownerId: existing?.ownerId ?? '',
@@ -94,6 +97,7 @@ class _PetFormState extends ConsumerState<PetForm> {
       neutered: _neutered,
       microchip: _microchipDigits.isEmpty ? null : _microchipDigits,
       allergies: allergies.isEmpty ? null : allergies,
+      conditions: conditions.isEmpty ? null : conditions,
     );
     final repository = container.read(petsRepositoryProvider);
     await (existing == null ? repository.create(pet) : repository.update(pet));
@@ -191,7 +195,7 @@ class _PetFormState extends ConsumerState<PetForm> {
         ExpansionTile(
           title: const Text('Plus de détails'),
           subtitle: Text(
-            'Sexe, stérilisation, puce, allergies',
+            'Sexe, stérilisation, puce, allergies, maladies',
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           initiallyExpanded: _hasDetails,
@@ -242,6 +246,16 @@ class _PetFormState extends ConsumerState<PetForm> {
                     maxLines: 3,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(hintText: 'Aliment, médicament, pollen…'),
+                  ),
+                ),
+                LabeledField(
+                  label: 'Maladies chroniques (facultatif)',
+                  child: TextField(
+                    controller: _conditions,
+                    minLines: 1,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(hintText: 'Diabète, épilepsie, arthrose…'),
                   ),
                 ),
               ],

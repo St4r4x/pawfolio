@@ -11,10 +11,10 @@ import 'due_item.dart';
 
 void main() {
   final now = DateTime(2026, 12, 25, 10);
-  final usual = {for (final kind in NoticeKind.values) kind: kind.usual};
+  const usual = NoticeChoices();
 
   /// The lines of the only event in the feed of [items], put back together.
-  List<List<String>> events(List<DueItem> items, {Map<NoticeKind, NoticeTimes>? notices}) {
+  List<List<String>> events(List<DueItem> items, {NoticeChoices? notices}) {
     final feed = calendarFeed(items, notices ?? usual, now: now).replaceAll('\r\n ', '');
     final events = <List<String>>[];
     for (final line in const LineSplitter().convert(feed)) {
@@ -73,7 +73,7 @@ void main() {
   test('there is no alert for those who want none', () {
     final event = events(
       [dueItem('Rage', DateTime(2027, 1, 12))],
-      notices: {NoticeKind.care: const NoticeTimes()},
+      notices: const NoticeChoices(times: {NoticeKind.care: NoticeTimes()}),
     ).single;
 
     expect(event.join('\n'), isNot(contains('VALARM')));

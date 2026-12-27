@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../formatting.dart';
+import '../models/pet.dart';
 
 // The light theme's colors: a sheet of paper is white.
 const pdfBrand = PdfColor.fromInt(0xFFA13D26);
@@ -54,20 +55,27 @@ class PdfStyle {
     child: pw.Text(label, style: pw.TextStyle(font: bold, fontSize: 13, color: pdfBrand)),
   );
 
-  /// Hard to miss.
-  pw.Widget allergies(String allergies) => pw.Container(
-    width: double.infinity,
-    margin: const pw.EdgeInsets.only(top: 10),
-    padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: const pw.BoxDecoration(
-      color: pdfBrandSoft,
-      borderRadius: pw.BorderRadius.all(pw.Radius.circular(10)),
-    ),
-    child: pw.Text(
-      'Allergies : ${clean(allergies)}',
-      style: pw.TextStyle(font: bold, color: pdfBrand),
-    ),
-  );
+  /// The allergies and conditions of [pet], hard to miss. Null without any.
+  pw.Widget? warnings(Pet pet) {
+    final lines = [
+      if (pet.allergies case final allergies?) 'Allergies : ${clean(allergies)}',
+      if (pet.conditions case final conditions?) 'Maladies chroniques : ${clean(conditions)}',
+    ];
+    if (lines.isEmpty) return null;
+    return pw.Container(
+      width: double.infinity,
+      margin: const pw.EdgeInsets.only(top: 10),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: const pw.BoxDecoration(
+        color: pdfBrandSoft,
+        borderRadius: pw.BorderRadius.all(pw.Radius.circular(10)),
+      ),
+      child: pw.Text(
+        lines.join('\n'),
+        style: pw.TextStyle(font: bold, color: pdfBrand, lineSpacing: 3),
+      ),
+    );
+  }
 
   /// [text] without what the font can't draw, such as emojis: it would come out as
   /// crossed boxes.

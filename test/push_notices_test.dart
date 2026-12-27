@@ -33,7 +33,7 @@ void main() {
           recordId: 'c1',
         ),
       ],
-      const {},
+      const NoticeChoices(),
       now: now,
     );
 
@@ -67,11 +67,17 @@ void main() {
       petName: 'Rex',
       now: now,
     )!;
-    final [morning, evening] = pushNotices([item], const {}, now: now);
+    final [morning, again, evening, _] = pushNotices([item], const NoticeChoices(), now: now);
 
     expect(morning['at'], DateTime(2026, 12, 24, 8).toUtc().toIso8601String());
-    expect(DateTime.parse(morning['until'] as String).isAfter(DateTime(2026, 12, 24, 8)), isTrue);
     expect((morning['parts'] as List).single, containsPair('number', 0));
+    // The server doesn't send it if that same dose was ticked in between.
+    expect(morning['until'], again['at']);
+    expect(again['until'], evening['at']);
+    expect((again['parts'] as List).single, {
+      ...(morning['parts'] as List).single as Map,
+      'day': 'Oublié ? À donner à 8 h',
+    });
     expect((evening['parts'] as List).single, {
       'day': 'À donner à 20 h',
       'text': 'Amoxicilline',
@@ -86,7 +92,7 @@ void main() {
 
   test('say how much was left of what is to be bought', () {
     final item = DueItem.restock(course(stock: 6), petName: 'Rex', now: now)!;
-    final notices = pushNotices([item], const {}, now: now);
+    final notices = pushNotices([item], const NoticeChoices(), now: now);
     expect(notices, isNotEmpty);
     for (final notice in notices) {
       expect((notice['parts'] as List).single, containsPair('stock', 6));
@@ -95,7 +101,7 @@ void main() {
 
   test('ask to open the app before a treatment for life falls silent', () {
     final item = DueItem.nextDose(course(), petName: 'Rex', now: now)!;
-    final last = pushNotices([item], const {}, now: now).last;
+    final last = pushNotices([item], const NoticeChoices(), now: now).last;
     expect(last['title'], pausedTitle);
     // About nothing that someone could have done.
     expect(last['parts'], [

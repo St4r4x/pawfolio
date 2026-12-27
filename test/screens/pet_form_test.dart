@@ -166,6 +166,10 @@ void main() {
     await tester.ensureVisible(microchip);
     await tester.enterText(microchip, '250 269 812');
     await tester.enterText(find.widgetWithText(TextField, 'Aliment, médicament, pollen…'), 'Poulet');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Diabète, épilepsie, arthrose…'),
+      ' Diabète ',
+    );
     // Nine digits, as on some older chips.
     await tap(find.text('Enregistrer'));
 
@@ -174,6 +178,7 @@ void main() {
     expect(updated.neutered, isNull);
     expect(updated.microchip, '250269812');
     expect(updated.allergies, 'Poulet');
+    expect(updated.conditions, 'Diabète');
   });
 
   testWidgets('an age will do when the date of birth is unknown', (tester) async {

@@ -107,8 +107,8 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
   day, one day out of two, some days of the week; with a barcode scanner), vet visits, weight, and documents such as
   prescriptions, for as many pets as you like: dogs, cats, rabbits, rodents, birds
 - **Reminders**: a notification on the day, and the evening before a visit, at the
-  times you choose, and at the exact time of a dose; one tap to say it is done and plan
-  the next one; a calendar of the month; when to weigh a pet again; and a widget for the
+  times you choose, and at the exact time of a dose, then once more if it wasn't ticked; one
+  tap to say it is done and plan the next one; a calendar of the month; when to weigh a pet again; and a widget for the
   phone's home screen, where a treatment is ticked without opening the app. What someone else
   in the household has done isn't announced any more, even with the app closed
 - **At your fingertips**: a reminder slides to the right once done and to the left for later,
@@ -137,13 +137,15 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
 - **Vets**: search around you or an address, see who is open now, call, get directions,
   and keep favorites, along with their opening hours
 - **Emergency**: whom to call, from the usual vet to the poison centers, and what to
-  tell them about the pet
+  tell them about the pet, its allergies and chronic conditions first
 - **Lost pet**: a poster with its photo to share as a picture, and whom to tell
 - **Help**: a word to whoever looks after the app, and crashes that report themselves
   unless turned off
 - **May they eat it?**: common foods and plants, with an answer for each species and
   where it comes from
 - **In memory**: the page of a pet that died stays, without its reminders
+- **Backup**: everything in one file, photos and documents included, to keep wherever you
+  like, and to put back later: only what is missing is added
 - **Yours**: export a pet as PDF, CSV, or JSON, or everything at once, and delete
   the account from the app
 
@@ -264,6 +266,8 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/travel.dart` — what each destination asks for, with its official sources
 - `lib/feeding.dart` — how much a dog or a cat should eat, with the sources of its figures
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
+- `lib/backup/` + `Backups.kt` — the backup of an account: what is in the file, what of it is
+  missing from an account, and where the user keeps it
 - `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget
 - `lib/providers/closed_app_provider.dart` + `ClosedApp.kt` — the app without a screen while it is
   closed, for the widget's buttons and for `Checks.kt`, which looks at what the household did

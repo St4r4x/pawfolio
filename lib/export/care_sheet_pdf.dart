@@ -45,7 +45,7 @@ Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) as
           pw.SizedBox(height: 6),
           pw.Text(stay, style: pw.TextStyle(font: bold)),
         ],
-        if (pet.allergies case final allergies?) style.allergies(allergies),
+        ?style.warnings(pet),
         ...written('Repas', pet.care.meals),
         if (sheet.tasks.isNotEmpty)
           ...section('À faire pendant la garde', [

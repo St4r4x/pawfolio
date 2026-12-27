@@ -16,7 +16,7 @@ Pour toute question ou demande : [adresse email de contact].
 | Ton adresse email et ton mot de passe (stocké sous forme chiffrée, illisible) | Te connecter et retrouver ton carnet |
 | Ton prénom, si tu le donnes | T'accueillir |
 | Ton nom, ton adresse et le lien de ta photo Google, si tu choisis « Continuer avec Google » | Te connecter et te proposer ton prénom |
-| La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, photo | Tenir leur carnet |
+| La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, maladies chroniques, photo | Tenir leur carnet |
 | Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
 | Leurs vaccins, traitements, visites, poids, chaleurs et rappels | Tenir leur carnet et te prévenir à temps |
 | Ce qu'ils mangent et leur activité, si tu calcules leur ration | Dire combien leur donner |
@@ -67,6 +67,10 @@ Une copie du carnet et de ses documents reste aussi sur ton téléphone, pour le
 réseau, et ce que tu notes sans réseau y attend d'être envoyé. Si tu ajoutes le widget, tes
 prochains rappels s'affichent sur l'écran d'accueil du téléphone. Tout est effacé quand tu te déconnectes ou supprimes ton compte.
 
+« Sauvegarder », dans Profil, met tout ton carnet, photos et documents compris, dans un fichier. Il
+ne va que là où tu le ranges, et l'application n'en garde pas de copie. Ce fichier n'est pas
+chiffré : qui l'a peut le lire.
+
 ## Ta position
 
 Elle n'est utilisée que si tu touches « Utiliser ma position » ou « Chercher autour de moi » pour
@@ -110,7 +114,7 @@ selon l'offre Supabase].
 
 Tu peux demander à consulter, corriger, récupérer ou supprimer tes données, ou t'opposer à leur
 usage, à [adresse email de contact]. L'application permet aussi d'exporter la fiche d'un animal en
-PDF ou en JSON. Si la réponse ne te convient pas, tu peux saisir la [CNIL](https://www.cnil.fr).
+PDF ou en JSON, et de tout sauvegarder dans un fichier. Si la réponse ne te convient pas, tu peux saisir la [CNIL](https://www.cnil.fr).
 
 La base légale de ces traitements est l'exécution du service que tu demandes, ton accord pour ta
 position et, pour les plantages, l'intérêt légitime à corriger l'application.

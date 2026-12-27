@@ -71,6 +71,7 @@ class _PetFactsState extends ConsumerState<PetFacts> {
                         'le ${shortDate(entry.recordedAt)}',
                 }),
                 _Fact('Allergies', pet.allergies ?? 'Aucune notée'),
+                _Fact('Maladies chroniques', pet.conditions ?? 'Aucune notée'),
                 _Fact(
                   'Traitements récents',
                   treatments.isEmpty

@@ -211,15 +211,15 @@ List<Insight> reminderInsights(
 
 /// About [pet] as a whole, from its [records].
 List<Insight> petInsights(Pet pet, PetRecords records, {DateTime? now}) {
-  String since(String what, DateTime day, {bool comma = true}) =>
-      '$what${comma ? ',' : ''} ${fromNowLabel(day, now: now)}';
+  String since(String what, DateTime day) => '$what, ${fromNowLabel(day, now: now)}';
   final lastVisit = records.vetVisits.where((visit) => visit.isOver(now: now)).firstOrNull;
   return [
     if (records.reminders.firstOrNull case final next? when !pet.isInMemory)
-      if (daysUntil(next.dueDate, now: now) < 0)
-        (label: 'En retard', value: since('${next.title}, prévu', next.dueDate, comma: false))
+      // By the phone's clock, as on the reminder's own line: they show together.
+      if (daysUntil(next.dueDate) < 0)
+        (label: 'En retard', value: '${next.title}, prévu ${fromNowLabel(next.dueDate)}')
       else
-        (label: 'Prochain rappel', value: since(next.title, next.dueDate)),
+        (label: 'Prochain rappel', value: '${next.title}, ${fromNowLabel(next.dueDate)}'),
     if (records.weights.firstOrNull case final last?)
       (
         label: 'Dernière pesée',

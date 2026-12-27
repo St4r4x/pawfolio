@@ -16,12 +16,13 @@ Pawfolio garde au même endroit tout ce qui compte pour la santé de tes animaux
 NE PLUS RIEN OUBLIER
 • Ce qui est en retard ou à faire cette semaine, dès l'accueil
 • Un rappel sur ton téléphone le jour de chaque échéance
+• Une prise pas encore cochée est redite une demi-heure après
 • « Fait » enregistre le vaccin ou le traitement et prévoit le suivant
 
 UN CARNET COMPLET
 • Vaccins, traitements, visites et poids, année par année
 • Courbe de poids, avec l'objectif fixé avec ton vétérinaire
-• Identité : race, sexe, puce, allergies
+• Identité : race, sexe, puce, allergies, maladies chroniques
 • Ordonnances, analyses et passeport, en photo ou en PDF
 • Journal des symptômes, avec photos, à envoyer à ton vétérinaire
 • Sa ration de croquettes ou de pâtée, selon son âge et son poids
@@ -39,6 +40,7 @@ PEUT-IL EN MANGER ?
 ET AUSSI
 • Un conseil du jour sur les voyages, l'alimentation et le bien-être
 • Export de la fiche en PDF, pour un voyage ou une garde
+• Une sauvegarde de tout ton carnet dans un fichier, à remettre quand tu veux
 • Mode sombre
 • Sans publicité
 

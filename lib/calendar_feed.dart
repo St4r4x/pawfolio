@@ -13,7 +13,7 @@ import 'reminders.dart';
 /// as in the app.
 String calendarFeed(
   List<DueItem> items,
-  Map<NoticeKind, NoticeTimes> notices, {
+  NoticeChoices notices, {
   required DateTime now,
 }) {
   final lines = [
@@ -35,7 +35,7 @@ String calendarFeed(
 
 Iterable<String> _events(
   DueItem item,
-  Map<NoticeKind, NoticeTimes> notices, {
+  NoticeChoices notices, {
   required DateTime now,
 }) sync* {
   final id = '${item.source.json}-${item.recordId}';
@@ -89,7 +89,7 @@ Iterable<String> _events(
     length: time == null ? 'DURATION:P1D' : 'DURATION:PT30M',
     // As read on a clock: the hour lost or won in between is not to be counted.
     alarms: [
-      for (final at in (notices[kind] ?? kind.usual).on(day, time: time))
+      for (final at in notices[kind].on(day, time: time))
         _onTheClock(at).difference(_onTheClock(start)),
     ],
   );

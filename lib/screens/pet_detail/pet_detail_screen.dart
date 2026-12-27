@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../models/pet.dart';
 import '../../motion.dart';
+import '../../providers/clock_provider.dart';
 import '../../providers/pet_records_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../widgets/add_bar.dart';
@@ -214,13 +215,13 @@ class _StatusBarShade extends StatelessWidget {
   );
 }
 
-class _Identity extends StatelessWidget {
+class _Identity extends ConsumerWidget {
   const _Identity({required this.pet});
 
   final Pet pet;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,7 +231,7 @@ class _Identity extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                petDescription(pet),
+                petDescription(pet, now: ref.watch(clockProvider)()),
                 style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
               ),
             ),

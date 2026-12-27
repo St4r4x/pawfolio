@@ -7,7 +7,7 @@ import 'reminders.dart';
 /// in the meantime is left out. The times are those of this phone.
 List<Map<String, dynamic>> pushNotices(
   List<DueItem> items,
-  Map<NoticeKind, NoticeTimes> notices, {
+  NoticeChoices notices, {
   required DateTime now,
 }) {
   final planned = [

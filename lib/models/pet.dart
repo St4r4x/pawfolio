@@ -23,6 +23,7 @@ class Pet {
     this.neutered,
     this.microchip,
     this.allergies,
+    this.conditions,
     this.targetWeight,
     this.weighing,
     this.care = (meals: null, habits: null, contact: null),
@@ -53,6 +54,9 @@ class Pet {
   /// Digits only.
   final String? microchip;
   final String? allergies;
+
+  /// What it lives with, such as diabetes.
+  final String? conditions;
 
   /// Changed on its own, with [PetsRepository.setTargetWeight].
   final WeightRange? targetWeight;
@@ -93,6 +97,7 @@ class Pet {
         neutered: json['neutered'] as bool?,
         microchip: json['microchip'] as String?,
         allergies: json['allergies'] as String?,
+        conditions: json['conditions'] as String?,
         targetWeight: switch ((json['target_weight_min'], json['target_weight_max'])) {
           (final num min, final num max) => (min: min.toDouble(), max: max.toDouble()),
           _ => null,
@@ -122,6 +127,7 @@ class Pet {
         neutered: neutered,
         microchip: microchip,
         allergies: allergies,
+        conditions: conditions,
         targetWeight: targetWeight,
         weighing: weighing,
         care: care,
@@ -143,6 +149,7 @@ class Pet {
         'neutered': neutered,
         'microchip': microchip,
         'allergies': allergies,
+        'conditions': conditions,
       };
 }
 
