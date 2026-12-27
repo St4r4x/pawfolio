@@ -14,9 +14,9 @@ import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/more_details.dart';
 import '../../widgets/notes_field.dart';
 import '../../widgets/price_field.dart';
 import '../../widgets/vet_field.dart';
@@ -132,9 +132,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
           ? 'Indique le nom du vaccin.'
           : PriceField.problemWith(_price),
       onSave: _save,
-      footer: existing == null
-          ? null
-          : DeleteRecordButton(recordDeletion(existing)),
+      deletion: existing == null ? null : recordDeletion(existing),
       fields: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,9 +162,15 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
           onChanged: (date) => setState(() => _dueDate = date),
         ),
         VetField(_vet),
-        PriceField(_price),
-        NotesField(controller: _notes, hint: 'Lot, réaction…'),
-        DocumentsField(_documents),
+        MoreDetails(
+          summary: 'prix, notes, documents',
+          isOpen: existing != null,
+          children: [
+            PriceField(_price),
+            NotesField(controller: _notes, hint: 'Lot, réaction…'),
+            DocumentsField(_documents),
+          ],
+        ),
       ],
     );
   }

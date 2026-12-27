@@ -198,12 +198,7 @@ class _ReminderList extends StatelessWidget {
                 key: ValueKey(urgency),
                 tiles: [
                   for (final item in section)
-                    ReminderTile(
-                      item,
-                      actions: urgency == ReminderUrgency.later
-                          ? ReminderTileActions.none
-                          : ReminderTileActions.all,
-                    ),
+                    ReminderTile(item, canAct: urgency != ReminderUrgency.later),
                 ],
               ),
             ),

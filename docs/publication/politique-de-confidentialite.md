@@ -36,8 +36,8 @@ Pawfolio n'affiche pas de publicité, ne mesure pas ton usage et ne vend aucune 
 
 **Plantages** : ils partent tout seuls quand tu es connecté, et sont liés à ton compte.
 L'application en retire les adresses, les noms de fichiers et les valeurs saisies. Pour ne plus
-les envoyer, coupe « Signaler les plantages » dans Profil. Un message que tu écris part avec les
-dernières erreurs rencontrées par l'application, même si ce réglage est coupé.
+les envoyer, coupe « Signaler les plantages » dans Profil, « Mes données ». Un message que tu
+écris part avec les dernières erreurs rencontrées par l'application, même si ce réglage est coupé.
 
 ## Où sont ces données
 
@@ -73,9 +73,9 @@ Une copie du carnet et de ses documents reste aussi sur ton téléphone, pour le
 réseau, et ce que tu notes sans réseau y attend d'être envoyé. Si tu ajoutes le widget, tes
 prochains rappels s'affichent sur l'écran d'accueil du téléphone. Tout est effacé quand tu te déconnectes ou supprimes ton compte.
 
-« Sauvegarder », dans Profil, met tout ton carnet, photos et documents compris, dans un fichier. Il
-ne va que là où tu le ranges, et l'application n'en garde pas de copie. Ce fichier n'est pas
-chiffré : qui l'a peut le lire.
+« Sauvegarder », dans Profil, « Mes données », met tout ton carnet, photos et documents compris,
+dans un fichier. Il ne va que là où tu le ranges, et l'application n'en garde pas de copie. Ce
+fichier n'est pas chiffré : qui l'a peut le lire.
 
 ## Ta position
 
@@ -96,7 +96,7 @@ Certaines fonctions interrogent un service extérieur, qui reçoit alors ton adr
 | Suivre les rappels dans un calendrier | Le fournisseur de ce calendrier (Apple, Google…) | Les rappels à venir |
 | Recevoir les notifications de la version web | Le service de notifications de ton navigateur (Apple, Google, Mozilla ou Microsoft) | Les rappels, chiffrés |
 | Itinéraire | Google Maps, ouvert à ta demande | L'adresse du vétérinaire |
-| « Son site » | Le site du vétérinaire, ouvert à ta demande dans ton navigateur | Rien d'autre |
+| « Ouvrir son site » | Le site du vétérinaire, ouvert à ta demande dans ton navigateur | Rien d'autre |
 | Scanner un produit | UPCitemdb | Le code-barres |
 
 Pawfolio ne leur envoie ni ton nom, ni ton email, ni le carnet de tes animaux.
@@ -107,9 +107,9 @@ Tant que ton compte existe. Tu peux supprimer à tout moment un élément, un an
 
 ## Supprimer ton compte
 
-**Dans l'application** : Profil, puis « Supprimer mon compte ». Ton compte, tes animaux, leur
-historique, leurs photos et leurs documents sont supprimés aussitôt, comme les problèmes que tu as
-signalés. Les prises que tu as notées pour l'animal d'un autre membre du foyer restent, sans ton nom.
+**Dans l'application** : Profil, « Compte », puis « Supprimer mon compte ». Ton compte, tes
+animaux, leur historique, leurs photos et leurs documents sont supprimés aussitôt, comme les
+problèmes que tu as signalés. Les prises que tu as notées pour l'animal d'un autre membre du foyer restent, sans ton nom.
 
 **Sans l'application** : écris à [adresse email de contact] depuis l'adresse de ton compte. La
 demande est traitée sous 30 jours.

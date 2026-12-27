@@ -164,11 +164,6 @@ class _WeightSummaryState extends State<WeightSummary> {
                   final target => unit.rangeLabel(target),
                 },
               ),
-              trailing: Icon(
-                target == null ? Icons.add : Icons.edit_outlined,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
               onTap: () => showFormSheet(
                 context,
                 TargetWeightForm(petId: widget.petId, unit: unit, existing: target),
@@ -184,11 +179,6 @@ class _WeightSummaryState extends State<WeightSummary> {
                     '${plan.every.label}, prochaine fois le '
                         '${shortDate(nextWeighing(plan, last: last.recordedAt))}',
                 },
-              ),
-              trailing: Icon(
-                pet?.weighing == null ? Icons.add : Icons.edit_outlined,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               onTap: pet == null
                   ? null

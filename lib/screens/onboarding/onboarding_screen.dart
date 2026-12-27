@@ -208,7 +208,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
       const SizedBox(height: 28),
       LabeledField(
-        label: "Comment tu t'appelles ? (facultatif)",
+        label: "Comment tu t'appelles ?",
+        isOptional: true,
         child: TextField(
           controller: _firstName,
           decoration: const InputDecoration(hintText: 'Ton prénom'),

@@ -7,7 +7,6 @@ import '../../models/heat.dart';
 import '../../providers/heats_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
 import '../../widgets/notes_field.dart';
 import 'record_deletion.dart';
 
@@ -60,9 +59,7 @@ class _HeatFormState extends State<HeatForm> {
         _ => null,
       },
       onSave: _save,
-      footer: existing == null
-          ? null
-          : DeleteRecordButton(recordDeletion(existing)),
+      deletion: existing == null ? null : recordDeletion(existing),
       fields: [
         DateField(
           label: 'Premier jour',
@@ -71,7 +68,8 @@ class _HeatFormState extends State<HeatForm> {
           onChanged: (date) => setState(() => _start = date),
         ),
         DateField(
-          label: 'Dernier jour (facultatif)',
+          label: 'Dernier jour',
+          isOptional: true,
           date: _end,
           lastDate: atLeastToday(_end),
           onChanged: (date) => setState(() => _end = date),

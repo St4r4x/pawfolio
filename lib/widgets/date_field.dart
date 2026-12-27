@@ -33,6 +33,7 @@ Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) => showTime
 class DateField extends StatelessWidget {
   const DateField({
     required this.label,
+    this.isOptional = false,
     required this.date,
     required this.onChanged,
     this.onCleared,
@@ -42,6 +43,7 @@ class DateField extends StatelessWidget {
   });
 
   final String label;
+  final bool isOptional;
 
   /// Null shows an invitation to choose one.
   final DateTime? date;
@@ -58,6 +60,7 @@ class DateField extends StatelessWidget {
     final date = this.date;
     return LabeledField(
       label: label,
+      isOptional: isOptional,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () async {
@@ -94,6 +97,7 @@ class DateField extends StatelessWidget {
 class TimeField extends StatelessWidget {
   const TimeField({
     required this.label,
+    this.isOptional = false,
     required this.time,
     required this.onChanged,
     this.placeholder = 'Choisir une heure',
@@ -102,6 +106,7 @@ class TimeField extends StatelessWidget {
   });
 
   final String label;
+  final bool isOptional;
   final TimeOfDay? time;
 
   /// Shown without a time.
@@ -117,6 +122,7 @@ class TimeField extends StatelessWidget {
     final time = this.time;
     return LabeledField(
       label: label,
+      isOptional: isOptional,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () async {

@@ -406,13 +406,25 @@ void main() {
     });
   });
 
+  testWidgets('a code scanned from the name shows where it went', (tester) async {
+    await pump(tester, const Scaffold(body: TreatmentForm(petId: 'p1')));
+    await tester.enterText(find.byType(TextField).first, 'Milbemax');
+    await tester.tap(find.byTooltip('Scanner un code-barres'));
+    await tester.pump();
+    tester.state<NavigatorState>(find.byType(Navigator)).pop('3411112');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '3411112').hitTestable(), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Milbemax'), findsOneWidget);
+  });
+
   group('what is left', () {
     testWidgets('is typed in the unit of the dose, and only written when it changes', (
       tester,
     ) async {
       await pump(tester, const Scaffold(body: TreatmentForm(petId: 'p1')));
       await tester.enterText(find.byType(TextField).first, 'Apoquel');
-      expect(find.text('Il en reste (facultatif)'), findsNothing);
+      await tap(tester, 'Plus de détails');
+      expect(find.text('Il en reste'), findsNothing);
       await tap(tester, 'Sans fin');
       await tester.enterText(find.widgetWithText(TextField, '1 comprimé, 2 ml…'), '½ comprimé');
       // It is counted in what the dose says.
@@ -467,8 +479,11 @@ void main() {
       );
       expect(tile, findsWidgets);
       expect(find.textContaining('il en reste pour 4 jours'), findsOneWidget);
+      await tester.tap(find.text('Amoxicilline à racheter'));
+      await tester.pumpAndSettle();
       expect(find.text('Reporter'), findsNothing);
-      await tap(tester, 'Racheté');
+      await tester.tap(find.text('Racheté').last);
+      await tester.pumpAndSettle();
       expect(find.text('Amoxicilline racheté'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '100');
       await tap(tester, 'Enregistrer');
@@ -571,20 +586,25 @@ void main() {
     testWidgets('takes one tap, and can be taken back', (tester) async {
       records.treatments.rows.add(course());
       await pump(tester, const RemindersScreen());
-      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 8\u00a0h"), findsOneWidget);
       // Nothing to put off: the next one comes anyway.
+      await tester.tap(find.textContaining('Amoxicilline'));
+      await tester.pumpAndSettle();
+      expect(find.text('Modifier le traitement'), findsOneWidget);
       expect(find.text('Reporter'), findsNothing);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
 
       await tap(tester, 'Donné');
       expect(records.treatments.rows.single.given.keys, {(day: inDays(0), number: 0)});
       expect(find.text("Amoxicilline : c'est noté pour Rex."), findsOneWidget);
       // It is 9 o'clock: too early for this evening's.
-      expect(find.text("Rex · aujourd'hui à 20\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 20\u00a0h"), findsOneWidget);
       expect(find.text('Donné'), findsNothing);
 
       await tap(tester, 'Annuler');
       expect(records.treatments.rows.single.given, isEmpty);
-      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 8\u00a0h"), findsOneWidget);
     });
 
     testWidgets('says who gave it first, with nothing to take back', (tester) async {
@@ -600,7 +620,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Annuler'), findsNothing);
-      expect(find.text("Rex · aujourd'hui à 20\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 20\u00a0h"), findsOneWidget);
     });
 
     testWidgets('of last night is late until this morning\'s', (tester) async {
@@ -672,7 +692,7 @@ void main() {
       records.treatments.failure = Exception('boom');
 
       await tap(tester, 'Donné');
-      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 8\u00a0h"), findsOneWidget);
       expect(find.text("Amoxicilline : c'est noté pour Rex."), findsNothing);
       expect(find.byType(SnackBar), findsOneWidget);
     });

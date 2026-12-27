@@ -12,6 +12,7 @@ import 'package:pawfolio/repositories/vet_visits_repository.dart';
 import 'package:pawfolio/screens/records/vet_visit_form.dart';
 import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
+import 'package:pawfolio/widgets/record_tile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -38,7 +39,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byType(RecordTile));
     await tester.pumpAndSettle();
 
     expect(find.text('Contrôle annuel'), findsWidgets);
@@ -162,7 +163,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.byIcon(Icons.edit_outlined));
+    await tap(find.byType(RecordTile));
     expect(find.text('Rappel la veille vers 18 h et le jour même vers 9 h'), findsOneWidget);
     await tap(find.text('Choisir une heure'));
     // The clock starts at 10:00, a likely time.
@@ -171,7 +172,7 @@ void main() {
     await tap(find.text('Enregistrer'));
     expect(updates.last.time, const TimeOfDay(hour: 10, minute: 0));
 
-    await tap(find.byIcon(Icons.edit_outlined));
+    await tap(find.byType(RecordTile));
     await tap(find.text('Choisir une heure'));
     await tap(find.text('OK'));
     await tap(find.byTooltip("Enlever l'heure"));

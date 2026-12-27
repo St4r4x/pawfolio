@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../theme.dart';
 import 'large_text.dart';
 
-/// Opens the page to call for help from. In a corner, but always with its name: nobody
-/// should have to guess what an icon means that day.
+/// Opens the page to call for help from. In a corner, but always with its name, and in the red
+/// that only a call for help has: nobody should have to look for it that day, nor guess what an
+/// icon means.
 class EmergencyButton extends StatelessWidget {
   const EmergencyButton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return TextButton.icon(
-      style: TextButton.styleFrom(
-        backgroundColor: colors.primaryContainer,
-        foregroundColor: colors.onPrimaryContainer,
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: emergencyRed,
+        foregroundColor: Colors.white,
         // Its touch area stays 48 high.
         minimumSize: const Size(0, 40),
         padding: const EdgeInsets.symmetric(horizontal: 14),

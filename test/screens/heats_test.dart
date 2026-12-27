@@ -134,7 +134,7 @@ void main() {
     }
 
     await openPage(_nala());
-    expect(find.text('Dates et prochaine période'), findsOneWidget);
+    expect(find.text('Chaleurs'), findsOneWidget);
     await tap(tester, 'Ajouter');
     expect(find.text('Des chaleurs'), findsOneWidget);
     for (final pet in [

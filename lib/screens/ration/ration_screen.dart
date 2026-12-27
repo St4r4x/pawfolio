@@ -226,14 +226,14 @@ class _Advice extends ConsumerWidget {
           Icons.monitor_weight_outlined,
           'Dernière pesée le ${shortDate(weight.recordedAt)} : pèse ${pet.name} de nouveau, la '
           'ration suivra.',
-          onTap: weigh,
+          action: ('Peser', weigh),
         )
       else if (young)
         _Note(
           Icons.trending_up,
           'En pleine croissance, sa ration change vite : pèse ${pet.name} toutes les deux '
           'semaines.',
-          onTap: weigh,
+          action: ('Peser', weigh),
         ),
       if (fed < weight.weightKg)
         _Note(
@@ -253,20 +253,23 @@ class _Advice extends ConsumerWidget {
           Icons.receipt_long_outlined,
           "Calculée avec des calories moyennes. D'une marque à l'autre, la ration change d'un "
           'quart : note celles de l\'emballage.',
-          onTap: () => showFormSheet(context, RationForm(pet: pet, existing: ration)),
+          action: (
+            'Noter les calories',
+            () => showFormSheet(context, RationForm(pet: pet, existing: ration)),
+          ),
         ),
       if (pet.birthDate == null)
         _Note(
           Icons.cake_outlined,
           'Sans son âge, la ration est celle d\'un adulte. Ajoute-le à sa fiche.',
-          onTap: describe,
+          action: ('Compléter sa fiche', describe),
         ),
       if (!young && pet.neutered == null)
         _Note(
           Icons.pets,
           "Stérilisation inconnue : la ration est calculée comme si c'était fait. Précise-le "
           'dans sa fiche.',
-          onTap: describe,
+          action: ('Compléter sa fiche', describe),
         ),
     ];
     return tiles.isEmpty
@@ -279,13 +282,13 @@ class _Advice extends ConsumerWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note(this.icon, this.text, {this.onTap});
+  const _Note(this.icon, this.text, {this.action});
 
   final IconData icon;
   final String text;
 
   /// What there is to do about it.
-  final VoidCallback? onTap;
+  final (String, VoidCallback)? action;
 
   @override
   Widget build(BuildContext context) {
@@ -297,10 +300,17 @@ class _Note extends StatelessWidget {
         child: Icon(icon, size: 22),
       ),
       title: Text(text, style: Theme.of(context).textTheme.bodyMedium),
-      trailing: onTap == null
-          ? null
-          : Icon(Icons.chevron_right, size: 20, color: colors.onSurfaceVariant),
-      onTap: onTap,
+      subtitle: switch (action) {
+        (final label, final onPressed) => Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 12)),
+            onPressed: onPressed,
+            child: Text(label),
+          ),
+        ),
+        null => null,
+      },
     );
   }
 }

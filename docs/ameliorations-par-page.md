@@ -3,6 +3,40 @@
 Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier. 🗄️ = demande une mise à jour de la
 base. Rien ici ne coûte d'argent.
 
+# Point design, après la 1.13.0
+
+Les pages ont grandi à chaque lot : la fiche d'un animal faisait près de quatre écrans, et tout y
+était en couleur. Trois lots, sans toucher à la base, publiés
+ensemble en 1.14.0.
+
+## Lot 1 : les trois pages qu'on ouvre le plus. **Fait**
+
+- **Urgence** : un seul numéro en rouge, le bon selon l'heure, puis quoi dire au téléphone. Le
+  poison, un autre véto et un animal perdu ont chacun leur page.
+- **Fiche d'un animal** : photo moins haute, avec son nom dessus, et quatre groupes : sa santé, au
+  quotidien, son identité, pratique. L'historique garde trois lignes et a sa page.
+- **Rappels** : la même ligne partout, « Fait » au bout, et un toucher pour tout le reste.
+- **Couleurs** : boutons et filtres neutres. La terracotta ne sert qu'à l'action principale, et le
+  rouge plein qu'à appeler à l'aide.
+
+## Lot 2 : les formulaires. **Fait**
+
+- **Champs** : blancs avec un bord net, dans les formulaires et sur les pages. Le bord a trois fois
+  le contraste de ce qui est derrière lui, en clair comme en sombre.
+- **« Plus de détails »** : replié pour ajouter, ouvert pour modifier. « Facultatif » y est écrit une
+  fois, en haut, avec la liste de ce qu'on y trouve.
+- **« Supprimer »** et « Garder en souvenir » : dans un menu, en haut du formulaire.
+- **Bout de ligne** : une flèche si une page s'ouvre, une autre icône si on sort de Pawfolio, et
+  sinon rien. Toucher la ligne la modifie.
+
+## Lot 3 : le reste. **Fait**
+
+- **Profil** en sous-pages : notifications, foyer, données, compte. Chaque ligne dit déjà
+  l'essentiel : l'heure des rappels, avec qui on partage, la date de la dernière sauvegarde.
+- **Vétos** : deux actions par carte, « Appeler » et « Itinéraire ». Les horaires complets, le
+  numéro de garde et le site s'ouvrent en touchant la carte.
+- **Ordinateur** : une colonne centrée au lieu de toute la largeur.
+
 # Troisième revue, après la 1.10.0
 
 À partir des captures, du code et des signalements reçus : aucun plantage à ce jour. 🗄️ demande

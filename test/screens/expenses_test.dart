@@ -96,6 +96,8 @@ void main() {
     expect(records.expenses.rows.single.kind, ExpenseKind.other);
 
     await tap(tester, 'Médaille gravée');
+    await tester.tap(find.byTooltip("Plus d'actions"));
+    await tester.pumpAndSettle();
     await tap(tester, 'Supprimer cette dépense');
     expect(records.expenses.rows, isEmpty);
     await tap(tester, 'Annuler');
@@ -138,12 +140,12 @@ void main() {
 
   testWidgets("the pet's page leads to it, with the total of the last year", (tester) async {
     await open(tester, at: '/pets/p1');
-    expect(find.text('Croquettes, véto, assurance…'), findsOneWidget);
+    expect(find.text('Dépenses'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     records = FakeRecords(expenses: [_expense('e1', DateTime(2025, 3, 2), 60.5)]);
     await open(tester, at: '/pets/p1');
-    await tap(tester, '60,50\u00a0€ en 2025');
+    await tap(tester, '61\u00a0€ en 2025');
     expect(find.text('En 2025'), findsOneWidget);
   });
 

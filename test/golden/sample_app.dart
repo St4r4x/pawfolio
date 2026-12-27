@@ -45,6 +45,8 @@ import 'package:pawfolio/screens/auth/forgot_password_screen.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
 import 'package:pawfolio/screens/auth/signup_screen.dart';
 import 'package:pawfolio/screens/emergency/emergency_screen.dart';
+import 'package:pawfolio/screens/emergency/other_vets_screen.dart';
+import 'package:pawfolio/screens/emergency/poison_screen.dart';
 import 'package:pawfolio/screens/foods/foods_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/lost/lost_pet_screen.dart';
@@ -52,7 +54,8 @@ import 'package:pawfolio/screens/lost/lost_poster.dart';
 import 'package:pawfolio/screens/moments/moments_screen.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/more_records_card.dart';
+import 'package:pawfolio/screens/pet_detail/widgets/daily_card.dart';
+import 'package:pawfolio/screens/pet_detail/widgets/pet_history.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:pawfolio/screens/ration/ration_screen.dart';
 import 'package:pawfolio/screens/records/care_routines_screen.dart';
@@ -508,9 +511,20 @@ GoRouter _router(String location) => GoRouter(
       path: '/pets/:id/voyage',
       builder: (_, state) => TravelScreen(petId: state.pathParameters['id']!),
     ),
+    for (final MapEntry(key: path, value: screen) in profileScreens.entries)
+      GoRoute(path: '/profile/$path', builder: (_, _) => screen()),
     GoRoute(path: '/conseils', builder: (_, _) => const TipsScreen()),
-    GoRoute(path: '/aliments', builder: (_, _) => const FoodsScreen()),
+    GoRoute(
+      path: '/pets/:id/historique',
+      builder: (_, state) => HistoryScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/aliments',
+      builder: (_, state) => FoodsScreen(species: state.uri.queryParameters['espece']),
+    ),
     GoRoute(path: '/urgence', builder: (_, _) => const EmergencyScreen()),
+    GoRoute(path: '/urgence/poison', builder: (_, _) => const PoisonScreen()),
+    GoRoute(path: '/urgence/vetos', builder: (_, _) => const OtherVetsScreen()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
     GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
@@ -683,9 +697,14 @@ final _page = find
 
 final _rex = find.text('Rex');
 
-/// The way from a pet's page to its journal, expenses…
+/// The way from a pet's page to its journal, ration…
 Finder _records(String title) =>
-    find.descendant(of: find.byType(MoreRecordsCard), matching: find.text(title));
+    find.descendant(of: find.byType(DailyCard), matching: find.text(title));
+
+final _petMenu = find.byTooltip('Autres actions');
+
+/// Everything done for Rex.
+const _history = '/pets/rex/historique';
 
 /// Every card has such a button.
 final _weighRex = find.byWidgetPredicate(
@@ -808,7 +827,7 @@ final slidScreens = <String, ((String, List<Finder>), Gesture)>{
 final datedScreens = <String, (String, List<Finder>)>{
   'anniversaire': (_birthday, []),
   'peser': ('/', [_weighRex]),
-  'reporter': ('/reminders', [find.text('Reporter').first]),
+  'reporter': ('/reminders', [find.text('Rage'), find.text('Reporter')]),
   'calendrier': ('/reminders', [find.byTooltip('Voir le calendrier')]),
   'nouveau_journal': (
     '/',
@@ -823,7 +842,8 @@ final datedScreens = <String, (String, List<Finder>)>{
       find.text('Ajouter'),
       find.text('7 jours'),
       find.text('Un jour sur deux'),
-      // The whole of it, for the page not to stop in its middle.
+      find.text('Plus de détails'),
+      // For the page not to stop in the middle of a row of chips.
       find.widgetWithText(ChoiceChip, '3 fois'),
     ],
   ),
@@ -862,7 +882,17 @@ final sampleScreens = <String, (String, List<Finder>)>{
     '/',
     [_rex, find.text('Traitements').first, find.text("J'en ai racheté")],
   ),
-  'formulaire_animal': ('/', [find.text('Noisette'), find.byTooltip('Modifier Noisette')]),
+  'formulaire_animal': ('/', [find.text('Noisette'), _petMenu, find.text('Modifier Noisette')]),
+  'formulaire_menu': (
+    '/',
+    [
+      find.text('Noisette'),
+      _petMenu,
+      find.text('Modifier Noisette'),
+      find.byTooltip("Plus d'actions"),
+    ],
+  ),
+  'nouvel_animal': ('/', [find.text('Ajouter')]),
   'formulaire_visite': (
     '/',
     [_rex, find.text('Rendez-vous').first, find.text('Boiterie patte avant')],
@@ -874,9 +904,10 @@ final sampleScreens = <String, (String, List<Finder>)>{
   ),
   'rappel_pesee': ('/', [_rex, find.text('Poids').first, find.text('Rappel de pesée')]),
   'cible': ('/', [_rex, find.text('Poids').first, find.text('Poids cible')]),
-  // From below, to stop between two cards rather than in the middle of one.
-  'identite': ('/', [_rex, find.text('Historique'), find.text('Poulet')]),
-  'recherche': ('/', [_rex, find.byTooltip("Chercher dans l'historique")]),
+  // The rest of the page.
+  'fiche_suite': ('/', [_rex, find.text('Pratique')]),
+  'historique': (_history, []),
+  'recherche': (_history, [find.byTooltip("Chercher dans l'historique")]),
   'journal': ('/', [_rex, _records('Journal')]),
   'formulaire_journal': (
     '/',
@@ -894,10 +925,10 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'repas_vide': ('/', [find.text('Mia'), _records('Repas')]),
   'chaleurs': (_heats, []),
   'formulaire_chaleurs': (_heats, [find.textContaining('28 oct.')]),
-  'depenses': ('/', [_rex, _records('Dépenses')]),
+  'depenses': ('/', [_rex, find.text('Dépenses')]),
   'formulaire_depense': (
     '/',
-    [_rex, _records('Dépenses'), find.textContaining('14 nov.')],
+    [_rex, find.text('Dépenses'), find.textContaining('14 nov.')],
   ),
   'ration': ('/', [_rex, _records('Ration')]),
   'formulaire_ration': ('/', [_rex, _records('Ration'), find.text('Modifier')]),
@@ -908,17 +939,19 @@ final sampleScreens = <String, (String, List<Finder>)>{
     '/',
     [_rex, find.text('Documents'), find.byTooltip('Options de Ordonnance.pdf')],
   ),
-  'export': ('/', [_rex, find.byIcon(Icons.ios_share), find.text('Autres formats')]),
-  'fiche_garde': ('/', [_rex, find.text('Faire garder Rex')]),
-  'voyage': ('/', [_rex, find.text('Prêt à voyager ?')]),
+  'export': ('/', [_rex, _petMenu, find.text('Autres formats')]),
+  'fiche_garde': ('/', [_rex, find.text('Faire garder')]),
+  'voyage': ('/', [_rex, find.text('Prêt à voyager\u00A0?')]),
   'vetos': ('/vets', []),
-  'veto_principal': ('/vets', [find.text('Clinique des Lilas')]),
+  'veto_principal': ('/vets', [find.text('Clinique des Lilas'), find.text('Modifier')]),
   'nouveau_veto': ('/vets', [find.text('Ajouter un vétérinaire à la main')]),
   'conseils': ('/', [find.textContaining('Conseil du jour')]),
   'aliments': ('/', [find.text('Peut-il en manger ?')]),
   'aliments_lapin': ('/', [find.text('Peut-il en manger ?'), find.text('Lapin')]),
   'urgence': ('/', [find.text('Urgence')]),
   'urgence_animal': ('/', [find.text('Urgence'), find.widgetWithText(ChoiceChip, 'Mia')]),
+  'urgence_poison': ('/', [find.text('Urgence'), find.text('Il a avalé quelque chose')]),
+  'urgence_vetos': ('/', [find.text('Urgence'), find.text('Un autre véto')]),
   'medaille': ('/', [_rex, find.text('QR code pour sa médaille')]),
   'perdu': ('/', [find.text('Urgence'), find.text('Rex est perdu')]),
   'affiche': (
@@ -926,12 +959,19 @@ final sampleScreens = <String, (String, List<Finder>)>{
     [find.text('Urgence'), find.text('Rex est perdu'), find.byType(LostPoster)],
   ),
   'profil': ('/profile', []),
-  'notifications': ('/profile', [find.text('Rendez-vous')]),
+  'profil_notifications': ('/profile', [find.text('Notifications')]),
+  'notifications': ('/profile', [find.text('Notifications'), find.text('Rendez-vous')]),
   'signaler': ('/profile', [find.text('Signaler un problème')]),
-  'mot_de_passe': ('/profile', [find.text('Changer de mot de passe')]),
-  'remettre_sauvegarde': ('/profile', [find.text('Remettre une sauvegarde')]),
-  'deconnexion': ('/profile', [find.text('Se déconnecter')]),
-  'invitation': ('/profile', [find.text("Inviter quelqu'un")]),
+  'profil_compte': ('/profile', [find.text('Compte')]),
+  'mot_de_passe': ('/profile', [find.text('Compte'), find.text('Changer de mot de passe')]),
+  'deconnexion': ('/profile', [find.text('Compte'), find.text('Se déconnecter')]),
+  'profil_donnees': ('/profile', [find.text('Mes données')]),
+  'remettre_sauvegarde': (
+    '/profile',
+    [find.text('Mes données'), find.text('Remettre une sauvegarde')],
+  ),
+  'profil_foyer': ('/profile', [find.text('Foyer')]),
+  'invitation': ('/profile', [find.text('Foyer'), find.text("Inviter quelqu'un")]),
   'connexion': ('/login', []),
   'inscription': ('/login', [find.text('Créer un compte')]),
   'bienvenue': ('/onboarding', []),

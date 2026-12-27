@@ -7,13 +7,17 @@ import '../../models/pet.dart';
 import '../../providers/pets_provider.dart';
 import '../../reminders.dart';
 import '../../widgets/choice_chips.dart';
+import '../../widgets/line_end.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/status_pill.dart';
 
 /// Whether a pet may eat something, by species. What is not known is said as such: silence
 /// would pass for a yes.
 class FoodsScreen extends ConsumerStatefulWidget {
-  const FoodsScreen({super.key});
+  const FoodsScreen({this.species, super.key});
+
+  /// The one asked about, when it is known. Any other can be chosen.
+  final String? species;
 
   @override
   ConsumerState<FoodsScreen> createState() => _FoodsScreenState();
@@ -23,7 +27,7 @@ class _FoodsScreenState extends ConsumerState<FoodsScreen> {
   static const _unknown = "Dans le doute, n'en donne pas et demande à ton véto.";
 
   final _query = TextEditingController();
-  String? _species;
+  late String? _species = foodSpecies.contains(widget.species) ? widget.species : null;
 
   @override
   void dispose() {
@@ -91,7 +95,7 @@ class _FoodsScreenState extends ConsumerState<FoodsScreen> {
                       leading: const Icon(Icons.emergency_outlined),
                       title: const Text('Il en a déjà avalé ?'),
                       subtitle: const Text("N'attends pas les signes : appelle."),
-                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      trailing: const LineEnd.page(),
                       onTap: () => context.push('/urgence'),
                     ),
                   ],

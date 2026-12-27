@@ -9,7 +9,6 @@ import '../../providers/journal_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
@@ -86,9 +85,7 @@ class _JournalFormState extends ConsumerState<JournalForm> {
       petId: widget.petId,
       validate: _problem,
       onSave: _save,
-      footer: existing == null
-          ? null
-          : DeleteRecordButton(recordDeletion(existing)),
+      deletion: existing == null ? null : recordDeletion(existing),
       fields: [
         LabeledField(
           label: 'Tu as remarqué',
@@ -114,14 +111,15 @@ class _JournalFormState extends ConsumerState<JournalForm> {
           onChanged: _setDate,
         ),
         TimeField(
-          label: 'Heure (facultatif)',
+          label: 'Heure',
+          isOptional: true,
           time: _time,
           onChanged: (time) => setState(() {
             _time = time;
             _timeChosen = true;
           }),
         ),
-        DocumentsField(_photos, label: 'Photos (facultatif)'),
+        DocumentsField(_photos, label: 'Photos'),
       ],
     );
   }

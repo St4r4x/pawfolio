@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,30 +10,26 @@ import '../../motion.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/pet_records_provider.dart';
 import '../../providers/pets_provider.dart';
+import '../../theme.dart';
 import '../../widgets/add_bar.dart';
-import '../../widgets/app_form_sheet.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/round_button.dart';
 import '../../widgets/skeleton.dart';
-import '../home/widgets/pet_form.dart';
 import '../records/add_sheet.dart';
-import 'widgets/breed_predispositions.dart';
+import 'widgets/daily_card.dart';
 import 'widgets/export_sheet.dart';
-import 'widgets/more_records_card.dart';
 import 'widgets/pet_history.dart';
 import 'widgets/pet_identity_card.dart';
 import 'widgets/pet_tiles.dart';
-
-/// How far the page's rounded top rises over the portrait.
-const _overlap = 28.0;
+import 'widgets/pet_tools.dart';
 
 Pet? _findPet(List<Pet>? pets, String petId) =>
     pets?.where((pet) => pet.id == petId).firstOrNull;
 
-/// A pet's page: its portrait, where each part of its health stands, and
-/// everything that was done, year by year.
+/// A pet's page: where each part of its health stands, then what comes back every day, what
+/// it is, what is needed now and then, and the last things done.
 class PetDetailScreen extends ConsumerWidget {
   const PetDetailScreen({required this.petId, super.key});
 
@@ -78,11 +76,9 @@ class PetDetailScreen extends ConsumerWidget {
           slivers: [
             _PortraitBar(pet: pet),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               sliver: SliverList.list(
                 children: [
-                  _Identity(pet: pet),
-                  const SizedBox(height: 20),
                   ...records.when(
                     // After a change, the page stays as it is until the answer comes.
                     skipLoadingOnReload: true,
@@ -92,11 +88,10 @@ class PetDetailScreen extends ConsumerWidget {
                     ],
                     data: (records) => [
                       PetTiles(pet: pet, records: records),
-                      const SizedBox(height: 12),
-                      MoreRecordsCard(pet: pet, records: records),
-                      PetIdentityCard(pet: pet, documentCount: records.documents.length),
-                      const SizedBox(height: 28),
-                      PetHistory(pet: pet, records: records),
+                      DailyCard(pet: pet, records: records),
+                      PetIdentityCard(pet: pet),
+                      PetTools(pet: pet, records: records),
+                      LatestHistory(pet: pet, records: records),
                     ],
                   ),
                 ],
@@ -110,22 +105,28 @@ class PetDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The portrait, which shrinks into a plain title bar as the page scrolls.
-class _PortraitBar extends StatelessWidget {
+/// The portrait with the pet's name on it, which shrinks into a plain title bar as the page
+/// scrolls.
+class _PortraitBar extends ConsumerWidget {
   const _PortraitBar({required this.pet});
 
   final Pet pet;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+  Widget build(BuildContext context, WidgetRef ref) {
     final topInset = MediaQuery.paddingOf(context).top;
-    // Held sideways, a phone has little height to give to a picture.
-    final height = (MediaQuery.sizeOf(context).height * 0.4).clamp(180.0, 330.0) - topInset;
+    final name = _Name(pet: pet, now: ref.watch(clockProvider)());
 
     return SliverLayoutBuilder(
       builder: (context, constraints) {
-        final collapsed = constraints.scrollOffset > height - kToolbarHeight - _overlap - 24;
+        // A photo is worth more room than a drawing, and a long name or enlarged text takes
+        // what it needs, under the buttons.
+        final height = math.max(
+          pet.photoUrl == null ? 190.0 : 250.0,
+          kToolbarHeight + name.heightIn(context, constraints.crossAxisExtent),
+        );
+        // Not before the name on the portrait has faded away, or it would be there twice.
+        final collapsed = constraints.scrollOffset > height - kToolbarHeight - 8;
         return SliverAppBar(
           pinned: true,
           expandedHeight: height,
@@ -145,15 +146,9 @@ class _PortraitBar extends StatelessWidget {
           ),
           actions: [
             RoundButton(
-              icon: Icons.ios_share,
-              tooltip: 'Exporter',
-              onPressed: () => showExportSheet(context, pet),
-            ),
-            const SizedBox(width: 8),
-            RoundButton(
-              icon: Icons.edit_outlined,
-              tooltip: 'Modifier ${pet.name}',
-              onPressed: () => showFormSheet(context, PetForm(existing: pet)),
+              icon: Icons.more_horiz,
+              tooltip: 'Autres actions',
+              onPressed: () => showPetSheet(context, pet),
             ),
             const SizedBox(width: 16),
           ],
@@ -161,19 +156,28 @@ class _PortraitBar extends StatelessWidget {
             background: Stack(
               fit: StackFit.expand,
               children: [
-                PetPortrait(pet: pet),
-                if (pet.photoUrl != null) _StatusBarShade(height: topInset * 2),
+                if (pet.photoUrl == null) ...[
+                  // Next to the name, not behind it.
+                  ColoredBox(color: speciesBackdrop(pet.species)),
+                  Row(
+                    children: [
+                      const Spacer(flex: 2),
+                      Expanded(
+                        flex: 3,
+                        child: Padding(
+                          padding: EdgeInsets.only(top: topInset),
+                          child: PetPortrait(pet: pet),
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  PetPortrait(pet: pet),
+                  _Shade(alignment: Alignment.topCenter, height: topInset * 2),
+                  _Shade(alignment: Alignment.bottomCenter, height: height * 0.7),
+                ],
+                Align(alignment: Alignment.bottomLeft, child: name),
               ],
-            ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(_overlap),
-            child: Container(
-              height: _overlap,
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(_overlap)),
-              ),
             ),
           ),
         );
@@ -194,55 +198,100 @@ SystemUiOverlayStyle _statusBarOver(Pet pet) {
   );
 }
 
-class _StatusBarShade extends StatelessWidget {
-  const _StatusBarShade({required this.height});
+/// Darkens one edge of a photo, for what is written on it.
+class _Shade extends StatelessWidget {
+  const _Shade({required this.alignment, required this.height});
 
+  final Alignment alignment;
   final double height;
 
   @override
   Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
+    alignment: alignment,
     child: Container(
       height: height,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.black54, Colors.transparent],
+          begin: alignment,
+          end: -alignment,
+          colors: const [Colors.black87, Colors.transparent],
         ),
       ),
     ),
   );
 }
 
-class _Identity extends ConsumerWidget {
-  const _Identity({required this.pet});
+/// The pet's name, and what it is.
+class _Name extends StatelessWidget {
+  const _Name({required this.pet, required this.now});
 
   final Pet pet;
+  final DateTime now;
+
+  static const _margin = EdgeInsets.fromLTRB(20, 8, 20, 16);
+
+  /// The backdrop of a drawing is light in dark mode too.
+  static final _ink = pawfolioTheme.colorScheme.onSurface;
+
+  bool get _onPhoto => pet.photoUrl != null;
+
+  /// Next to a drawing, only its half is free.
+  double get _share => _onPhoto ? 1 : 0.48;
+
+  List<Text> _lines(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final color = _onPhoto ? Colors.white : _ink;
+    final details = text.bodyMedium!.copyWith(color: color, fontWeight: FontWeight.w600);
+    return [
+      Text(
+        pet.name,
+        style: text.headlineMedium!.copyWith(color: color),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      // Next to a drawing, a line would break in its middle.
+      Text(breedAndAge(pet, now: now).join(_onPhoto ? ' · ' : '\n'), style: details),
+      if (deathLabel(pet) case final death?) Text(death, style: details),
+    ];
+  }
+
+  /// The room it takes on a page of that [width], known before the page is laid out: the
+  /// height of a title bar is.
+  double heightIn(BuildContext context, double width) {
+    var height = _margin.vertical;
+    for (final line in _lines(context)) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: line.data,
+          style: MediaQuery.boldTextOf(context)
+              ? line.style!.copyWith(fontWeight: FontWeight.bold)
+              : line.style,
+        ),
+        maxLines: line.maxLines,
+        ellipsis: line.maxLines == null ? null : '…',
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: (width - _margin.horizontal) * _share);
+      height += painter.height;
+      painter.dispose();
+    }
+    return height;
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(header: true, child: Text(pet.name, style: theme.textTheme.headlineMedium)),
-        Row(
-          children: [
-            Flexible(
-              child: Text(
-                petDescription(pet, now: ref.watch(clockProvider)()),
-                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ),
-            // Of no use any more for a pet that died.
-            if (pet.breed case final breed? when !pet.isInMemory)
-              BreedPredispositionsButton(breed: breed),
-          ],
+  Widget build(BuildContext context) {
+    final [name, ...details] = _lines(context);
+    return Padding(
+      padding: _margin,
+      child: FractionallySizedBox(
+        widthFactor: _share,
+        alignment: Alignment.bottomLeft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Semantics(header: true, child: name), ...details],
         ),
-        if (deathLabel(pet) case final death?)
-          Text(death, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
-      ],
+      ),
     );
   }
 }

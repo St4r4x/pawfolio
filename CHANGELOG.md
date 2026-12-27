@@ -6,6 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-27
+
+### Changed
+- "Urgence" shows one number to call, in red, the right one for the time it is: a clinic known to
+  be closed gives way to its number for emergencies. What to tell whoever answers is just below.
+  A pet that swallowed something, another vet and a pet that ran away have a page each.
+- A pet's page is less than half as long. Its photo is lower, with its name on it, and the rest
+  is in four parts: its health, what comes back every day, its identity, and what is needed now
+  and then. The history keeps its last three lines there, and has a page of its own.
+- "Peut-il en manger ?" opens from a pet's page, for its species.
+- A reminder looks and works the same everywhere: "Fait" at the end of its line, and a tap to
+  open everything else, "Reporter" included.
+- Buttons and filters are neutral, for the main action of a page to stand out.
+- Fields are white with a clear outline, on pages as well as in forms: they used to be gray on
+  gray.
+- Adding something takes a short form. What few people fill in is under "Plus de détails", which
+  is open when something is changed. "(facultatif)" is no longer repeated by every field in there.
+- "Supprimer" and "Garder en souvenir" are in a menu at the top of a form, away from
+  "Enregistrer".
+- A barcode is scanned from the name of a treatment, which it fills in.
+- A line ends with an arrow only when it opens a page. The pencils are gone: touching the line
+  was already enough.
+- "Profil" fits on one screen and a half: notifications, the household, the data and the account
+  have a page each, and say in a few words what is in there.
+- A vet's card says whether it is open, and has two buttons: "Appeler" and "Itinéraire". The rest
+  is in its menu: all its opening hours, its number for emergencies, its site, "Modifier".
+- On a computer, pages stay in the middle of the window instead of stretching across it.
+
 ## [1.13.0] - 2026-12-27
 
 ### Added

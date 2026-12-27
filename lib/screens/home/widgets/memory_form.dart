@@ -4,7 +4,7 @@ import '../../../models/pet.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/date_field.dart';
-import '../../../widgets/delete_record_button.dart';
+import '../../../widgets/deletion.dart';
 
 /// Keeps the page of a pet that died, and stops its reminders.
 class MemoryForm extends StatefulWidget {
@@ -33,24 +33,22 @@ class _MemoryFormState extends State<MemoryForm> {
         await container.read(petsRepositoryProvider).setDiedOn(pet.id, _date);
         container.invalidate(petsProvider);
       },
-      footer: pet.diedOn == null
+      deletion: pet.diedOn == null
           ? null
-          : DeleteRecordButton(
-              Deletion(
-                label: 'Reprendre ses rappels',
-                destructive: false,
-                done: '${pet.name} est de retour parmi tes animaux',
-                delete: (container) =>
-                    container.read(petsRepositoryProvider).setDiedOn(pet.id, null),
-                restore: (container) =>
-                    container.read(petsRepositoryProvider).setDiedOn(pet.id, pet.diedOn),
-                refreshes: [petsProvider],
-              ),
+          : Deletion(
+              label: 'Reprendre ses rappels',
+              destructive: false,
+              done: '${pet.name} est de retour parmi tes animaux',
+              delete: (container) =>
+                  container.read(petsRepositoryProvider).setDiedOn(pet.id, null),
+              restore: (container) =>
+                  container.read(petsRepositoryProvider).setDiedOn(pet.id, pet.diedOn),
+              refreshes: [petsProvider],
             ),
       fields: [
         Text(
           'Sa fiche, ses photos et son historique restent là, et ses rappels '
-          "s'arrêtent. Tu pourras revenir en arrière.",
+          "s'arrêtent. ${pet.isInMemory ? "Le menu en haut permet de revenir en arrière." : 'Tu pourras revenir en arrière.'}",
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         DateField(

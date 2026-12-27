@@ -90,7 +90,7 @@ class PendingReminders extends ConsumerWidget {
       title: 'À faire',
       tiles: [
         for (final item in pending)
-          ReminderTile(item, actions: ReminderTileActions.all, opensPet: false),
+          ReminderTile(item, opensPet: false),
       ],
       next: next,
     );

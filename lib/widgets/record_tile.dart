@@ -23,8 +23,7 @@ class RecordTile extends StatelessWidget {
   /// Shown on one line under the title, separated by dots.
   final List<String> details;
 
-  /// Shown at the end of the line, in place of the pencil, or with the details
-  /// when text is enlarged.
+  /// Shown at the end of the line, or with the details when text is enlarged.
   final String? date;
 
   /// Called when the line is tapped anywhere. Null makes it read-only.
@@ -40,30 +39,26 @@ class RecordTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dateBelow = date != null && usesLargeText(context);
-    final tile = ListTile(
-      leading: CircleAvatar(
-        backgroundColor: colors.surfaceContainerHighest,
-        foregroundColor: colors.onSurface,
-        child: Icon(icon, size: 20),
-      ),
-      title: Text(title),
-      subtitle: Text(
-        [if (dateBelow) date!, ...details].join(' · '),
-        maxLines: maxLines,
-        overflow: maxLines == null ? null : TextOverflow.ellipsis,
-      ),
-      trailing: switch (date) {
-        _ when dateBelow => null,
-        final date? => Text(date, style: Theme.of(context).textTheme.bodySmall),
-        null when onEdit != null => Icon(
-          Icons.edit_outlined,
-          size: 20,
-          color: colors.onSurfaceVariant,
-          semanticLabel: 'Modifier',
+    final tile = Semantics(
+      // Said aloud by a screen reader, as nothing on the line shows it.
+      onTapHint: onEdit == null ? null : 'modifier',
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: colors.surfaceContainerHighest,
+          foregroundColor: colors.onSurface,
+          child: Icon(icon, size: 20),
         ),
-        null => null,
-      },
-      onTap: onEdit,
+        title: Text(title),
+        subtitle: Text(
+          [if (dateBelow) date!, ...details].join(' · '),
+          maxLines: maxLines,
+          overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        ),
+        trailing: date == null || dateBelow
+            ? null
+            : Text(date!, style: Theme.of(context).textTheme.bodySmall),
+        onTap: onEdit,
+      ),
     );
     if (action == null) return tile;
     return Column(

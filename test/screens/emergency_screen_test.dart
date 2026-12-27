@@ -16,6 +16,8 @@ import 'package:pawfolio/providers/location_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/vet_search_providers.dart';
 import 'package:pawfolio/screens/emergency/emergency_screen.dart';
+import 'package:pawfolio/screens/emergency/other_vets_screen.dart';
+import 'package:pawfolio/screens/emergency/poison_screen.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
 import 'package:pawfolio/vets/vet_search_service.dart';
 
@@ -78,6 +80,7 @@ void main() {
     FakeRecords? records,
     List<Pet> pets = const [_rex],
     String clinics = _clinics,
+    String at = '/',
   }) async {
     tester.view
       ..physicalSize = const Size(400, 3000)
@@ -100,8 +103,12 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: GoRouter(
+            initialLocation: at,
             routes: [
               GoRoute(path: '/', builder: (_, _) => const EmergencyScreen()),
+              GoRoute(path: '/urgence/poison', builder: (_, _) => const PoisonScreen()),
+              GoRoute(path: '/urgence/vetos', builder: (_, _) => const OtherVetsScreen()),
+              GoRoute(path: '/pets/rex/perdu', builder: (_, _) => const Text("L'affiche")),
               GoRoute(path: '/vets', builder: (_, _) => const Text('La page des vétos')),
               GoRoute(path: '/aliments', builder: (_, _) => const Text('Les aliments')),
             ],
@@ -117,6 +124,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The number in red.
+  String first(WidgetTester tester) => tester
+      .widget<Text>(find.descendant(of: find.byType(FilledButton), matching: find.byType(Text)))
+      .data!;
+
   testWidgets('the main vet comes first, one tap away from the dialer', (tester) async {
     await open(
       tester,
@@ -128,20 +140,60 @@ void main() {
       ),
     );
 
-    expect(
-      tester.getTopLeft(find.text('Clinique des Lilas')).dy,
-      lessThan(tester.getTopLeft(find.text('Cabinet du Parc')).dy),
-    );
+    expect(find.text('Appelle ton véto'), findsOneWidget);
+    expect(find.text('Clinique des Lilas'), findsOneWidget);
+    expect(first(tester), '04 72 00 00 00');
     await tap(tester, '04 72 00 00 00');
     expect('${opened.single}', 'tel:0472000000');
+
+    // The other one is a tap away.
+    expect(find.text('Cabinet du Parc'), findsNothing);
+    await tap(tester, 'Un autre véto');
+    expect(find.text('Clinique des Lilas'), findsNothing);
+    await tap(tester, '01 42 00 00 01');
+    expect('${opened.last}', 'tel:0142000001');
   });
 
-  testWidgets('the number for when it is closed is there too, once noted', (tester) async {
+  testWidgets('its number for emergencies takes over once it is closed', (tester) async {
+    final records = FakeRecords(
+      favoriteVets: [
+        FavoriteVet(
+          id: '1',
+          hoursSeenOn: DateTime(2026, 12, 12),
+          clinic: const VetClinic(
+            id: 'node/1',
+            name: 'Mon véto',
+            phone: '01 42 00 00 01',
+            onCallPhone: '0600000000',
+            hours: 'Mo-Su 08:00-19:00',
+          ),
+        ),
+      ],
+    );
+    // A Tuesday.
+    now = DateTime(2026, 12, 15, 15);
+    await open(tester, records: records);
+    expect(find.text('Appelle ton véto'), findsOneWidget);
+    expect(find.textContaining("ouvert maintenant, jusqu'à 19\u00a0h"), findsOneWidget);
+    expect(find.textContaining("D'après ses horaires vus le 12 déc. 2026"), findsOneWidget);
+    expect(first(tester), '01 42 00 00 01');
+
+    now = DateTime(2026, 12, 15, 23);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, records: records);
+    expect(find.text('Appelle son numéro de garde'), findsOneWidget);
+    expect(first(tester), '06 00 00 00 00');
+    // Its hours may have changed: its own number stays there.
+    expect(find.text('Mon véto'), findsOneWidget);
+    await tester.tap(find.text('Appeler').last);
+    expect('${opened.single}', 'tel:0142000001');
+  });
+
+  testWidgets('closed, without such a number, it says how to get it', (tester) async {
     await open(
       tester,
       records: FakeRecords(favoriteVets: [_vet('1', 'Cabinet du Parc', phone: '01 42 00 00 01')]),
     );
-    expect(find.text("Quand c'est fermé"), findsNothing);
     expect(find.textContaining('se note dans la fiche de ton véto'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
@@ -149,27 +201,8 @@ void main() {
       tester,
       records: FakeRecords(favoriteVets: [_vet('1', 'Cabinet du Parc', onCallPhone: '0600000000')]),
     );
-    expect(find.text("Quand c'est fermé"), findsOneWidget);
     expect(find.textContaining('se note dans la fiche de ton véto'), findsNothing);
-    await tap(tester, '06 00 00 00 00');
-    expect('${opened.single}', 'tel:0600000000');
-  });
-
-  testWidgets('says whether one\'s own vet is open, and how old its hours are', (tester) async {
-    final records = FakeRecords(
-      favoriteVets: [
-        FavoriteVet(
-          id: '1',
-          hoursSeenOn: DateTime(2026, 12, 12),
-          clinic: const VetClinic(id: 'node/1', name: 'Mon véto', hours: 'Mo-Su 08:00-19:00'),
-        ),
-      ],
-    );
-    // A Tuesday.
-    now = DateTime(2026, 12, 15, 15);
-    await open(tester, records: records);
-    expect(find.textContaining("Ouvert maintenant, jusqu'à 19\u00a0h"), findsOneWidget);
-    expect(find.textContaining("D'après ses horaires vus le 12 déc. 2026"), findsOneWidget);
+    expect(first(tester), '06 00 00 00 00');
   });
 
   testWidgets('a phone that opens nothing still shows the number to dial', (tester) async {
@@ -190,8 +223,30 @@ void main() {
     expect(find.text('La page des vétos'), findsOneWidget);
   });
 
-  testWidgets('around here, those that take emergencies come first', (tester) async {
+  testWidgets('a pet that ran away has its poster one tap away', (tester) async {
     await open(tester);
+
+    await tap(tester, 'Rex est perdu');
+    expect(find.text("L'affiche"), findsOneWidget);
+  });
+
+  testWidgets('large text keeps every number whole', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(
+      tester,
+      records: FakeRecords(
+        favoriteVets: [_vet('1', 'Cabinet du Parc', phone: '01 42 00 00 01', onCallPhone: '0600000000')],
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    await tap(tester, '3115');
+    expect('${opened.single}', 'tel:3115');
+  });
+
+  testWidgets('around here, those that take emergencies come first', (tester) async {
+    await open(tester, at: '/urgence/vetos');
     await tap(tester, 'Chercher autour de moi');
 
     expect(find.textContaining('prend les urgences'), findsOneWidget);
@@ -208,7 +263,7 @@ void main() {
       status: LocationStatus.denied,
       errorMessage: 'Active la localisation dans les réglages de ton appareil.',
     );
-    await open(tester);
+    await open(tester, at: '/urgence/vetos');
     await tap(tester, 'Chercher autour de moi');
 
     expect(find.textContaining('Active la localisation'), findsOneWidget);
@@ -217,7 +272,7 @@ void main() {
   });
 
   testWidgets('nobody around is said as such', (tester) async {
-    await open(tester, clinics: '{"elements":[]}');
+    await open(tester, clinics: '{"elements":[]}', at: '/urgence/vetos');
     await tap(tester, 'Chercher autour de moi');
 
     expect(find.textContaining('Aucun numéro trouvé autour de toi'), findsOneWidget);
@@ -234,6 +289,7 @@ void main() {
 
   testWidgets('both poison centers can be called', (tester) async {
     await open(tester);
+    await tap(tester, 'Il a avalé quelque chose');
     expect(find.textContaining('appelle le véto de garde'), findsNothing);
     await tap(tester, '04 78 87 10 40');
     await tap(tester, '02 40 68 77 39');
@@ -242,9 +298,10 @@ void main() {
 
   testWidgets('at night, it says that the poison centers are closed', (tester) async {
     now = DateTime(2026, 12, 25, 3);
-    await open(tester);
+    await open(tester, at: '/urgence/poison');
 
     expect(find.textContaining('appelle le véto de garde'), findsOneWidget);
+    expect(first(tester), '3115');
   });
 
   testWidgets('the pet is described for whoever answers', (tester) async {

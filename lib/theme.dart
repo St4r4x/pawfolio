@@ -7,8 +7,9 @@ import 'reminders.dart';
 /// Kept private: widgets read them through [ColorScheme] and [StatusColors],
 /// which is what makes dark mode work. Two rules come from the design plan
 /// (docs/superpowers/plans/2026-12-24-pawfolio-design-v3.md): terracotta is
-/// for the brand and actions, and red, amber and green only ever mean late,
-/// due soon and on track.
+/// for the brand and the main action of a page, and red, amber and green only
+/// ever mean late, due soon and on track. Red is also for an emergency. Every
+/// other button is neutral: where everything is colored, nothing stands out.
 class _Palette {
   const _Palette({
     required this.brightness,
@@ -17,6 +18,7 @@ class _Palette {
     required this.field,
     required this.border,
     required this.grip,
+    required this.edge,
     required this.ink,
     required this.muted,
     required this.primary,
@@ -32,6 +34,10 @@ class _Palette {
   final Color field;
   final Color border;
   final Color grip;
+
+  /// Around a field: it lies on cards and pages of nearly the same color, and has to be found
+  /// without looking for it. Three times the contrast of what is behind it.
+  final Color edge;
   final Color ink;
   final Color muted;
   final Color primary;
@@ -40,6 +46,10 @@ class _Palette {
   final Color onPrimarySoft;
   final StatusColors status;
 }
+
+/// The button to press when a pet is in danger, white on red. The same at night: the paler red
+/// of dark mode would no longer say so.
+const emergencyRed = Color(0xFFC62828);
 
 /// Color of a health status: strong for text and dots, soft behind that text.
 typedef StatusTone = ({Color strong, Color soft});
@@ -93,6 +103,7 @@ const _light = _Palette(
   field: Color(0xFFF1EFED),
   border: Color(0xFFE8E4E2),
   grip: Color(0xFFCDC5C1),
+  edge: Color(0xFF958A85),
   ink: Color(0xFF1A1412),
   muted: Color(0xFF665B56),
   primary: Color(0xFFA13D26),
@@ -113,6 +124,7 @@ const _dark = _Palette(
   field: Color(0xFF2F2825),
   border: Color(0xFF372F2C),
   grip: Color(0xFF6B5E59),
+  edge: Color(0xFF7B6D68),
   ink: Color(0xFFF4EDEA),
   muted: Color(0xFFB9ACA6),
   primary: Color(0xFFE2836A),
@@ -208,7 +220,7 @@ TextTheme _buildTextTheme(_Palette p) {
 ThemeData _buildTheme(_Palette p) {
   final colors = _buildColorScheme(p);
   final text = _buildTextTheme(p);
-  OutlineInputBorder fieldBorder([BorderSide side = BorderSide.none]) =>
+  OutlineInputBorder fieldBorder(BorderSide side) =>
       OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: side);
 
   return ThemeData(
@@ -262,10 +274,10 @@ ThemeData _buildTheme(_Palette p) {
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: p.field,
+      fillColor: p.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      border: fieldBorder(),
-      enabledBorder: fieldBorder(),
+      border: fieldBorder(BorderSide(color: p.edge)),
+      enabledBorder: fieldBorder(BorderSide(color: p.edge)),
       focusedBorder: fieldBorder(BorderSide(color: p.primary, width: 2)),
       errorBorder: fieldBorder(BorderSide(color: p.status.late.strong)),
       focusedErrorBorder: fieldBorder(BorderSide(color: p.status.late.strong, width: 2)),
@@ -280,6 +292,18 @@ ThemeData _buildTheme(_Palette p) {
         // The main action of a screen, always as wide as its column. Inside a
         // Row, wrap it in an Expanded.
         minimumSize: const Size.fromHeight(52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: text.labelLarge,
+      ),
+    ),
+    // Anything else to do, however many there are.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: p.card,
+        foregroundColor: p.ink,
+        side: BorderSide(color: p.grip, width: 1.5),
+        minimumSize: const Size(48, 40),
+        padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: text.labelLarge,
       ),
@@ -299,11 +323,16 @@ ThemeData _buildTheme(_Palette p) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: p.field,
-      selectedColor: p.primary,
+      backgroundColor: p.card,
+      selectedColor: p.ink,
       labelStyle: text.labelLarge,
-      secondaryLabelStyle: text.labelLarge!.copyWith(color: p.onPrimary),
-      side: BorderSide.none,
+      secondaryLabelStyle: text.labelLarge!.copyWith(color: p.background),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected) ? p.ink : p.grip,
+          width: 1.5,
+        ),
+      ),
       shape: const StadiumBorder(),
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),

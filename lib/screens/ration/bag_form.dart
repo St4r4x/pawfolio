@@ -15,7 +15,7 @@ import '../../providers/rations_provider.dart';
 import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
+import '../../widgets/deletion.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/price_field.dart';
 import '../../widgets/weight_field.dart';
@@ -153,19 +153,17 @@ class _BagFormState extends ConsumerState<BagForm> {
         _ => null,
       },
       onSave: _save,
-      footer: existing == null
+      deletion: existing == null
           ? null
-          : DeleteRecordButton(
-              Deletion(
-                label: 'Ne plus suivre ce sac',
-                done: 'Sac oublié',
-                delete: (container) =>
-                    container.read(foodBagsRepositoryProvider).delete(existing.bag.petId),
-                restore: (container) =>
-                    container.read(foodBagsRepositoryProvider).save(existing.bag),
-                refreshes: [foodBagsProvider],
-                destructive: false,
-              ),
+          : Deletion(
+              label: 'Ne plus suivre ce sac',
+              done: 'Sac oublié',
+              delete: (container) =>
+                  container.read(foodBagsRepositoryProvider).delete(existing.bag.petId),
+              restore: (container) =>
+                  container.read(foodBagsRepositoryProvider).save(existing.bag),
+              refreshes: [foodBagsProvider],
+              destructive: false,
             ),
       fields: [
         WeightField(
@@ -174,7 +172,8 @@ class _BagFormState extends ConsumerState<BagForm> {
           controller: _size,
         ),
         WeightField(
-          label: existing == null ? "Il en reste, s'il est entamé (facultatif)" : 'Il en reste',
+          label: existing == null ? "Il en reste, s'il est entamé" : 'Il en reste',
+          isOptional: existing == null,
           unit: WeightUnit.kilograms,
           controller: _left,
         ),

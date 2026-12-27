@@ -142,6 +142,8 @@ void main() {
     }
     await tap(tester, '7 h 40');
     expect(find.text('Modifier le repas'), findsOneWidget);
+    await tester.tap(find.byTooltip("Plus d'actions"));
+    await tester.pumpAndSettle();
     await tap(tester, 'Supprimer ce repas');
     expect([for (final row in records.moments.rows) row.id], ['m2', 'm3']);
     await tap(tester, 'Annuler');

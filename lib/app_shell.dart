@@ -8,6 +8,7 @@ import 'providers/offline_provider.dart';
 import 'providers/outbox_provider.dart';
 import 'providers/reminders_provider.dart';
 import 'reminders.dart';
+import 'widgets/page_column.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.navigationShell, super.key});
@@ -20,7 +21,7 @@ class AppShell extends ConsumerWidget {
         .where((item) => item.status == ReminderUrgency.overdue)
         .length;
     return Scaffold(
-      body: navigationShell,
+      body: PageColumn(child: navigationShell),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(border: Border(top: Divider.createBorderSide(context))),
         child: Column(
@@ -28,40 +29,61 @@ class AppShell extends ConsumerWidget {
           children: [
             const _ReportsBar(),
             const _OfflineBar(),
-            NavigationBar(
-              selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: (index) => navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
+            ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              child: _AsWideAsPages(
+                child: NavigationBar(
+                  selectedIndex: navigationShell.currentIndex,
+                  onDestinationSelected: (index) => navigationShell.goBranch(
+                    index,
+                    initialLocation: index == navigationShell.currentIndex,
+                  ),
+                  destinations: [
+                    const NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: 'Accueil',
+                    ),
+                    NavigationDestination(
+                      icon: _LateBadge(count: late, child: const Icon(Icons.notifications_outlined)),
+                      selectedIcon: _LateBadge(count: late, child: const Icon(Icons.notifications)),
+                      label: 'Rappels',
+                    ),
+                    const NavigationDestination(
+                      icon: Icon(Icons.place_outlined),
+                      selectedIcon: Icon(Icons.place),
+                      label: 'Vétos',
+                    ),
+                    const NavigationDestination(
+                      icon: Icon(Icons.person_outline),
+                      selectedIcon: Icon(Icons.person),
+                      label: 'Profil',
+                    ),
+                  ],
+                ),
               ),
-              destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Accueil',
-                ),
-                NavigationDestination(
-                  icon: _LateBadge(count: late, child: const Icon(Icons.notifications_outlined)),
-                  selectedIcon: _LateBadge(count: late, child: const Icon(Icons.notifications)),
-                  label: 'Rappels',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.place_outlined),
-                  selectedIcon: Icon(Icons.place),
-                  label: 'Vétos',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
-                  label: 'Profil',
-                ),
-              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Lines up what is around the tabs with the pages, on a computer.
+class _AsWideAsPages extends StatelessWidget {
+  const _AsWideAsPages({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: PageColumn.maxWidth),
+      child: child,
+    ),
+  );
 }
 
 /// Says that what is on screen comes from the phone and how old it is, and what is still to
@@ -164,21 +186,23 @@ class _Bar extends StatelessWidget {
       liveRegion: true,
       child: Material(
         color: stressed ? colorScheme.primaryContainer : Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.only(left: 20, right: 8),
-          child: Row(
-            spacing: 10,
-            children: [
-              Icon(icon, size: 18, color: color),
-              Expanded(
-                child: Text(text, style: textTheme.bodySmall!.copyWith(color: color)),
-              ),
-              TextButton(
-                onPressed: onPressed,
-                style: stressed ? TextButton.styleFrom(foregroundColor: color) : null,
-                child: Text(action),
-              ),
-            ],
+        child: _AsWideAsPages(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 20, right: 8),
+            child: Row(
+              spacing: 10,
+              children: [
+                Icon(icon, size: 18, color: color),
+                Expanded(
+                  child: Text(text, style: textTheme.bodySmall!.copyWith(color: color)),
+                ),
+                TextButton(
+                  onPressed: onPressed,
+                  style: stressed ? TextButton.styleFrom(foregroundColor: color) : null,
+                  child: Text(action),
+                ),
+              ],
+            ),
           ),
         ),
       ),

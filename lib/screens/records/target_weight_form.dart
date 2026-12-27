@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../providers/pets_provider.dart';
 import '../../weights.dart';
 import '../../widgets/app_form_sheet.dart';
-import '../../widgets/delete_record_button.dart';
+import '../../widgets/deletion.dart';
 import '../../widgets/weight_field.dart';
 
 class TargetWeightForm extends StatefulWidget {
@@ -53,18 +53,16 @@ class _TargetWeightFormState extends State<TargetWeightForm> {
         );
         container.invalidate(petsProvider);
       },
-      footer: existing == null
+      deletion: existing == null
           ? null
-          : DeleteRecordButton(
-              Deletion(
-                label: 'Retirer la cible',
-                done: 'Poids cible retiré',
-                delete: (container) =>
-                    container.read(petsRepositoryProvider).setTargetWeight(widget.petId, null),
-                restore: (container) =>
-                    container.read(petsRepositoryProvider).setTargetWeight(widget.petId, existing),
-                refreshes: [petsProvider],
-              ),
+          : Deletion(
+              label: 'Retirer la cible',
+              done: 'Poids cible retiré',
+              delete: (container) =>
+                  container.read(petsRepositoryProvider).setTargetWeight(widget.petId, null),
+              restore: (container) =>
+                  container.read(petsRepositoryProvider).setTargetWeight(widget.petId, existing),
+              refreshes: [petsProvider],
             ),
       fields: [
         Row(

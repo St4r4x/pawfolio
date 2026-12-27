@@ -10,6 +10,7 @@ import '../../../providers/push_provider.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/calendar_tile.dart';
 import '../../../widgets/date_field.dart';
+import '../../../widgets/line_end.dart';
 import '../../../widgets/push_tile.dart';
 import '../../../widgets/record_tile.dart';
 
@@ -22,7 +23,6 @@ class NoticesSection extends ConsumerWidget {
     final notices = ref.watch(noticesProvider).value ?? const NoticeChoices();
     final inBrowser = ref.watch(browserProvider) != null;
     final push = ref.watch(pushProvider).value;
-    final colors = Theme.of(context).colorScheme;
     return TileCard(
       tiles: [
         if (push != null && push != PushState.unavailable) const PushTile(),
@@ -35,7 +35,7 @@ class NoticesSection extends ConsumerWidget {
             leading: const Icon(Icons.notifications_off_outlined),
             title: const Text('Notifications bloquées'),
             subtitle: const Text("Touche ici pour les autoriser dans les réglages d'Android"),
-            trailing: Icon(Icons.open_in_new, size: 20, color: colors.onSurfaceVariant),
+            trailing: const LineEnd.outside(),
             onTap: () => ref.read(reminderSchedulerProvider).openPhoneSettings(),
           ),
         for (final kind in NoticeKind.values)
@@ -46,12 +46,6 @@ class NoticesSection extends ConsumerWidget {
             }),
             title: Text(kind.label),
             subtitle: Text(notices[kind].label),
-            trailing: Icon(
-              Icons.edit_outlined,
-              size: 20,
-              color: colors.onSurfaceVariant,
-              semanticLabel: 'Modifier',
-            ),
             onTap: () => showFormSheet(
               context,
               _NoticeForm(kind: kind, times: notices[kind]),

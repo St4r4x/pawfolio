@@ -60,7 +60,8 @@ class _BirthFieldState extends State<BirthField> {
       children: [
         if (_byAge)
           LabeledField(
-            label: 'Âge approximatif (facultatif)',
+            label: 'Âge approximatif',
+            isOptional: true,
             child: Row(
               spacing: 12,
               children: [
@@ -92,7 +93,8 @@ class _BirthFieldState extends State<BirthField> {
           )
         else
           DateField(
-            label: 'Date de naissance (facultatif)',
+            label: 'Date de naissance',
+            isOptional: true,
             // One worked out from an age would look exact here.
             date: birth == null || birth.approximate ? null : birth.date,
             // Some birds outlive their people.

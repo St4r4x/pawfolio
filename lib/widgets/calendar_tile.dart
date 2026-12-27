@@ -68,11 +68,7 @@ class _CalendarTileState extends ConsumerState<CalendarTile> {
           tooltip: 'Ne plus proposer',
           onPressed: onClose,
         ),
-        null => Icon(
-          Icons.chevron_right,
-          size: 20,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+        null => null,
       },
       onTap: _open,
     );

@@ -16,6 +16,8 @@ import 'screens/auth/login_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
 import 'screens/auth/signup_screen.dart';
 import 'screens/emergency/emergency_screen.dart';
+import 'screens/emergency/other_vets_screen.dart';
+import 'screens/emergency/poison_screen.dart';
 import 'screens/foods/foods_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/home/widgets/shortcut_listener.dart';
@@ -23,6 +25,7 @@ import 'screens/lost/lost_pet_screen.dart';
 import 'screens/moments/moments_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/pet_detail/pet_detail_screen.dart';
+import 'screens/pet_detail/widgets/pet_history.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/records/care_routines_screen.dart';
 import 'screens/records/documents_screen.dart';
@@ -40,6 +43,7 @@ import 'screens/tag/tag_screen.dart';
 import 'screens/travel/travel_screen.dart';
 import 'screens/vets/vets_screen.dart';
 import 'widgets/ready_sheet.dart';
+import 'widgets/page_column.dart';
 
 /// The pages under a pet's own.
 final _petScreens = <String, Widget Function(String petId)>{
@@ -54,18 +58,19 @@ final _petScreens = <String, Widget Function(String petId)>{
   'depenses': (petId) => ExpensesScreen(petId: petId),
   'ration': (petId) => RationScreen(petId: petId),
   'documents': (petId) => DocumentsScreen(petId: petId),
+  'historique': (petId) => HistoryScreen(petId: petId),
   'perdu': (petId) => LostPetScreen(petId: petId),
   'voyage': (petId) => TravelScreen(petId: petId),
   'medaille': (petId) => TagScreen(petId: petId),
 };
 
 /// A page that slides in over the tabs, or appears at once when animations are
-/// turned off.
+/// turned off. On a computer, it is no wider than they are.
 Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
   final duration = AppMotion.durationOrInstant(context, AppMotion.transitionDuration);
   return CustomTransitionPage(
     key: state.pageKey,
-    child: child,
+    child: PageColumn(child: child),
     transitionDuration: duration,
     reverseTransitionDuration: duration,
     transitionsBuilder: (context, animation, secondaryAnimation, child) => SharedAxisTransition(
@@ -164,17 +169,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      for (final MapEntry(key: path, value: screen) in profileScreens.entries)
+        GoRoute(
+          path: '/profile/$path',
+          pageBuilder: (context, state) => _page(context, state, screen()),
+        ),
       GoRoute(
         path: '/conseils',
         pageBuilder: (context, state) => _page(context, state, const TipsScreen()),
       ),
       GoRoute(
         path: '/aliments',
-        pageBuilder: (context, state) => _page(context, state, const FoodsScreen()),
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          FoodsScreen(species: state.uri.queryParameters['espece']),
+        ),
       ),
       GoRoute(
         path: '/urgence',
         pageBuilder: (context, state) => _page(context, state, const EmergencyScreen()),
+      ),
+      GoRoute(
+        path: '/urgence/poison',
+        pageBuilder: (context, state) => _page(context, state, const PoisonScreen()),
+      ),
+      GoRoute(
+        path: '/urgence/vetos',
+        pageBuilder: (context, state) => _page(context, state, const OtherVetsScreen()),
       ),
       GoRoute(
         path: '/pets/:id',

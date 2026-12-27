@@ -168,6 +168,7 @@ void main() {
     await open(tester, at: '/reminders');
     expect(find.textContaining('retard'), findsNothing);
     expect(find.textContaining('prévu il y a 5 jours', findRichText: true), findsOneWidget);
+    await tap(tester, 'Griffes');
     await tap(tester, 'Reporter');
     await tap(tester, "D'une semaine");
     expect(records.routines.rows.single.dueFrom, inDays(7));

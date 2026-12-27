@@ -169,12 +169,7 @@ class _ReminderCalendarState extends ConsumerState<ReminderCalendar> {
             key: ValueKey(_day),
             tiles: [
               for (final item in due)
-                ReminderTile(
-                  item,
-                  actions: item.urgency == ReminderUrgency.later
-                      ? ReminderTileActions.none
-                      : ReminderTileActions.all,
-                ),
+                ReminderTile(item, canAct: item.urgency != ReminderUrgency.later),
               for (final (item, doses) in doses)
                 RecordTile(
                   icon: reminderIcon(item),

@@ -31,8 +31,8 @@ class BackupWriter {
         ArchiveFile.string(
           _readMe,
           'Sauvegarde de Pawfolio du ${fullDate(backup.madeOn)}.\r\n\r\n'
-          'Pour la remettre dans Pawfolio : Profil, « Remettre une sauvegarde », puis choisis '
-          'le fichier ZIP entier.\r\n\r\n'
+          'Pour la remettre dans Pawfolio : Profil, « Mes données », « Remettre une '
+          'sauvegarde », puis choisis le fichier ZIP entier.\r\n\r\n'
           'Les photos et les documents de chaque animal sont dans son dossier : ils '
           "s'ouvrent aussi sans Pawfolio.\r\n",
         ),

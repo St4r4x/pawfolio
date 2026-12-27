@@ -164,7 +164,7 @@ class _InvitationSheet extends ConsumerWidget {
             FilledButton(
               onPressed: () => ref.read(textSharerProvider)(
                 'Rejoins mon foyer sur Pawfolio pour suivre nos animaux ensemble.\n'
-                "Dans l'application : Profil, puis « Rejoindre un foyer ».\n"
+                "Dans l'application : Profil, Foyer, puis « Rejoindre un foyer ».\n"
                 'Ton code : $code (valable deux jours)',
               ),
               child: const Text('Envoyer le code'),

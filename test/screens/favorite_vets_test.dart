@@ -123,20 +123,30 @@ void main() {
       );
       tags = ',"opening_hours":"09:00-18:00","emergency":"yes"';
       await pumpScreen(tester, const VetsScreen());
-      expect(find.textContaining('8\u00a0h – 12\u00a0h'), findsOneWidget);
-      expect(find.textContaining('Vu sur OpenStreetMap le 2 mars 2025'), findsOneWidget);
+      // The card says whether it is open, its menu says when.
+      Future<void> hoursAre(String hours, {required String? seenOn}) async {
+        await tapAndSettle(tester, find.byTooltip("Plus d'actions"));
+        expect(find.text('Tous les jours'), findsOneWidget);
+        expect(find.text(hours), findsOneWidget);
+        expect(find.text('Vus sur OpenStreetMap'), seenOn == null ? findsNothing : findsOneWidget);
+        if (seenOn != null) expect(find.text('le $seenOn'), findsOneWidget);
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.textContaining(RegExp('Ouvert maintenant|Fermé')), findsOneWidget);
+      expect(find.textContaining('–'), findsNothing);
+      await hoursAre('8\u00a0h – 12\u00a0h', seenOn: '2 mars 2025');
 
       await tester.enterText(find.byType(TextField), 'Paris');
       await tapAndSettle(tester, find.byIcon(Icons.search));
       // Just read: there is no need for a date.
-      expect(find.textContaining('9\u00a0h – 18\u00a0h'), findsOneWidget);
-      expect(find.textContaining('Vu sur OpenStreetMap'), findsNothing);
+      await hoursAre('9\u00a0h – 18\u00a0h', seenOn: null);
 
       await tapAndSettle(tester, find.byTooltip('Effacer la recherche'));
       expect(find.text('Mon véto'), findsOneWidget);
-      expect(find.textContaining('9\u00a0h – 18\u00a0h'), findsOneWidget);
       expect(find.textContaining('Prend les urgences'), findsOneWidget);
-      expect(find.textContaining('le ${shortDate(DateTime.now())}'), findsOneWidget);
+      await hoursAre('9\u00a0h – 18\u00a0h', seenOn: shortDate(DateTime.now()));
     });
 
     testWidgets('a search that no longer says when it is open changes nothing', (tester) async {
@@ -152,7 +162,9 @@ void main() {
       await pumpScreen(tester, const VetsScreen());
       await tester.enterText(find.byType(TextField), 'Paris');
       await tapAndSettle(tester, find.byIcon(Icons.search));
-      expect(find.textContaining('Vu sur OpenStreetMap le 2 mars 2025'), findsOneWidget);
+      await tapAndSettle(tester, find.byTooltip("Plus d'actions"));
+      expect(find.text('Vus sur OpenStreetMap'), findsOneWidget);
+      expect(find.text('le 2 mars 2025'), findsOneWidget);
       expect(records.favoriteVets.rows.single.clinic.hours, '08:00-12:00');
     });
 
@@ -160,16 +172,21 @@ void main() {
       records = FakeRecords(favoriteVets: [_vet('1', 'Mon véto')]);
       tags = ',"website":"www.parc.fr"';
       await pumpScreen(tester, const VetsScreen());
-      expect(find.text('Son site'), findsNothing);
+      await tapAndSettle(tester, find.text('Mon véto'));
+      expect(find.text('Ouvrir son site'), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Paris');
       await tapAndSettle(tester, find.byIcon(Icons.search));
       await tapAndSettle(tester, find.byTooltip('Effacer la recherche'));
       expect(records.favoriteVets.rows.single.clinic.website, 'https://www.parc.fr');
 
-      await tapAndSettle(tester, find.text('Son site'));
+      await tapAndSettle(tester, find.text('Mon véto'));
+      await tapAndSettle(tester, find.text('Ouvrir son site'));
       expect(opened, [Uri.parse('https://www.parc.fr')]);
       openFailure = StateError('no browser');
-      await tapAndSettle(tester, find.text('Son site'));
+      await tapAndSettle(tester, find.text('Mon véto'));
+      await tapAndSettle(tester, find.text('Ouvrir son site'));
       expect(find.text("Impossible d'ouvrir son site, parc.fr."), findsOneWidget);
     });
 
@@ -215,7 +232,7 @@ void main() {
       await pumpScreen(tester, const VetsScreen());
       expect(find.text('Appeler'), findsNothing);
 
-      await tapAndSettle(tester, find.text('Ajouter le numéro'));
+      await tapAndSettle(tester, find.text('Numéro'));
       await tester.enterText(find.byType(TextField).at(2), 'demain');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(find.text('Vérifie le numéro de téléphone.'), findsOneWidget);
@@ -230,9 +247,9 @@ void main() {
     testWidgets('keeps whom to call when it is closed', (tester) async {
       records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc', phone: '01 42 00 00 00')]);
       await pumpScreen(tester, const VetsScreen());
-      expect(find.text('Numéro de garde'), findsNothing);
-
       await tapAndSettle(tester, find.text('Clinique du Parc'));
+      expect(find.text('Appeler le numéro de garde'), findsNothing);
+      await tapAndSettle(tester, find.text('Modifier'));
       await tester.enterText(find.byType(TextField).at(3), 'la nuit');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(find.text('Vérifie le numéro de garde.'), findsOneWidget);
@@ -240,7 +257,8 @@ void main() {
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(records.favoriteVets.rows.single.clinic.onCallPhone, '06 00 00 00 00');
 
-      await tapAndSettle(tester, find.text('Numéro de garde'));
+      await tapAndSettle(tester, find.text('Clinique du Parc'));
+      await tapAndSettle(tester, find.text('Appeler le numéro de garde'));
       expect(opened.single, Uri.parse('tel:0600000000'));
     });
 
@@ -258,15 +276,16 @@ void main() {
       expect(find.text('Itinéraire'), findsNothing);
 
       await tapAndSettle(tester, find.text('Dr Martin'));
+      await tapAndSettle(tester, find.text('Modifier'));
       Finder field(String label) => find.descendant(
         of: find.widgetWithText(LabeledField, label),
         matching: find.byType(TextField),
       );
-      await tester.enterText(field('Adresse (facultatif)'), '3 rue Haute, Lyon');
-      await tester.enterText(field('Site (facultatif)'), 'le site du docteur');
+      await tester.enterText(field('Adresse'), '3 rue Haute, Lyon');
+      await tester.enterText(field('Site'), 'le site du docteur');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(find.textContaining("Vérifie l'adresse du site"), findsOneWidget);
-      await tester.enterText(field('Site (facultatif)'), 'dr-martin.fr');
+      await tester.enterText(field('Site'), 'dr-martin.fr');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(records.favoriteVets.rows, hasLength(1));
       expect(records.favoriteVets.rows.single.clinic.website, 'https://dr-martin.fr');
@@ -305,6 +324,7 @@ void main() {
       expect(top('Clinique du Parc'), lessThan(top('Clinique des Lilas')));
 
       await tapAndSettle(tester, find.text('Clinique des Lilas'));
+      await tapAndSettle(tester, find.text('Modifier'));
       await tapAndSettle(tester, find.byType(Switch));
       await tapAndSettle(tester, find.text('Enregistrer'));
 
@@ -313,6 +333,7 @@ void main() {
       expect(top('Clinique des Lilas'), lessThan(top('Clinique du Parc')));
 
       await tapAndSettle(tester, find.text('Clinique des Lilas'));
+      await tapAndSettle(tester, find.text('Modifier'));
       await tapAndSettle(tester, find.byType(Switch));
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(find.textContaining('Vétérinaire principal'), findsNothing);
@@ -404,7 +425,7 @@ void main() {
 
       await tapAndSettle(tester, find.text('Bilan'));
       final price = find.descendant(
-        of: find.widgetWithText(LabeledField, 'Prix (facultatif)'),
+        of: find.widgetWithText(LabeledField, 'Prix'),
         matching: find.byType(TextField),
       );
       await tester.enterText(price, 'cher');

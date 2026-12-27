@@ -82,8 +82,8 @@ void main() {
     });
 
     testWidgets('has its field until the appointment is over', (tester) async {
-      final field = find.widgetWithText(LabeledField, 'À demander au véto (facultatif)');
-      final notes = find.widgetWithText(LabeledField, 'Notes (facultatif)');
+      final field = find.widgetWithText(LabeledField, 'À demander au véto');
+      final notes = find.widgetWithText(LabeledField, 'Notes');
       Future<void> edit(int days) => open(
         tester,
         Scaffold(body: VetVisitForm(petId: 'p1', existing: visit(days, notes: 'Il boite ?'))),
@@ -144,7 +144,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
-          of: find.widgetWithText(LabeledField, 'À demander au véto (facultatif)'),
+          of: find.widgetWithText(LabeledField, 'À demander au véto'),
           matching: find.byType(TextField),
         ),
         'Il boite ?',

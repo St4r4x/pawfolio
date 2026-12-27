@@ -102,12 +102,13 @@ void main() {
     expect(find.text('Choisis son activité.'), findsOneWidget);
     await tap(tester, 'Normale');
     expect(find.text("D'une à trois heures de sortie par jour"), findsOneWidget);
-    await tester.enterText(field('Marque (facultatif)'), 'Medium Adult');
-    await tester.enterText(field('Calories des croquettes (facultatif)'), '38');
+    await tap(tester, 'Plus de détails');
+    await tester.enterText(field('Marque'), 'Medium Adult');
+    await tester.enterText(field('Calories des croquettes'), '38');
     await tap(tester, 'Calculer sa ration');
     expect(find.textContaining('Vérifie les calories des croquettes'), findsOneWidget);
     // As bags sometimes say it, for a kilogram.
-    await tester.enterText(field('Calories des croquettes (facultatif)'), '3 800');
+    await tester.enterText(field('Calories des croquettes'), '3 800');
     await tap(tester, 'Calculer sa ration');
 
     expect(records.rations.rows['p1']!.dryKcal, 380);
@@ -124,6 +125,7 @@ void main() {
   testWidgets('the label is enough when the bag gives no kcal', (tester) async {
     await open(tester);
     await tap(tester, 'Calculer sa ration');
+    await tap(tester, 'Plus de détails');
     await tap(tester, "Pas écrit sur l'emballage ?");
     for (final (name, percent) in [
       ('Protéines', '26'),
@@ -133,7 +135,7 @@ void main() {
     ]) {
       await tester.enterText(field(name), percent);
     }
-    expect(tester.widget<TextField>(field('Calories des croquettes (facultatif)')).controller!.text, '');
+    expect(tester.widget<TextField>(field('Calories des croquettes')).controller!.text, '');
     await tester.enterText(field('Humidité'), '10');
     await tap(tester, 'Calme');
     await tap(tester, 'Calculer sa ration');
@@ -174,7 +176,8 @@ void main() {
     expect(find.textContaining('Dernière pesée le 1er mars 2026'), findsOneWidget);
     expect(find.textContaining('calculée pour 32 kg, le haut de son poids cible'), findsOneWidget);
     expect(find.textContaining("celle d'un adulte"), findsOneWidget);
-    await tester.tap(find.textContaining('Stérilisation inconnue'));
+    await tester.ensureVisible(find.text('Compléter sa fiche').last);
+    await tester.tap(find.text('Compléter sa fiche').last);
     await tester.pumpAndSettle();
     expect(find.text('Modifier Rex'), findsOneWidget);
   });
@@ -215,6 +218,8 @@ void main() {
     records = FakeRecords(weights: [_weight(32)], rations: [_dry]);
     await open(tester);
     await tap(tester, 'Modifier');
+    await tester.tap(find.byTooltip("Plus d'actions"));
+    await tester.pumpAndSettle();
     await tap(tester, 'Supprimer sa ration');
     expect(records.rations.rows, isEmpty);
     await tap(tester, 'Annuler');
@@ -223,7 +228,7 @@ void main() {
 
   testWidgets("the pet's page leads to it, for a dog or a cat", (tester) async {
     await open(tester, at: '/pets/p1');
-    expect(find.text('Combien lui donner chaque jour'), findsOneWidget);
+    expect(find.text('Ration'), findsOneWidget);
     records = FakeRecords(weights: [_weight(32)], rations: [_dry]);
     await open(tester, at: '/pets/p1');
     await tap(tester, '400\u00a0g de croquettes par jour');

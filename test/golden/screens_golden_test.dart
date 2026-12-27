@@ -15,14 +15,19 @@ import 'sample_app.dart';
 void main() {
   setUpAll(prepareSampleApp);
 
-  void picture(String name, (String, List<Finder>) screen, [Gesture? gesture]) {
+  void picture(
+    String name,
+    (String, List<Finder>) screen, {
+    Gesture? gesture,
+    Size size = const Size(390, 844),
+  }) {
     for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
       final mode = themeMode == ThemeMode.light ? 'clair' : 'sombre';
       testWidgets('$name, $mode', skip: !Platform.isLinux, (tester) async {
         // Tests replace shadows with solid shapes unless told otherwise.
         debugDisableShadows = false;
         try {
-          await openSampleApp(tester, screen, themeMode: themeMode, gesture: gesture);
+          await openSampleApp(tester, screen, themeMode: themeMode, gesture: gesture, size: size);
 
           await expectLater(
             find.byType(MaterialApp),
@@ -41,6 +46,8 @@ void main() {
   }
   for (final MapEntry(key: name, value: (screen, gesture))
       in {...heldScreens, ...slidScreens}.entries) {
-    picture(name, screen, gesture);
+    picture(name, screen, gesture: gesture);
   }
+  // In the browser of a computer.
+  picture('ordinateur', ('/reminders', []), size: const Size(1280, 800));
 }

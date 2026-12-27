@@ -5,10 +5,10 @@ import 'labeled_field.dart';
 
 /// Where a price is typed, in euros. See [parsePrice] for what it accepts.
 class PriceField extends StatelessWidget {
-  const PriceField(this.controller, {this.label = 'Prix (facultatif)', super.key});
+  const PriceField(this.controller, {this.isOptional = true, super.key});
 
   final TextEditingController controller;
-  final String label;
+  final bool isOptional;
 
   /// What the field starts from.
   static TextEditingController controllerFor(double? price) =>
@@ -22,7 +22,8 @@ class PriceField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LabeledField(
-    label: label,
+    label: 'Prix',
+    isOptional: isOptional,
     child: TextField(
       controller: controller,
       decoration: const InputDecoration(

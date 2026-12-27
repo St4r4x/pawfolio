@@ -33,7 +33,8 @@ class _FirstNameFormState extends State<FirstNameForm> {
     onSave: _save,
     fields: [
       LabeledField(
-        label: 'Prénom (facultatif)',
+        label: 'Prénom',
+        isOptional: true,
         child: TextField(
           controller: _firstName,
           textCapitalization: TextCapitalization.words,

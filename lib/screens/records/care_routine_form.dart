@@ -11,7 +11,6 @@ import '../../providers/reminders_provider.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/choice_chips.dart';
 import '../../widgets/date_field.dart';
-import '../../widgets/delete_record_button.dart';
 import '../../widgets/labeled_field.dart';
 import 'record_deletion.dart';
 
@@ -101,7 +100,7 @@ class _CareRoutineFormState extends ConsumerState<CareRoutineForm> {
       petId: widget.petId,
       validate: _problem,
       onSave: _save,
-      footer: existing == null ? null : DeleteRecordButton(recordDeletion(existing)),
+      deletion: existing == null ? null : recordDeletion(existing),
       fields: [
         LabeledField(
           label: 'Quel soin',
@@ -147,7 +146,8 @@ class _CareRoutineFormState extends ConsumerState<CareRoutineForm> {
           ),
         ),
         DateField(
-          label: 'La dernière fois (facultatif)',
+          label: 'La dernière fois',
+          isOptional: true,
           date: last,
           // Someone of the household may already be a day further, on the other side of the world.
           lastDate: last != null && last.isAfter(now) ? last : now,

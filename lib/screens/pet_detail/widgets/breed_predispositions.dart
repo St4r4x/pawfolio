@@ -14,6 +14,9 @@ class BreedPredispositionsButton extends StatelessWidget {
 
   final String breed;
 
+  /// Whether there is something to show about [breed].
+  static bool isUseful(String breed) => predispositionsForBreed(breed).isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
     final predispositions = predispositionsForBreed(breed);

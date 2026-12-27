@@ -89,7 +89,9 @@ void main() {
     await pumpTabs(tester);
     await tester.tap(find.text('Rappels'));
     await tester.pumpAndSettle();
-    await tapAndStopHalfway(tester, find.text('Rage'));
+    await tester.tap(find.text('Rage'));
+    await tester.pumpAndSettle();
+    await tapAndStopHalfway(tester, find.text('Voir Rex'));
     expect(isPortraitFlying(), isFalse);
     await tester.pumpAndSettle();
     expect(find.byType(PetDetailScreen), findsOneWidget);

@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' show ClientException;
 import 'package:pawfolio/export/pet_exporter.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/notifications/reminder_scheduler.dart';
+import 'package:pawfolio/notices.dart';
+import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/notices_provider.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
@@ -15,6 +18,7 @@ import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/outbox_provider.dart';
 import 'package:pawfolio/providers/problems_provider.dart';
 import 'package:pawfolio/providers/theme_mode_provider.dart';
+import 'package:pawfolio/repositories/household_repository.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:pawfolio/screens/profile/widgets/notices_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,6 +44,7 @@ void main() {
   late _FakeScheduler scheduler;
   late FakeProblemReports reports;
   var pets = <Pet>[];
+  var people = <HouseholdPerson>[];
   var version = '';
   final exported = <List<Pet>>[];
 
@@ -49,14 +54,19 @@ void main() {
     scheduler = _FakeScheduler();
     reports = FakeProblemReports();
     pets = [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')];
+    people = [];
     exported.clear();
     version = '1.2.3';
   });
 
-  Future<ProviderContainer> open(WidgetTester tester, {String? firstName = 'Camille'}) async {
+  Future<ProviderContainer> open(
+    WidgetTester tester, {
+    String? page,
+    String? firstName = 'Camille',
+  }) async {
     tester.view
       // Tall enough for the whole page.
-      ..physicalSize = const Size(780, 4800)
+      ..physicalSize = const Size(780, 3200)
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
@@ -66,7 +76,8 @@ void main() {
         problemReportsRepositoryProvider.overrideWithValue(reports),
         firstNameProvider.overrideWith((ref) => Stream.value(firstName)),
         emailProvider.overrideWith((ref) => Stream.value('camille@example.com')),
-        householdRepositoryProvider.overrideWithValue(FakeHousehold()),
+        currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+        householdRepositoryProvider.overrideWithValue(FakeHousehold(people)),
         appVersionProvider.overrideWith((ref) async => version),
         petsProvider.overrideWith((ref) async => pets),
         allPetsExporterProvider.overrideWithValue((pets) async => exported.add(pets)),
@@ -76,10 +87,23 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: ProfileScreen()),
+        child: MaterialApp.router(
+          routerConfig: GoRouter(
+            initialLocation: '/profile',
+            routes: [
+              GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+              for (final MapEntry(key: path, value: screen) in profileScreens.entries)
+                GoRoute(path: '/profile/$path', builder: (_, _) => screen()),
+            ],
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
+    if (page != null) {
+      await tester.tap(find.text(page));
+      await tester.pumpAndSettle();
+    }
     return container;
   }
 
@@ -129,7 +153,7 @@ void main() {
   });
 
   testWidgets('crashes are no longer told once refused', (tester) async {
-    final container = await open(tester);
+    final container = await open(tester, page: 'Mes données');
     expect(await container.read(sendsProblemsProvider.future), isTrue);
     await tap(tester, 'Signaler les plantages');
     expect(container.read(sendsProblemsProvider).value, isFalse);
@@ -137,7 +161,7 @@ void main() {
   });
 
   testWidgets('signing out asks first', (tester) async {
-    await open(tester);
+    await open(tester, page: 'Compte');
     await tap(tester, 'Se déconnecter');
     await tap(tester, 'Annuler');
     expect(account.calls, isEmpty);
@@ -153,7 +177,7 @@ void main() {
       'outbox_reports/u1': ['Pesée'],
       'autre': 'x',
     });
-    final container = await open(tester);
+    final container = await open(tester, page: 'Compte');
     container.read(waitingProvider.notifier).report(2);
     await tester.pump();
     await tap(tester, 'Se déconnecter');
@@ -165,7 +189,7 @@ void main() {
   });
 
   testWidgets('the password can change, once typed twice', (tester) async {
-    await open(tester);
+    await open(tester, page: 'Compte');
     await tap(tester, 'Changer de mot de passe');
     Future<void> submit(String password, String confirmation) async {
       await tester.enterText(find.byType(TextField).first, password);
@@ -193,12 +217,12 @@ void main() {
 
   testWidgets('there is no password to change with Google', (tester) async {
     account.hasPassword = false;
-    await open(tester);
+    await open(tester, page: 'Compte');
     expect(find.text('Changer de mot de passe'), findsNothing);
   });
 
   testWidgets('everything can be exported at once', (tester) async {
-    await open(tester);
+    await open(tester, page: 'Mes données');
     await tap(tester, 'Exporter les carnets');
     expect(exported, [pets]);
     expect(find.text('Exporter les carnets'), findsOneWidget);
@@ -206,7 +230,7 @@ void main() {
 
   testWidgets('without a pet, there is nothing to export', (tester) async {
     pets = [];
-    await open(tester);
+    await open(tester, page: 'Mes données');
     await tap(tester, 'Exporter les carnets');
     expect(exported, isEmpty);
     expect(find.textContaining('aucun animal à exporter'), findsOneWidget);
@@ -221,8 +245,50 @@ void main() {
     expect(container.read(themeModeProvider), ThemeMode.dark);
   });
 
-  testWidgets('says when the phone announces reminders, and changes it', (tester) async {
+  Finder summary(String title, String text) =>
+      find.descendant(of: find.widgetWithText(ListTile, title), matching: find.text(text));
+
+  testWidgets('says what each of its pages is for, before they are opened', (tester) async {
     await open(tester);
+    expect(summary('Notifications', 'Le jour même vers 9 h'), findsOneWidget);
+    expect(summary('Foyer', 'Suivre tes animaux à plusieurs'), findsOneWidget);
+    expect(summary('Mes données', 'Les sauvegarder, les exporter'), findsOneWidget);
+    expect(summary('Compte', 'Mot de passe, déconnexion'), findsOneWidget);
+  });
+
+  testWidgets('says what is in each of its pages, before they are opened', (tester) async {
+    SharedPreferences.setMockInitialValues({'last_backup/u1': '2026-12-02T10:00:00.000'});
+    people = const [
+      (userId: 'u1', firstName: 'Camille'),
+      (userId: 'u2', firstName: 'Alix'),
+    ];
+    account.hasPassword = false;
+    scheduler.isAllowed = false;
+    await open(tester);
+    expect(summary('Notifications', "Bloquées dans les réglages d'Android"), findsOneWidget);
+    expect(summary('Foyer', 'Avec Alix'), findsOneWidget);
+    expect(summary('Mes données', 'Dernière sauvegarde le 2 décembre 2026'), findsOneWidget);
+    expect(summary('Compte', 'Déconnexion, suppression'), findsOneWidget);
+  });
+
+  testWidgets('the summary of the notifications follows what is chosen', (tester) async {
+    final container = await open(tester);
+    Future<void> choose(NoticeKind kind, NoticeTimes times) async {
+      await container.read(noticesProvider.notifier).change(kind, times);
+      await tester.pumpAndSettle();
+    }
+
+    const nine = TimeOfDay(hour: 9, minute: 0);
+    await choose(NoticeKind.care, const NoticeTimes(dayBefore: nine, sameDay: nine));
+    expect(find.text('La veille vers 9 h, le jour même vers 9 h'), findsOneWidget);
+    await choose(NoticeKind.care, const NoticeTimes());
+    expect(find.text('Seulement pour les rendez-vous'), findsOneWidget);
+    await choose(NoticeKind.appointment, const NoticeTimes());
+    expect(find.text('Aucune'), findsOneWidget);
+  });
+
+  testWidgets('says when the phone announces reminders, and changes it', (tester) async {
+    await open(tester, page: 'Notifications');
     Future<void> tap(Finder finder) async {
       await tester.tap(finder);
       await tester.pumpAndSettle();
@@ -246,7 +312,7 @@ void main() {
   });
 
   testWidgets('a missed dose can be announced once only', (tester) async {
-    final container = await open(tester);
+    final container = await open(tester, page: 'Notifications');
     bool isOn() => tester
         .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Prise oubliée'))
         .value;
@@ -258,7 +324,7 @@ void main() {
   });
 
   testWidgets('warns that an early appointment is announced the day before', (tester) async {
-    await open(tester);
+    await open(tester, page: 'Notifications');
     final warning = find.textContaining('la veille au soir');
 
     await tester.tap(find.text('Rendez-vous'));
@@ -272,7 +338,7 @@ void main() {
 
   testWidgets('says that the phone blocks notifications, until it no longer does', (tester) async {
     scheduler.isAllowed = false;
-    await open(tester);
+    await open(tester, page: 'Notifications');
 
     await tester.tap(find.text('Notifications bloquées'));
     expect(scheduler.opened, 1);
@@ -307,7 +373,7 @@ void main() {
   });
 
   testWidgets('deletes the account once confirmed', (tester) async {
-    await open(tester);
+    await open(tester, page: 'Compte');
 
     await tester.tap(find.text('Supprimer mon compte'));
     await tester.pumpAndSettle();
@@ -326,7 +392,7 @@ void main() {
 
   testWidgets('says so when the account could not be deleted', (tester) async {
     account.error = Exception('boom');
-    await open(tester);
+    await open(tester, page: 'Compte');
 
     await tester.tap(find.text('Supprimer mon compte'));
     await tester.pumpAndSettle();

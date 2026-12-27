@@ -12,10 +12,12 @@ class QuantityField extends StatelessWidget {
     required this.controller,
     required this.unit,
     required this.help,
+    this.isOptional = false,
     super.key,
   });
 
   final String label;
+  final bool isOptional;
   final TextEditingController controller;
   final StockUnit unit;
 
@@ -28,6 +30,7 @@ class QuantityField extends StatelessWidget {
     children: [
       LabeledField(
         label: label,
+        isOptional: isOptional,
         child: TextField(
           controller: controller,
           decoration: InputDecoration(
@@ -58,7 +61,8 @@ class StockField extends StatelessWidget {
     builder: (context, _) {
       final unit = stockUnitOf(amount.text);
       return QuantityField(
-        label: 'Il en reste (facultatif)',
+        label: 'Il en reste',
+        isOptional: true,
         controller: controller,
         unit: unit,
         help: controller.text.trim().isEmpty
