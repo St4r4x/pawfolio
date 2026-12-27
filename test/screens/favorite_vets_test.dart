@@ -232,7 +232,7 @@ void main() {
       await pumpScreen(tester, const VetsScreen());
       expect(find.text('Appeler'), findsNothing);
 
-      await tapAndSettle(tester, find.text('Ajouter le numéro'));
+      await tapAndSettle(tester, find.text('Numéro'));
       await tester.enterText(find.byType(TextField).at(2), 'demain');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(find.text('Vérifie le numéro de téléphone.'), findsOneWidget);

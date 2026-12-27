@@ -61,7 +61,8 @@ class _VetActionsState extends ConsumerState<VetActions> {
             style: style,
             onPressed: onAddPhone,
             icon: const Icon(Icons.add_call, size: 20),
-            label: const Text('Ajouter le numéro'),
+            // Short enough for the way there to stay on the same line.
+            label: const Text('Numéro', semanticsLabel: 'Ajouter le numéro'),
           ),
         if (clinic.directionsLink case final link?)
           TextButton.icon(
