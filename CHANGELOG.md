@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-27
+
 ### Added
 - A reminder slides to the right once it is done, or to the left for later. A record slides to
   the left to be deleted, with "Annuler" for a few seconds, and an old treatment to the right to
