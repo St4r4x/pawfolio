@@ -25,6 +25,7 @@ class ExpenseForm extends StatefulWidget {
 class _ExpenseFormState extends State<ExpenseForm> {
   late final _id = widget.existing?.id ?? const Uuid().v4();
   late final _price = PriceField.controllerFor(widget.existing?.price);
+  late final _refund = PriceField.controllerFor(widget.existing?.reimbursed);
   late final _label = TextEditingController(text: widget.existing?.label);
 
   /// Food, most often.
@@ -34,6 +35,7 @@ class _ExpenseFormState extends State<ExpenseForm> {
   @override
   void dispose() {
     _price.dispose();
+    _refund.dispose();
     _label.dispose();
     super.dispose();
   }
@@ -42,7 +44,7 @@ class _ExpenseFormState extends State<ExpenseForm> {
     null when _price.text.trim().isNotEmpty => PriceField.problemWith(_price),
     null || 0 => 'Indique le prix.',
     _ when _kind == ExpenseKind.other && _label.text.trim().isEmpty => 'Indique ce que c\'est.',
-    _ => null,
+    _ => PriceField.problemWith(_price, refund: _refund),
   };
 
   Future<void> _save(ProviderContainer container) async {
@@ -53,6 +55,7 @@ class _ExpenseFormState extends State<ExpenseForm> {
       date: _date,
       kind: _kind,
       price: parsePrice(_price.text)!,
+      reimbursed: PriceField.refundOf(_price, _refund),
       label: label.isEmpty ? null : label,
     );
     final repository = container.read(expensesRepositoryProvider);
@@ -82,7 +85,11 @@ class _ExpenseFormState extends State<ExpenseForm> {
             onChanged: (kind) => setState(() => _kind = kind),
           ),
         ),
-        PriceField(_price, isOptional: false),
+        PriceField(
+          _price,
+          refund: existing == null ? null : _refund,
+          isOptional: false,
+        ),
         LabeledField(
           label: isOther ? "Ce que c'est" : 'Détail',
           isOptional: !isOther,

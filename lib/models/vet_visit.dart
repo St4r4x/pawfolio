@@ -13,6 +13,7 @@ class VetVisit {
     this.notes,
     this.vetId,
     this.price,
+    this.reimbursed,
   });
 
   final String id;
@@ -30,6 +31,9 @@ class VetVisit {
   /// In euros.
   final double? price;
 
+  /// How much of [price] the insurance gave back.
+  final double? reimbursed;
+
   factory VetVisit.fromJson(Map<String, dynamic> json) => VetVisit(
         id: json['id'] as String,
         petId: json['pet_id'] as String,
@@ -39,6 +43,7 @@ class VetVisit {
         notes: json['notes'] as String?,
         vetId: json['vet_id'] as String?,
         price: (json['price'] as num?)?.toDouble(),
+        reimbursed: (json['reimbursed'] as num?)?.toDouble(),
       );
 
   bool isOver({DateTime? now}) => isAppointmentOver(visitDate, time, now: now);
@@ -61,6 +66,7 @@ class VetVisit {
         'notes': notes,
         'vet_id': vetId,
         'price': price,
+        'reimbursed': reimbursed,
       };
 }
 

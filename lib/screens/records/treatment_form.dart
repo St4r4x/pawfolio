@@ -77,6 +77,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
   late final _counted = widget.existing?.stock == null ? '' : decimal(widget.existing!.stock!);
   late final _stock = TextEditingController(text: _counted);
   late final _price = PriceField.controllerFor(widget.existing?.price);
+  late final _refund = PriceField.controllerFor(widget.existing?.reimbursed);
 
   /// The other pets it was given to, and what their own record is called: the same each
   /// time saving is tried again.
@@ -112,6 +113,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
     _notes.dispose();
     _stock.dispose();
     _price.dispose();
+    _refund.dispose();
     super.dispose();
   }
 
@@ -158,6 +160,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
       stock: petId == widget.petId ? stock : null,
       stockPerDose: stockUnitOf(amount).perDose,
       price: petId == widget.petId ? parsePrice(_price.text) : null,
+      reimbursed: petId == widget.petId ? PriceField.refundOf(_price, _refund) : null,
     );
     // Documents first: if one can't be sent, nothing is saved, and trying again
     // picks up where it stopped.
@@ -196,7 +199,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
             return "Vérifie ce qu'il en reste, par exemple 12.";
           }
         }
-        return PriceField.problemWith(_price);
+        return PriceField.problemWith(_price, refund: _refund);
       },
       onSave: _save,
       deletion: existing == null ? null : recordDeletion(existing),
@@ -322,7 +325,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
                 decoration: const InputDecoration(hintText: 'Code-barres'),
               ),
             ),
-            PriceField(_price),
+            PriceField(_price, refund: existing == null ? null : _refund),
             NotesField(controller: _notes, hint: 'Avec le repas, réaction…'),
             DocumentsField(_documents),
           ],

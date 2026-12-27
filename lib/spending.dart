@@ -3,7 +3,16 @@ import 'models/expense.dart';
 import 'providers/pet_records_provider.dart';
 
 /// Something paid for a pet, whichever [record] says so.
-typedef Spending = ({ExpenseKind kind, DateTime date, String title, double price, Object record});
+typedef Spending = ({
+  ExpenseKind kind,
+  DateTime date,
+  String title,
+  double price,
+
+  /// By the insurance. Zero as long as nothing came back.
+  double reimbursed,
+  Object record,
+});
 
 /// Everything paid for a pet, the most recent first. What is still to come isn't paid yet,
 /// and what is free isn't spending.
@@ -15,6 +24,7 @@ List<Spending> spendingOf(PetRecords records, {DateTime? now}) => <Spending>[
         date: visit.visitDate,
         title: visit.reason,
         price: price,
+        reimbursed: visit.reimbursed ?? 0,
         record: visit,
       ),
   for (final vaccination in records.vaccinations)
@@ -24,6 +34,7 @@ List<Spending> spendingOf(PetRecords records, {DateTime? now}) => <Spending>[
         date: vaccination.dateAdministered,
         title: vaccination.name,
         price: price,
+        reimbursed: vaccination.reimbursed ?? 0,
         record: vaccination,
       ),
   for (final treatment in records.treatments)
@@ -33,6 +44,7 @@ List<Spending> spendingOf(PetRecords records, {DateTime? now}) => <Spending>[
         date: treatment.dateGiven,
         title: treatment.name,
         price: price,
+        reimbursed: treatment.reimbursed ?? 0,
         record: treatment,
       ),
   for (final expense in records.expenses)
@@ -41,6 +53,7 @@ List<Spending> spendingOf(PetRecords records, {DateTime? now}) => <Spending>[
       date: expense.date,
       title: expense.label ?? expense.kind.label,
       price: expense.price,
+      reimbursed: expense.reimbursed ?? 0,
       record: expense,
     ),
 ].where((it) => it.price > 0 && daysUntil(it.date, now: now) <= 0).toList()

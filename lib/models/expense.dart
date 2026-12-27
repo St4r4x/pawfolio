@@ -36,6 +36,7 @@ class Expense {
     required this.date,
     required this.kind,
     required this.price,
+    this.reimbursed,
     this.label,
   });
 
@@ -47,6 +48,9 @@ class Expense {
   /// In euros.
   final double price;
 
+  /// How much of [price] the insurance gave back.
+  final double? reimbursed;
+
   /// "Croquettes 12 kg"
   final String? label;
 
@@ -56,6 +60,7 @@ class Expense {
     date: DateTime.parse(json['spent_on'] as String),
     kind: ExpenseKind.choices.asNameMap()[json['kind']] ?? ExpenseKind.other,
     price: (json['price'] as num).toDouble(),
+    reimbursed: (json['reimbursed'] as num?)?.toDouble(),
     label: json['label'] as String?,
   );
 
@@ -65,6 +70,7 @@ class Expense {
     'spent_on': dateOnly(date),
     'kind': kind.name,
     'price': price,
+    'reimbursed': reimbursed,
     'label': label,
   };
 }

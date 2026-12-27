@@ -150,6 +150,16 @@ String priceLabel(double euros, {bool unit = true}) {
   return unit ? '$amount\u00a0€' : amount;
 }
 
+/// "30 € remboursés"
+String refundLabel(double euros) =>
+    '${priceLabel(euros)} ${euros < 2 ? 'remboursé' : 'remboursés'}';
+
+/// What something cost: "45 €", or "45 €, dont 30 € remboursés".
+String paidLabel(double price, double? reimbursed) => [
+  priceLabel(price),
+  if (reimbursed != null && reimbursed > 0) 'dont ${refundLabel(reimbursed)}',
+].join(', ');
+
 /// The amount typed in a field, with a comma or a dot, and maybe "€". Null when it isn't
 /// one.
 double? parsePrice(String text) {

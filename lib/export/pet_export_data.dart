@@ -61,7 +61,7 @@ List<String> vaccinationFields(Vaccination v, {String? vet}) => [
       v.name,
       dateOnly(v.dateAdministered),
       v.nextDueDate == null ? '' : dateOnly(v.nextDueDate!),
-      [?vet, if (v.price case final price?) priceLabel(price), ?v.notes].join(' · '),
+      [?vet, if (v.price case final price?) paidLabel(price, v.reimbursed), ?v.notes].join(' · '),
     ];
 
 List<String> treatmentFields(Treatment t) => [
@@ -75,7 +75,7 @@ List<String> treatmentFields(Treatment t) => [
             t.scheduleLabel,
             if (t.lastDay case final lastDay?) "jusqu'au ${shortDate(lastDay)}",
           ].join(', '),
-        if (t.price case final price?) priceLabel(price),
+        if (t.price case final price?) paidLabel(price, t.reimbursed),
         ?t.notes,
       ].join(' · '),
     ];

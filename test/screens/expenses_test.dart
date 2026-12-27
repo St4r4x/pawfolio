@@ -121,6 +121,50 @@ void main() {
     expect(find.text('Modifier le vaccin'), findsOneWidget);
   });
 
+  testWidgets('what the insurance gives back is noted later, and leaves the rest', (tester) async {
+    records = FakeRecords(
+      expenses: [_expense('e1', inDays(0), 45, label: 'Croquettes')],
+      vaccinations: [
+        Vaccination(id: 'v1', petId: 'p1', name: 'Rage', dateAdministered: inDays(0), price: 55),
+      ],
+    );
+    const label = "Remboursé par l'assurance";
+    await open(tester);
+    expect(find.textContaining('à ta charge'), findsNothing);
+    await tap(tester, 'Ajouter');
+    await tester.enterText(field('Prix'), '12');
+    await tester.pump();
+    expect(find.textContaining(label), findsNothing);
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'Rage');
+    await tester.enterText(field(label), '60');
+    await tap(tester, 'Enregistrer');
+    expect(find.text('Le remboursement dépasse le prix.'), findsOneWidget);
+    await tester.enterText(field(label), 'bientôt');
+    await tap(tester, 'Enregistrer');
+    expect(find.text('Vérifie le remboursement, par exemple 30.'), findsOneWidget);
+    await tester.enterText(field(label), '40,20');
+    await tap(tester, 'Enregistrer');
+    expect(records.vaccinations.rows.single.reimbursed, 40.2);
+    expect(find.text('100\u00a0€'), findsOneWidget);
+    expect(
+      find.text("40,20\u00a0€ remboursés par l'assurance, 59,80\u00a0€ à ta charge"),
+      findsOneWidget,
+    );
+    expect(find.textContaining('· 40,20\u00a0€ remboursés'), findsOneWidget);
+
+    // Free after all: nothing to give back.
+    await tap(tester, 'Rage');
+    await tester.enterText(field('Prix'), '');
+    await tester.pump();
+    expect(field(label), findsNothing);
+    await tap(tester, 'Enregistrer');
+    final saved = records.vaccinations.rows.single;
+    expect((saved.price, saved.reimbursed), (null, null));
+  });
+
   testWidgets('each year has its own total', (tester) async {
     records = FakeRecords(
       expenses: [

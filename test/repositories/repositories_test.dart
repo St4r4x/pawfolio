@@ -467,6 +467,7 @@ void main() {
           'stock': null,
           'stock_per_dose': 1,
           'price': null,
+          'reimbursed': null,
         },
       },
       {'snoozed_until': '2026-12-25'},

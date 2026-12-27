@@ -85,7 +85,7 @@ class TreatmentsScreen extends ConsumerWidget {
                           child: CourseTile(
                             course,
                             details: [
-                              if (course.price case final price?) priceLabel(price),
+                              if (course.price case final price?) paidLabel(price, course.reimbursed),
                               ?course.notes,
                               ?documentCount(course),
                             ],
@@ -115,7 +115,7 @@ class TreatmentsScreen extends ConsumerWidget {
                           : 'fait le ${shortDate(treatment.dateGiven)}',
                       if (treatment.nextDueDate case final due? when !inMemory)
                         'rappel le ${shortDate(due)}',
-                      if (treatment.price case final price?) priceLabel(price),
+                      if (treatment.price case final price?) paidLabel(price, treatment.reimbursed),
                       ?treatment.notes,
                       ?documentCount(treatment),
                     ],

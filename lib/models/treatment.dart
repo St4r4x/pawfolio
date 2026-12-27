@@ -36,6 +36,7 @@ class Treatment {
     this.stock,
     this.stockPerDose = 1,
     this.price,
+    this.reimbursed,
     this.given = const {},
   });
 
@@ -78,6 +79,9 @@ class Treatment {
   /// In euros.
   final double? price;
 
+  /// How much of [price] the insurance gave back.
+  final double? reimbursed;
+
   /// The latest doses that were ticked, not all of them: nothing shows the others.
   final Map<GivenDose, DoseTick> given;
 
@@ -103,6 +107,7 @@ class Treatment {
         stock: (json['stock'] as num?)?.toDouble(),
         stockPerDose: (json['stock_per_dose'] as num?)?.toDouble() ?? 1,
         price: (json['price'] as num?)?.toDouble(),
+        reimbursed: (json['reimbursed'] as num?)?.toDouble(),
         given: {
           for (final dose in json['treatment_doses'] as List<dynamic>? ?? const [])
             (day: DateTime.parse(dose['day'] as String), number: dose['number'] as int):
@@ -135,6 +140,7 @@ class Treatment {
       'stock': stock,
       'stock_per_dose': stockPerDose,
       'price': price,
+      'reimbursed': reimbursed,
     };
   }
 }

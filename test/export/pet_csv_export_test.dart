@@ -49,6 +49,7 @@ void main() {
           notes: 'Tout va bien',
           vetId: 'lilas',
           price: 45.5,
+          reimbursed: 30,
         ),
       ],
       journal: [
@@ -99,7 +100,7 @@ void main() {
       'Contrôle, annuel',
       '2024-07-01 08:30',
       '',
-      'Clinique des Lilas · 45,50\u00a0€ · Tout va bien',
+      'Clinique des Lilas · 45,50\u00a0€, dont 30\u00a0€ remboursés · Tout va bien',
     ]);
     expect(rows[6], ['Journal', 'Vomissement', '2024-07-03 07:40', '', 'Deux fois']);
   });

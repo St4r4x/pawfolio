@@ -50,7 +50,7 @@ class VetVisitsScreen extends ConsumerWidget {
               title: visit.reason,
               details: [
                 withTime(shortDate(visit.visitDate), visit.time),
-                if (visit.price case final price?) priceLabel(price),
+                if (visit.price case final price?) paidLabel(price, visit.reimbursed),
                 ?vetNames[visit.vetId],
                 if (visit.isOver())
                   ?visit.notes

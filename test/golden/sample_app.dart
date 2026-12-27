@@ -261,6 +261,7 @@ final _visits = [
     notes: 'Repos 10 jours',
     vetId: 'lilas',
     price: 143.5,
+    reimbursed: 100,
   ),
   VetVisit(
     id: 'r0',

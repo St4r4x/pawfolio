@@ -48,6 +48,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
   late final _reason = TextEditingController(text: widget.existing?.reason);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late final _price = PriceField.controllerFor(widget.existing?.price);
+  late final _refund = PriceField.controllerFor(widget.existing?.reimbursed);
   late final _vet = switch (widget.existing) {
     VetVisit(:final vetId) => VetChoice.of(vetId),
     null => VetChoice.suggested(),
@@ -61,6 +62,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     _reason.dispose();
     _notes.dispose();
     _price.dispose();
+    _refund.dispose();
     super.dispose();
   }
 
@@ -75,6 +77,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
       notes: notesOrNull(_notes),
       vetId: _vet.idAmong(container.read(favoriteVetsProvider).value),
       price: parsePrice(_price.text),
+      reimbursed: PriceField.refundOf(_price, _refund),
     );
     // Documents first: if one can't be sent, nothing is saved, and trying again
     // picks up where it stopped.
@@ -89,7 +92,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
 
   String? _problem() {
     if (_reason.text.trim().isEmpty) return 'Indique le motif du rendez-vous.';
-    return PriceField.problemWith(_price);
+    return PriceField.problemWith(_price, refund: _refund);
   }
 
   /// Only a saved appointment, as it is in the app: the calendar takes over the
@@ -182,7 +185,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
                 label: 'À demander au véto',
                 hint: "Une question par ligne, et ce qu'il ne faut pas oublier",
               ),
-            PriceField(_price),
+            PriceField(_price, refund: existing == null ? null : _refund),
             DocumentsField(_documents),
           ],
         ),

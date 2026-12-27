@@ -98,6 +98,7 @@ void main() {
               reason: 'Contrôle',
               vetId: 'gone',
               price: 45.5,
+              reimbursed: 30,
             ),
           ],
           ration: const Ration(
@@ -154,6 +155,7 @@ void main() {
     expect(json['pet']['diedOn'], '2026-12-03');
     expect(json['vaccinations'][0]['vet'], 'Clinique des Lilas');
     expect(json['vetVisits'][0]['price'], 45.5);
+    expect(json['vetVisits'][0]['reimbursed'], 30);
     expect(json['vetVisits'][0].containsKey('vet'), isFalse);
     expect(json['pet']['ration'], {
       'food': 'dry',

@@ -56,6 +56,13 @@ void main() {
     }
   });
 
+  test('what the insurance gave back is part of the price', () {
+    expect(paidLabel(45, null), '45\u00a0€');
+    expect(paidLabel(45, 0), '45\u00a0€');
+    expect(paidLabel(45, 30.5), '45\u00a0€, dont 30,50\u00a0€ remboursés');
+    expect(refundLabel(1), '1\u00a0€ remboursé');
+  });
+
   test('addMonths stops at the end of a shorter month', () {
     expect(addMonths(DateTime(2026, 12, 24, 15, 30), 12), DateTime(2027, 12, 24));
     expect(addMonths(DateTime(2027, 1, 31), 1), DateTime(2027, 2, 28));
