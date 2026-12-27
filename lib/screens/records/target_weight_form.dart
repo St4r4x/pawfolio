@@ -56,13 +56,15 @@ class _TargetWeightFormState extends State<TargetWeightForm> {
       footer: existing == null
           ? null
           : DeleteRecordButton(
-              label: 'Retirer la cible',
-              deletedMessage: 'Poids cible retiré',
-              onDelete: (container) =>
-                  container.read(petsRepositoryProvider).setTargetWeight(widget.petId, null),
-              onRestore: (container) =>
-                  container.read(petsRepositoryProvider).setTargetWeight(widget.petId, existing),
-              refreshes: [petsProvider],
+              Deletion(
+                label: 'Retirer la cible',
+                done: 'Poids cible retiré',
+                delete: (container) =>
+                    container.read(petsRepositoryProvider).setTargetWeight(widget.petId, null),
+                restore: (container) =>
+                    container.read(petsRepositoryProvider).setTargetWeight(widget.petId, existing),
+                refreshes: [petsProvider],
+              ),
             ),
       fields: [
         Row(

@@ -37,6 +37,11 @@ weight, with a reminder when something is due. The app speaks French.
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/voyage_sombre.png"><img src="test/golden/goldens/voyage_clair.png" width="220" alt="What a dog lacks to travel to each destination"></picture><br><sub>Ready to travel?</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/perdu_sombre.png"><img src="test/golden/goldens/perdu_clair.png" width="220" alt="Form that prepares a poster for a lost pet"></picture><br><sub>A poster when it is lost</sub></td>
   </tr>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_fait_sombre.png"><img src="test/golden/goldens/geste_fait_clair.png" width="220" alt="A late reminder slid to the right, with Done behind it"></picture><br><sub>Slid: done</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_animal_sombre.png"><img src="test/golden/goldens/geste_animal_clair.png" width="220" alt="A pet held down: its next reminder, its weight, and what can be done"></picture><br><sub>Held down: more about it</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_supprimer_sombre.png"><img src="test/golden/goldens/geste_supprimer_clair.png" width="220" alt="A vaccine slid to the left, with Delete behind it"></picture><br><sub>Slid the other way: deleted</sub></td>
+  </tr>
 </table>
 
 The pictures are those the tests compare the app with, so they are always up to
@@ -106,6 +111,10 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
   the next one; a calendar of the month; when to weigh a pet again; and a widget for the
   phone's home screen, where a treatment is ticked without opening the app. What someone else
   in the household has done isn't announced any more, even with the app closed
+- **At your fingertips**: a reminder slides to the right once done and to the left for later,
+  any record slides away to be deleted, and holding one down tells more about it. Screen
+  readers offer the same actions, and nothing needs a gesture. On Android, the app's icon,
+  held down, leads to the emergency page, a weighing, or a new record
 - **Stock**: what is left of a treatment, and a reminder before it runs out
 - **Expenses**: what a pet costs each year, and what for
 - **Food**: how much to give a dog or a cat each day, from its age, its weight and what the bag
@@ -262,5 +271,8 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `web/service_worker.js` + `tool/service_worker.dart` — opens the web version without a
   connection; the tool lists the files of each build in it
 - `config/release.json` — build settings of the published versions
+- `lib/widgets/swipe_actions.dart` + `peek.dart` — lines that slide, and what holding something
+  down shows; `lib/insights.dart` is what it says
+- `lib/shortcuts.dart` + `res/xml-v26/shortcuts.xml` — what holding the app's icon down offers
 - `lib/theme.dart` — brand colors and typography
 - `supabase/migrations/` — database schema

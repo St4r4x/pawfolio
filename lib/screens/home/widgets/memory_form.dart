@@ -36,14 +36,16 @@ class _MemoryFormState extends State<MemoryForm> {
       footer: pet.diedOn == null
           ? null
           : DeleteRecordButton(
-              label: 'Reprendre ses rappels',
-              destructive: false,
-              deletedMessage: '${pet.name} est de retour parmi tes animaux',
-              onDelete: (container) =>
-                  container.read(petsRepositoryProvider).setDiedOn(pet.id, null),
-              onRestore: (container) =>
-                  container.read(petsRepositoryProvider).setDiedOn(pet.id, pet.diedOn),
-              refreshes: [petsProvider],
+              Deletion(
+                label: 'Reprendre ses rappels',
+                destructive: false,
+                done: '${pet.name} est de retour parmi tes animaux',
+                delete: (container) =>
+                    container.read(petsRepositoryProvider).setDiedOn(pet.id, null),
+                restore: (container) =>
+                    container.read(petsRepositoryProvider).setDiedOn(pet.id, pet.diedOn),
+                refreshes: [petsProvider],
+              ),
             ),
       fields: [
         Text(

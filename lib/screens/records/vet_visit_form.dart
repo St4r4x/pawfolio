@@ -25,6 +25,7 @@ import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
 import '../../widgets/price_field.dart';
 import '../../widgets/vet_field.dart';
+import 'record_deletion.dart';
 
 class VetVisitForm extends ConsumerStatefulWidget {
   const VetVisitForm({required this.petId, this.existing, super.key});
@@ -124,15 +125,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
       onSave: _save,
       footer: existing == null
           ? null
-          : DeleteRecordButton(
-              label: 'Supprimer ce rendez-vous',
-              deletedMessage: 'Rendez-vous supprimé',
-              onDelete: (container) =>
-                  container.read(vetVisitsRepositoryProvider).delete(existing.id),
-              onRestore: (container) =>
-                  container.read(vetVisitsRepositoryProvider).create(existing),
-              refreshes: [vetVisitsProvider(widget.petId), upcomingRemindersProvider],
-            ),
+          : DeleteRecordButton(recordDeletion(existing)),
       fields: [
         LabeledField(
           label: 'Motif',

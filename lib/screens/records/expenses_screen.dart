@@ -3,9 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../formatting.dart';
 import '../../models/expense.dart';
-import '../../models/treatment.dart';
-import '../../models/vaccination.dart';
-import '../../models/vet_visit.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/pet_records_provider.dart';
 import '../../spending.dart';
@@ -15,10 +12,8 @@ import '../../widgets/choice_chips.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
 import 'expense_form.dart';
+import 'record_gestures.dart';
 import 'records_scaffold.dart';
-import 'treatment_form.dart';
-import 'vaccination_form.dart';
-import 'vet_visit_form.dart';
 
 /// What a pet costs, year by year: what was noted here, and the price of its visits,
 /// vaccinations and treatments.
@@ -90,7 +85,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     ),
                   ),
                 ),
-                TileCard(tiles: [for (final it in ofMonth) _SpendingTile(petId, it)]),
+                TileCard(
+                  key: ValueKey(month),
+                  tiles: [
+                    for (final it in ofMonth) RecordGestures(it.record, child: _SpendingTile(it)),
+                  ],
+                ),
                 const SizedBox(height: 20),
               ],
             ],
@@ -183,9 +183,8 @@ class _Share extends StatelessWidget {
 
 /// One of them. Tapping it opens the record its price comes from.
 class _SpendingTile extends StatelessWidget {
-  const _SpendingTile(this.petId, this.spending);
+  const _SpendingTile(this.spending);
 
-  final String petId;
   final Spending spending;
 
   @override
@@ -207,12 +206,7 @@ class _SpendingTile extends StatelessWidget {
       title: title,
       details: [if (title != kind.label && kind != ExpenseKind.other) kind.label, dayMonth(date)],
       date: priceLabel(price),
-      onEdit: () => showFormSheet(context, switch (record) {
-        final VetVisit visit => VetVisitForm(petId: petId, existing: visit),
-        final Vaccination vaccination => VaccinationForm(petId: petId, existing: vaccination),
-        final Treatment treatment => TreatmentForm(petId: petId, existing: treatment),
-        final expense => ExpenseForm(petId: petId, existing: expense as Expense),
-      }),
+      onEdit: () => editRecord(context, record),
     );
   }
 }

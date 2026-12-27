@@ -25,7 +25,7 @@ void main() {
   }
 
   test('a vaccination takes the whole day, with an alert in the morning', () {
-    final event = events([dueItem('Rage', DateTime(2027, 1, 12))]).single;
+    final event = events([dueItem('Rage', DateTime(2027, 1, 12), recordId: 'v1')]).single;
 
     expect(
       event,

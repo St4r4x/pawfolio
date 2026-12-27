@@ -12,6 +12,8 @@ void showExportSheet(BuildContext context, Pet pet) {
   final container = ProviderScope.containerOf(context, listen: false);
   showModalBottomSheet<void>(
     context: context,
+    // Above the tabs too, when it is opened from the home screen.
+    useRootNavigator: true,
     builder: (sheetContext) {
       Widget option(IconData icon, String label, String use, String format) => ListTile(
         leading: Icon(icon),

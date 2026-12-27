@@ -11,6 +11,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
 import '../../widgets/weight_field.dart';
+import 'record_deletion.dart';
 
 class WeightForm extends ConsumerStatefulWidget {
   const WeightForm({required this.petId, this.existing, super.key});
@@ -65,15 +66,7 @@ class _WeightFormState extends ConsumerState<WeightForm> {
       onSave: _save,
       footer: existing == null
           ? null
-          : DeleteRecordButton(
-              label: 'Supprimer cette pesée',
-              deletedMessage: 'Pesée supprimée',
-              onDelete: (container) =>
-                  container.read(weightEntriesRepositoryProvider).delete(existing.id),
-              onRestore: (container) =>
-                  container.read(weightEntriesRepositoryProvider).create(existing),
-              refreshes: [weightEntriesProvider(widget.petId), upcomingRemindersProvider],
-            ),
+          : DeleteRecordButton(recordDeletion(existing)),
       fields: [
         WeightField(label: 'Poids', unit: _unit, controller: _weight),
         DateField(

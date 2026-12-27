@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../error_message.dart';
@@ -6,12 +7,16 @@ import '../../../formatting.dart';
 import '../../../models/favorite_vet.dart';
 import '../../../providers/clock_provider.dart';
 import '../../../providers/favorite_vets_provider.dart';
+import '../../../providers/link_opener_provider.dart';
+import '../../../providers/text_sharer_provider.dart';
 import '../../../providers/vaccinations_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
 import '../../../vets/opening_hours.dart';
 import '../../../vets/vet_clinic.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/confirm_dialog.dart';
+import '../../../widgets/peek.dart';
+import '../../../widgets/quick_action.dart';
 import 'favorite_vet_form.dart';
 import 'vet_actions.dart';
 
@@ -85,8 +90,86 @@ class _VetCardState extends ConsumerState<VetCard> {
     }
   }
 
+  /// Its numbers, which the card only has buttons for, and what to do with them.
+  Peek _peek() {
+    final VetCard(:clinic, :favorite) = widget;
+    final phone = clinic.phone;
+    final onCall = clinic.onCallPhone;
+    return Peek(
+      title: clinic.name,
+      insights: Future.value([
+        if (phone != null) (label: 'Téléphone', value: phoneLabel(phone)),
+        if (onCall != null) (label: 'Numéro de garde', value: phoneLabel(onCall)),
+      ]),
+      actions: [
+        if (clinic.callLink case final link?)
+          QuickAction(Icons.call_outlined, 'Appeler', () => _open(link)),
+        if (phone != null)
+          QuickAction(Icons.copy, 'Copier le numéro', () => _copy(phoneLabel(phone))),
+        if (onCall != null)
+          QuickAction(
+            Icons.bedtime_outlined,
+            'Appeler le numéro de garde',
+            () => _open(phoneLink(onCall)),
+          ),
+        if (clinic.directionsLink case final link?)
+          QuickAction(Icons.directions_outlined, 'Itinéraire', () => _open(link)),
+        QuickAction(Icons.ios_share, 'Partager', () => _share(clinic)),
+        if (favorite != null)
+          QuickAction(
+            Icons.edit_outlined,
+            'Modifier',
+            () => showFormSheet(context, FavoriteVetForm(vet: favorite)),
+          ),
+        favorite == null
+            ? QuickAction(Icons.favorite_border, 'Ajouter aux favoris', _toggleFavorite)
+            : QuickAction(
+                Icons.heart_broken_outlined,
+                'Retirer des favoris',
+                _toggleFavorite,
+                destructive: true,
+              ),
+      ],
+    );
+  }
+
+  void _say(String message) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _open(Uri link) async {
+    try {
+      await ref.read(linkOpenerProvider)(link);
+    } catch (error) {
+      debugPrint('$error');
+      if (mounted) _say("Aucune application ne sait l'ouvrir sur cet appareil.");
+    }
+  }
+
+  Future<void> _copy(String phone) async {
+    await Clipboard.setData(ClipboardData(text: phone));
+    if (mounted) _say('$phone est copié.');
+  }
+
+  Future<void> _share(VetClinic clinic) async {
+    final numbers = [
+      if (clinic.phone case final phone?) phoneLabel(phone),
+      if (clinic.onCallPhone case final phone?) 'De garde : ${phoneLabel(phone)}',
+    ];
+    try {
+      await ref.read(textSharerProvider)([clinic.name, ?clinic.address, ...numbers].join('\n'));
+    } catch (error) {
+      if (mounted) _say(errorMessage(error));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Peekable(
+    options: 'Options de ${widget.clinic.name}',
+    peek: _peek,
+    child: _card(context),
+  );
+
+  Widget _card(BuildContext context) {
     final VetCard(:clinic, :favorite, :found, :distance, :selected, :onTap) = widget;
     final colors = Theme.of(context).colorScheme;
     final details = [

@@ -17,6 +17,7 @@ import '../../widgets/document_tile.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
 import 'journal_form.dart';
+import 'record_gestures.dart';
 import 'records_scaffold.dart';
 
 /// What happened between two visits, for the vet to read.
@@ -64,15 +65,19 @@ class JournalScreen extends ConsumerWidget {
                   ),
                 ),
                 TileCard(
+                  key: ValueKey(month),
                   tiles: [
                     for (final entry in entries)
-                      _EntryTile(
+                      RecordGestures(
                         entry,
-                        documents: [
-                          for (final document in documents)
-                            if (document.record == (source: DocumentSource.journal, id: entry.id))
-                              document,
-                        ],
+                        child: _EntryTile(
+                          entry,
+                          documents: [
+                            for (final document in documents)
+                              if (document.record == (source: DocumentSource.journal, id: entry.id))
+                                document,
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -181,8 +186,7 @@ class _EntryTile extends StatelessWidget {
         ],
         date: dayMonth(entry.date),
         maxLines: null,
-        onEdit: () =>
-            showFormSheet(context, JournalForm(petId: entry.petId, existing: entry)),
+        onEdit: () => editRecord(context, entry),
       ),
       if (documents.isNotEmpty)
         Padding(
@@ -214,6 +218,7 @@ class _Photo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     button: true,
     label: 'Ouvrir ${document.name}',
     child: InkWell(

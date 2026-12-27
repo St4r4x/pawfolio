@@ -13,6 +13,7 @@ import '../../widgets/delete_record_button.dart';
 import '../../widgets/documents_field.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
+import 'record_deletion.dart';
 
 class JournalForm extends ConsumerStatefulWidget {
   const JournalForm({required this.petId, this.existing, super.key});
@@ -87,13 +88,7 @@ class _JournalFormState extends ConsumerState<JournalForm> {
       onSave: _save,
       footer: existing == null
           ? null
-          : DeleteRecordButton(
-              label: 'Supprimer du journal',
-              deletedMessage: 'Supprimé du journal',
-              onDelete: (container) => container.read(journalRepositoryProvider).delete(existing.id),
-              onRestore: (container) => container.read(journalRepositoryProvider).create(existing),
-              refreshes: [journalProvider(widget.petId)],
-            ),
+          : DeleteRecordButton(recordDeletion(existing)),
       fields: [
         LabeledField(
           label: 'Tu as remarqué',

@@ -9,6 +9,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
 import '../../widgets/notes_field.dart';
+import 'record_deletion.dart';
 
 class HeatForm extends StatefulWidget {
   const HeatForm({required this.petId, this.existing, super.key});
@@ -61,13 +62,7 @@ class _HeatFormState extends State<HeatForm> {
       onSave: _save,
       footer: existing == null
           ? null
-          : DeleteRecordButton(
-              label: 'Supprimer ces chaleurs',
-              deletedMessage: 'Chaleurs supprimées',
-              onDelete: (container) => container.read(heatsRepositoryProvider).delete(existing.id),
-              onRestore: (container) => container.read(heatsRepositoryProvider).create(existing),
-              refreshes: [heatsProvider(widget.petId)],
-            ),
+          : DeleteRecordButton(recordDeletion(existing)),
       fields: [
         DateField(
           label: 'Premier jour',

@@ -1,3 +1,10 @@
+# 1.10.0
+- **Glisse un rappel** : vers la droite quand c'est fait, vers la gauche pour le reporter.
+- **Glisse pour supprimer** : un soin, une pesée ou une dépense s'efface vers la gauche. « Annuler » le fait revenir.
+- **Garde le doigt appuyé** : sur un animal, un rappel, un document ou un véto, pour en savoir plus et agir tout de suite.
+- **Depuis l'icône de l'appli** : sur Android, garde le doigt dessus pour ouvrir « Urgence », peser ou ajouter un soin.
+- **Un calendrier qui se feuillette** : change de mois en glissant le doigt.
+
 # 1.9.0
 - **Note même sans réseau** : une prise, un soin ou un poids noté sans connexion est gardé, puis envoyé tout seul.
 - **Déjà donné par un proche ?** Sur Android, le rappel ne sonne plus, même si l'appli est fermée.

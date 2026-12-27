@@ -20,6 +20,7 @@ import '../../widgets/labeled_field.dart';
 import '../../widgets/notes_field.dart';
 import '../../widgets/price_field.dart';
 import '../../widgets/vet_field.dart';
+import 'record_deletion.dart';
 
 class VaccinationForm extends ConsumerStatefulWidget {
   const VaccinationForm({required this.petId, this.existing, this.renews, super.key})
@@ -133,15 +134,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
       onSave: _save,
       footer: existing == null
           ? null
-          : DeleteRecordButton(
-              label: 'Supprimer ce vaccin',
-              deletedMessage: 'Vaccin supprimé',
-              onDelete: (container) =>
-                  container.read(vaccinationsRepositoryProvider).delete(existing.id),
-              onRestore: (container) =>
-                  container.read(vaccinationsRepositoryProvider).create(existing),
-              refreshes: [vaccinationsProvider(widget.petId), upcomingRemindersProvider],
-            ),
+          : DeleteRecordButton(recordDeletion(existing)),
       fields: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

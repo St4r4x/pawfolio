@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What holding the app's icon down offers. MainActivity.kt hands the end of each action
+     to lib/shortcuts.dart. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="urgence"
+        android:icon="@drawable/shortcut_emergency"
+        android:shortcutShortLabel="@string/shortcut_emergency"
+        android:shortcutLongLabel="@string/shortcut_emergency_long">
+        <intent
+            android:action="com.pawfolio.pawfolio.shortcut.urgence"
+            android:targetPackage="com.pawfolio.pawfolio"
+            android:targetClass="com.pawfolio.pawfolio.ShortcutActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="peser"
+        android:icon="@drawable/shortcut_weigh"
+        android:shortcutShortLabel="@string/shortcut_weigh"
+        android:shortcutLongLabel="@string/shortcut_weigh_long">
+        <intent
+            android:action="com.pawfolio.pawfolio.shortcut.peser"
+            android:targetPackage="com.pawfolio.pawfolio"
+            android:targetClass="com.pawfolio.pawfolio.ShortcutActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="ajouter"
+        android:icon="@drawable/shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add"
+        android:shortcutLongLabel="@string/shortcut_add_long">
+        <intent
+            android:action="com.pawfolio.pawfolio.shortcut.ajouter"
+            android:targetPackage="com.pawfolio.pawfolio"
+            android:targetClass="com.pawfolio.pawfolio.ShortcutActivity" />
+    </shortcut>
+</shortcuts>

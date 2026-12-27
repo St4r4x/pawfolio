@@ -12,7 +12,10 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/document_tile.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/peek.dart';
+import '../../widgets/quick_action.dart';
 import '../../widgets/record_tile.dart';
+import '../../widgets/swipe_actions.dart';
 import 'records_scaffold.dart';
 
 /// Every document of a pet, whether or not it came with a record.
@@ -58,6 +61,25 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     });
   }
 
+  Future<void> _open(PetDocument document) => _run((_) => openDocument(context, document));
+
+  Future<void> _share(PetDocument document) =>
+      _run((container) => container.read(documentSharerProvider)(document));
+
+  Future<void> _rename(PetDocument document) => showFormSheet(context, _RenameForm(document));
+
+  Peek _peek(PetDocument document) => Peek(
+    title: document.name,
+    // Large enough to tell two prescriptions apart, without opening them.
+    picture: document.isImage ? DocumentPreview(document, size: 280) : null,
+    actions: [
+      QuickAction(Icons.open_in_full, 'Ouvrir', () => _open(document)),
+      QuickAction(Icons.ios_share, 'Partager', () => _share(document)),
+      QuickAction(Icons.edit_outlined, 'Renommer', () => _rename(document)),
+      QuickAction(Icons.delete_outline, 'Supprimer', () => _delete(document), destructive: true),
+    ],
+  );
+
   Future<void> _delete(PetDocument document) async {
     final confirmed = await confirm(
       context,
@@ -93,19 +115,31 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
               builder: (documents) => RecordList(
                 tiles: [
                   for (final document in documents)
-                    DocumentTile(
-                      isImage: document.isImage,
-                      preview: DocumentPreview(document),
-                      name: document.name,
-                      details: switch (_recordLabel(records, document.record)) {
-                        final label? => '$label · ${shortDate(document.createdAt)}',
-                        null => 'Ajouté le ${shortDate(document.createdAt)}',
-                      },
-                      onTap: () => _run((_) => openDocument(context, document)),
-                      onShare: () =>
-                          _run((container) => container.read(documentSharerProvider)(document)),
-                      onRename: () => showFormSheet(context, _RenameForm(document)),
-                      onRemove: () => _delete(document),
+                    SwipeActions(
+                      key: ValueKey(document.id),
+                      // Not without asking: this one can't be undone.
+                      toLeft: QuickAction(
+                        Icons.delete_outline,
+                        'Supprimer',
+                        () => _delete(document),
+                        destructive: true,
+                      ),
+                      child: Peekable(
+                        peek: () => _peek(document),
+                        child: DocumentTile(
+                          isImage: document.isImage,
+                          preview: DocumentPreview(document),
+                          name: document.name,
+                          details: switch (_recordLabel(records, document.record)) {
+                            final label? => '$label · ${shortDate(document.createdAt)}',
+                            null => 'Ajouté le ${shortDate(document.createdAt)}',
+                          },
+                          onTap: () => _open(document),
+                          onShare: () => _share(document),
+                          onRename: () => _rename(document),
+                          onRemove: () => _delete(document),
+                        ),
+                      ),
                     ),
                 ],
               ),

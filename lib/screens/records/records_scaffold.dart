@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/pet_records_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/reminders_provider.dart';
 import '../../reminders.dart';
@@ -45,7 +46,10 @@ class RecordsScaffold extends ConsumerWidget {
             ),
         ],
       ),
-      body: body,
+      body: RefreshIndicator(
+        onRefresh: () async => refreshPetRecords(ref, petId),
+        child: body,
+      ),
       bottomNavigationBar: AddBar(onPressed: onAdd),
     );
   }

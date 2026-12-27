@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../motion.dart';
 import 'large_text.dart';
 
 /// One line about a pet's health: a vaccination, a weight, a visit… The icon
@@ -93,21 +94,136 @@ class RecordList extends StatelessWidget {
   );
 }
 
-/// A card holding [tiles], with a thin line between them.
-class TileCard extends StatelessWidget {
+/// A card holding [tiles], with a thin line between them. A tile with a key opens when it
+/// comes, and closes when it goes.
+class TileCard extends StatefulWidget {
   const TileCard({required this.tiles, super.key});
 
   final List<Widget> tiles;
 
   @override
+  State<TileCard> createState() => _TileCardState();
+}
+
+/// Beyond that many coming or going at once, it is another list: moving would only confuse.
+const _few = 2;
+
+typedef _Row = ({Widget tile, bool isNew, bool isGone});
+
+class _TileCardState extends State<TileCard> {
+  late List<_Row> _rows = [
+    for (final tile in widget.tiles) (tile: tile, isNew: false, isGone: false),
+  ];
+
+  @override
+  void didUpdateWidget(TileCard old) {
+    super.didUpdateWidget(old);
+    final before = {for (final tile in old.tiles) ?tile.key};
+    final now = {for (final tile in widget.tiles) ?tile.key};
+    final moves =
+        !MediaQuery.disableAnimationsOf(context) &&
+        before.difference(now).length <= _few &&
+        now.difference(before).length <= _few;
+    final rows = <_Row>[
+      for (final tile in widget.tiles)
+        (
+          tile: tile,
+          isNew: moves && tile.key != null && !before.contains(tile.key),
+          isGone: false,
+        ),
+    ];
+    if (moves) {
+      for (final (index, (:tile, isNew: _, isGone: _)) in _rows.indexed) {
+        if (tile.key == null || now.contains(tile.key)) continue;
+        // Closes where it was: after the same one.
+        final previous = index == 0 ? null : _rows[index - 1].tile.key;
+        final at = index == 0 ? 0 : rows.indexWhere((row) => row.tile.key == previous) + 1;
+        rows.insert(at, (tile: tile, isNew: false, isGone: true));
+      }
+    }
+    _rows = rows;
+  }
+
+  @override
   Widget build(BuildContext context) => Card(
     child: Column(
       children: [
-        for (final (index, tile) in tiles.indexed) ...[
-          if (index > 0) const Divider(indent: 16, endIndent: 16),
-          tile,
-        ],
+        for (final (index, (:tile, :isNew, :isGone)) in _rows.indexed)
+          _TileRow(
+            key: tile.key == null ? null : ValueKey(tile.key),
+            opens: isNew,
+            closes: isGone,
+            onClosed: () => setState(
+              () => _rows = [
+                for (final row in _rows)
+                  if (row.tile.key != tile.key) row,
+              ],
+            ),
+            child: Column(
+              children: [if (index > 0) const Divider(indent: 16, endIndent: 16), tile],
+            ),
+          ),
       ],
+    ),
+  );
+}
+
+/// A line of a [TileCard], that takes its place little by little, or leaves it.
+class _TileRow extends StatefulWidget {
+  const _TileRow({
+    required this.opens,
+    required this.closes,
+    required this.onClosed,
+    required this.child,
+    super.key,
+  });
+
+  final bool opens;
+  final bool closes;
+  final VoidCallback onClosed;
+  final Widget child;
+
+  @override
+  State<_TileRow> createState() => _TileRowState();
+}
+
+class _TileRowState extends State<_TileRow> with SingleTickerProviderStateMixin {
+  late final _size = AnimationController(
+    vsync: this,
+    duration: AppMotion.transitionDuration,
+    value: widget.opens ? 0 : 1,
+  );
+  late final _curved = CurvedAnimation(parent: _size, curve: AppMotion.microCurve);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.opens) _size.forward();
+    _size.addStatusListener((status) {
+      if (status.isDismissed && widget.closes) widget.onClosed();
+    });
+  }
+
+  @override
+  void didUpdateWidget(_TileRow old) {
+    super.didUpdateWidget(old);
+    if (widget.closes == old.closes) return;
+    widget.closes ? _size.reverse() : _size.forward();
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _size.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizeTransition(
+    sizeFactor: _curved,
+    child: ExcludeSemantics(
+      excluding: widget.closes,
+      child: IgnorePointer(ignoring: widget.closes, child: widget.child),
     ),
   );
 }

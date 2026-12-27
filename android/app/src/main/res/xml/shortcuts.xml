@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- None before Android 8, which can't draw their icons: see xml-v26. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android" />

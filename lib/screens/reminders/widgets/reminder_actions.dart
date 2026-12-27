@@ -16,10 +16,11 @@ import '../../../providers/treatments_provider.dart';
 import '../../../providers/vaccinations_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
 import '../../../reminders.dart';
+import '../../../widgets/quick_action.dart';
+import '../../records/record_gestures.dart';
 import '../../records/restock_form.dart';
 import '../../records/treatment_form.dart';
 import '../../records/vaccination_form.dart';
-import '../../records/vet_visit_form.dart';
 import '../../records/weight_form.dart';
 import '../../../widgets/already_given.dart';
 import '../../../widgets/app_form_sheet.dart';
@@ -46,18 +47,13 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
 
   @override
   Widget build(BuildContext context) {
-    final icon = switch (widget.item.source) {
-      ReminderSource.vetVisit => Icons.edit_outlined,
-      ReminderSource.weighing => Icons.monitor_weight_outlined,
-      _ => Icons.check,
-    };
     return _ReminderButton(
       icon: _loading
           ? const SizedBox.square(
               dimension: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : Icon(icon, size: 18),
+          : Icon(_doneIcon(widget.item), size: 18),
       label: widget.label ?? doneLabel(widget.item),
       filled: true,
       onPressed: _loading
@@ -73,13 +69,33 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
   }
 }
 
+IconData _doneIcon(DueItem item) => switch (item.source) {
+  ReminderSource.vetVisit => Icons.edit_outlined,
+  ReminderSource.weighing => Icons.monitor_weight_outlined,
+  _ => Icons.check,
+};
+
+/// The same as [ReminderDoneButton], for a line slid sideways or held down.
+QuickAction doneAction(BuildContext context, DueItem item) => item.dose == null
+    ? QuickAction(_doneIcon(item), doneLabel(item), () => settleReminder(context, item))
+    // The next one takes its place.
+    : QuickAction.clearing(_doneIcon(item), doneLabel(item), () => giveDoses(context, [item]));
+
+/// The same as [ReminderPostponeButton].
+QuickAction postponeAction(BuildContext context, DueItem item) =>
+    QuickAction(Icons.schedule, 'Reporter', () => postponeReminder(context, item));
+
+/// Opens the record that [item] comes from, to change or delete it.
+Future<void> editReminded(BuildContext context, DueItem item) =>
+    _openForm(context, (container) async => recordForm(await _recordOf(container, item)));
+
 /// Does what [ReminderDoneButton] is for. [onLoading] tells when the user has to wait.
 Future<void> settleReminder(
   BuildContext context,
   DueItem item, {
   ValueChanged<bool>? onLoading,
 }) => item.dose == null
-    ? _openForm(context, item, onLoading)
+    ? _settleWithForm(context, item, onLoading)
     : giveDoses(context, [item], onLoading: onLoading);
 
 /// The record behind [item]. It may be missing from the list already loaded when it was
@@ -97,28 +113,31 @@ Future<T> _find<T>(
       (await container.refresh(records(petId).future)).firstWhere(isIt);
 }
 
-Future<Widget> _formFor(ProviderContainer container, DueItem item) async => switch (item.source) {
-  ReminderSource.vaccination => VaccinationForm(
-    petId: item.petId,
-    renews: await _find<Vaccination>(container, item, vaccinationsProvider, (record) => record.id),
-  ),
-  ReminderSource.treatment => TreatmentForm(
-    petId: item.petId,
-    renews: await _find<Treatment>(container, item, treatmentsProvider, (record) => record.id),
-  ),
-  ReminderSource.vetVisit => VetVisitForm(
-    petId: item.petId,
-    existing: await _find<VetVisit>(container, item, vetVisitsProvider, (record) => record.id),
-  ),
-  ReminderSource.weighing => WeightForm(petId: item.petId),
-  ReminderSource.stock => RestockForm(
-    await _find<Treatment>(container, item, treatmentsProvider, (record) => record.id),
-  ),
+Future<Object> _recordOf(ProviderContainer container, DueItem item) => switch (item.source) {
+  ReminderSource.vaccination => _find<Vaccination>(container, item, vaccinationsProvider, (it) => it.id),
+  ReminderSource.treatment ||
+  ReminderSource.stock => _find<Treatment>(container, item, treatmentsProvider, (it) => it.id),
+  ReminderSource.vetVisit => _find<VetVisit>(container, item, vetVisitsProvider, (it) => it.id),
+  ReminderSource.weighing => throw ArgumentError.value(item, 'item', 'Comes from no record'),
 };
 
-/// Ticks the doses that [items] are about, all for the same pet. Once it goes wrong or is
-/// taken back, the reminder is there again.
-Future<void> giveDoses(
+Future<Widget> _formFor(ProviderContainer container, DueItem item) async {
+  if (item.source == ReminderSource.weighing) return WeightForm(petId: item.petId);
+  final record = await _recordOf(container, item);
+  return switch (item.source) {
+    ReminderSource.vaccination => VaccinationForm(
+      petId: item.petId,
+      renews: record as Vaccination,
+    ),
+    ReminderSource.stock => RestockForm(record as Treatment),
+    ReminderSource.treatment => TreatmentForm(petId: item.petId, renews: record as Treatment),
+    _ => recordForm(record),
+  };
+}
+
+/// Ticks the doses that [items] are about, all for the same pet. Returns whether it did,
+/// for all of them. Taken back, the reminder is there again.
+Future<bool> giveDoses(
   BuildContext context,
   List<DueItem> items, {
   ValueChanged<bool>? onLoading,
@@ -143,7 +162,7 @@ Future<void> giveDoses(
       if (await attempt(item, given: true)) item,
   ];
   onLoading?.call(false);
-  if (noted.isEmpty) return;
+  if (noted.isEmpty) return false;
   unawaited(HapticFeedback.mediumImpact());
   // What was wrong with the others is said first.
   if (noted.length == items.length) messenger.clearSnackBars();
@@ -165,20 +184,21 @@ Future<void> giveDoses(
       ),
     ),
   );
+  return noted.length == items.length;
 }
 
-Future<void> _openForm(
+/// Opens the form that [load] gets ready, for [item]. Returns whether it was saved.
+Future<bool> _openForm(
   BuildContext context,
-  DueItem item,
+  Future<Widget> Function(ProviderContainer container) load, {
   ValueChanged<bool>? onLoading,
-) async {
-  // The button goes away with its reminder: what comes after saving can't rely on it.
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   onLoading?.call(true);
   final Widget form;
   try {
-    form = await _formFor(container, item);
+    form = await load(container);
   } catch (error) {
     // Gone from the server: the reminder shouldn't be there either.
     container.invalidate(upcomingRemindersProvider);
@@ -189,12 +209,25 @@ Future<void> _openForm(
         ),
       ),
     );
-    return;
+    return false;
   } finally {
     onLoading?.call(false);
   }
-  if (!context.mounted) return;
-  final saved = await showFormSheet(context, form);
+  return context.mounted && await showFormSheet(context, form);
+}
+
+Future<void> _settleWithForm(
+  BuildContext context,
+  DueItem item,
+  ValueChanged<bool>? onLoading,
+) async {
+  // The button goes away with its reminder: what comes after saving can't rely on it.
+  final messenger = ScaffoldMessenger.of(context);
+  final saved = await _openForm(
+    context,
+    (container) => _formFor(container, item),
+    onLoading: onLoading,
+  );
   if (!saved || item.isAppointment) return;
   // Not waited for: the message matters more than the vibration.
   unawaited(HapticFeedback.mediumImpact());

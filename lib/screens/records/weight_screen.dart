@@ -10,6 +10,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
+import 'record_gestures.dart';
 import 'records_scaffold.dart';
 import 'weight_form.dart';
 import 'widgets/weight_summary.dart';
@@ -47,11 +48,14 @@ class WeightScreen extends ConsumerWidget {
           ),
           tiles: [
             for (final entry in entries)
-              RecordTile(
-                icon: Icons.monitor_weight_outlined,
-                title: WeightUnit.of(pet?.species).label(entry.weightKg),
-                details: [shortDate(entry.recordedAt)],
-                onEdit: () => showFormSheet(context, WeightForm(petId: petId, existing: entry)),
+              RecordGestures(
+                entry,
+                child: RecordTile(
+                  icon: Icons.monitor_weight_outlined,
+                  title: WeightUnit.of(pet?.species).label(entry.weightKg),
+                  details: [shortDate(entry.recordedAt)],
+                  onEdit: () => editRecord(context, entry),
+                ),
               ),
           ],
         ),

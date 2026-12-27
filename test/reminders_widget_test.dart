@@ -23,10 +23,11 @@ void main() {
     expect(
       jsonDecode(
         widgetReminders([
-          dueItem('Rage', DateTime(2026, 12, 28)),
+          dueItem('Rage', DateTime(2026, 12, 28), recordId: 'v1'),
           dueItem(
             'Contrôle',
             DateTime(2027, 1, 2),
+            recordId: 'v1',
             source: ReminderSource.vetVisit,
             time: const TimeOfDay(hour: 8, minute: 30),
           ),

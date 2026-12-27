@@ -9,6 +9,10 @@
     "description": "Le carnet de santé de tes compagnons.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
+    "shortcuts": [
+        { "name": "Urgence", "url": "./#/urgence" },
+        { "name": "Rappels", "url": "./#/reminders" }
+    ],
     "icons": [
         {
             "src": "icons/Icon-192.png",

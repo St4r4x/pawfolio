@@ -11,6 +11,9 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
+/** What the actions of res/xml-v26/shortcuts.xml start with. */
+private const val SHORTCUT = "com.pawfolio.pawfolio.shortcut."
+
 class MainActivity : FlutterActivity() {
     /** Null until the app listens. */
     private var widget: MethodChannel? = null
@@ -18,9 +21,16 @@ class MainActivity : FlutterActivity() {
     /** The reminder whose button, on the widget, opened the app. */
     private var subject: String? = null
 
+    /** The same, for what was chosen by holding the app's icon down. */
+    private var shortcuts: MethodChannel? = null
+    private var shortcut: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Brought back after Android closed it: its button was tapped long ago.
-        if (savedInstanceState != null) RemindersWidget.takeSubject(intent)
+        // Brought back after Android closed it: what opened it was tapped long ago.
+        if (savedInstanceState != null) {
+            RemindersWidget.takeSubject(intent)
+            takeShortcut(intent)
+        }
         super.onCreate(savedInstanceState)
     }
 
@@ -31,6 +41,20 @@ class MainActivity : FlutterActivity() {
             widget = it
             RemindersWidget.app = it
             subject.also { subject = null }
+        }
+        shortcut = takeShortcut(intent)
+        // The other side is lib/shortcuts.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pawfolio/shortcuts").let {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "ready" -> {
+                        shortcuts = it
+                        result.success(shortcut)
+                        shortcut = null
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         }
         // The other side is lib/calendar.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pawfolio/calendar")
@@ -63,14 +87,26 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val tapped = RemindersWidget.takeSubject(intent) ?: return
-        widget?.invokeMethod("open", tapped) ?: run { subject = tapped }
+        RemindersWidget.takeSubject(intent)?.let {
+            widget?.invokeMethod("open", it) ?: run { subject = it }
+        }
+        takeShortcut(intent)?.let {
+            shortcuts?.invokeMethod("open", it) ?: run { shortcut = it }
+        }
+    }
+
+    /** What [intent] was sent for by the app's icon, once: it stays the activity's own. */
+    private fun takeShortcut(intent: Intent?): String? {
+        val action = intent?.action?.takeIf { it.startsWith(SHORTCUT) } ?: return null
+        intent.action = Intent.ACTION_MAIN
+        return action.removePrefix(SHORTCUT)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         // Another one may have started since.
         if (RemindersWidget.app === widget) RemindersWidget.app = null
         widget = null
+        shortcuts = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
