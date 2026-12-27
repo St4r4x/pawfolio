@@ -346,6 +346,36 @@ void main() {
     expect(pending.keys.toSet(), left.keys.toSet());
   });
 
+  test('out of sight, leaves alone what Android is about to show', () async {
+    final due = DateTime(DateTime.now().year + 1, 1, 15);
+    var now = DateTime(due.year, 1, 15, 8, 50);
+    final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin(), now: () => now);
+    final rabies = dueItem('Rage', due, recordId: 'v1');
+    final dewormer = dueItem('Milbemax', due, recordId: 't1', petId: 'p2');
+    Future<void> checkAt(int hour, int minute, List<DueItem> items, {int day = 15}) {
+      now = DateTime(due.year, 1, day, hour, minute);
+      return scheduler.scheduleAll(items, const NoticeChoices(), seen: false);
+    }
+
+    List<String> today() => [
+      for (final one in pending.values)
+        if (!(one['body'] as String).contains('retard')) one['body'] as String,
+    ];
+
+    await checkAt(8, 50, [rabies, dewormer]);
+    expect(today(), ['Rage', 'Milbemax']);
+    // Planned for nine: Android has until ten.
+    await checkAt(9, 20, [rabies, dewormer]);
+    expect(today(), ['Rage', 'Milbemax']);
+    // Done by someone else in the meantime, even if it was only found out the second time.
+    await checkAt(9, 40, [dewormer]);
+    expect(today(), ['Milbemax']);
+    // It never came: the next one says the same.
+    await checkAt(9, 20, [dewormer], day: 16);
+    expect(today(), isEmpty);
+    expect(pending, hasLength(1));
+  });
+
   test('never takes the place of a notification that shows', () async {
     final scheduler = ReminderScheduler(FlutterLocalNotificationsPlugin());
     final year = DateTime.now().year + 1;

@@ -18,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   when it is lost, and before a trip.
 - The site of a vet, when OpenStreetMap knows it or typed by hand, often to book an appointment.
 
+### Fixed
+- On Android, a reminder due at nine could be lost when a dose came shortly after: the check made
+  before that dose cancelled what the phone was still holding back to spare the battery.
+
 ## [1.12.0] - 2026-12-27
 
 ### Added
