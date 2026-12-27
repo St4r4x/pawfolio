@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../motion.dart';
+
 /// The end of a form: what few people fill in, folded until it is asked for. Nothing there is
 /// required, which is said once, at the top, rather than by each field.
 ///
@@ -32,14 +34,35 @@ class MoreDetails extends StatefulWidget {
 class _MoreDetailsState extends State<MoreDetails> {
   final _tile = ExpansibleController();
 
+  /// Whether it is being opened by the form, rather than by a tap.
+  bool _byItself = false;
+
   @override
   void didUpdateWidget(MoreDetails old) {
     super.didUpdateWidget(old);
     if (!widget.isOpen || old.isOpen) return;
     // Not while the form is being laid out.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _tile.expand();
+      if (!mounted) return;
+      _byItself = true;
+      _tile.expand();
+      _byItself = false;
     });
+  }
+
+  /// Once open, brings the title to the top: what was asked for came below the edge of the
+  /// form, where nothing seemed to happen.
+  Future<void> _bringUp(bool open) async {
+    if (!open || _byItself) return;
+    // How far the form can be scrolled is only known once it is all there.
+    await Future<void>.delayed(AppMotion.transitionDuration);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_tile.isExpanded) return;
+    await Scrollable.ensureVisible(
+      context,
+      duration: AppMotion.durationOrInstant(context, AppMotion.transitionDuration),
+      curve: AppMotion.microCurve,
+    );
   }
 
   @override
@@ -51,6 +74,7 @@ class _MoreDetailsState extends State<MoreDetails> {
   @override
   Widget build(BuildContext context) => ExpansionTile(
     controller: _tile,
+    onExpansionChanged: _bringUp,
     // Neutral, open or not: the main action is further down.
     iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
     textColor: Theme.of(context).colorScheme.onSurface,
