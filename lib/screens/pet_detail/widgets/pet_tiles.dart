@@ -126,16 +126,14 @@ class PetTilesSkeleton extends StatelessWidget {
         for (var i = 0; i < 4; i++)
           const Card(
             child: Padding(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(14, 12, 14, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SkeletonBox(width: 28, height: 28, radius: 14),
-                  SizedBox(height: 18),
-                  SkeletonBox(width: 60, height: 10),
+                  SkeletonBox(width: 80, height: 18),
                   SizedBox(height: 10),
                   SkeletonBox(width: 100),
-                  SizedBox(height: 14),
+                  SizedBox(height: 10),
                   SkeletonBox(width: 80, height: 24, radius: 12),
                 ],
               ),
@@ -205,21 +203,28 @@ class _Tile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: 28,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [Icon(icon, size: 24), ?chart],
-                ),
+              Row(
+                spacing: 8,
+                children: [
+                  Icon(icon, size: 20),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: text.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  ?chart,
+                ],
               ),
-              const SizedBox(height: 14),
-              Text(label, style: text.bodySmall),
+              const SizedBox(height: 6),
               Text(value, style: text.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               // On the narrowest phones, a status shrinks a little rather than
               // lose its last letters.
               FittedBox(fit: BoxFit.scaleDown, child: footer),
@@ -255,7 +260,7 @@ class _Sparkline extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return CustomPaint(
-      size: const Size(64, 28),
+      size: const Size(52, 20),
       painter: _SparklinePainter(
         [for (final entry in weights) entry.weightKg],
         line: colors.onSurfaceVariant,

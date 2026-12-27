@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../doses.dart';
 import '../../../formatting.dart';
@@ -11,8 +12,11 @@ import '../../../providers/pet_records_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../weights.dart';
 import '../../../widgets/choice_chips.dart';
+import '../../../widgets/load_error.dart';
 import '../../../widgets/record_icons.dart';
 import '../../../widgets/record_tile.dart';
+import '../../../widgets/section_title.dart';
+import '../../../widgets/skeleton.dart';
 import '../../records/record_gestures.dart';
 
 enum _Kind {
@@ -39,18 +43,6 @@ typedef _Entry = ({
   List<String> details,
   Object record,
 });
-
-/// Everything done for a pet so far, most recent first, grouped by year.
-/// Tapping a line opens it for editing.
-class PetHistory extends StatefulWidget {
-  const PetHistory({required this.pet, required this.records, super.key});
-
-  final Pet pet;
-  final PetRecords records;
-
-  @override
-  State<PetHistory> createState() => _PetHistoryState();
-}
 
 /// Everything done for [pet] so far, most recent first.
 List<_Entry> _pastEntries(Pet pet, PetRecords records) {
@@ -134,67 +126,149 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
     ..sort((a, b) => b.date.compareTo(a.date));
 }
 
-class _PetHistoryState extends State<PetHistory> {
+/// The last things done for a pet, on its page. The rest is on [HistoryScreen].
+class LatestHistory extends StatelessWidget {
+  const LatestHistory({required this.pet, required this.records, super.key});
+
+  final Pet pet;
+  final PetRecords records;
+
+  static const _shown = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final past = _pastEntries(pet, records);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          'Historique',
+          action: past.length <= _shown
+              ? null
+              : TextButton(
+                  onPressed: () => context.push('/pets/${pet.id}/historique'),
+                  child: const Text('Tout voir'),
+                ),
+        ),
+        if (past.isEmpty)
+          Text(
+            pet.isInMemory
+                ? 'Rien de noté.'
+                : "Rien pour l'instant. Commence par le dernier vaccin ou le poids du jour.",
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          )
+        else
+          TileCard(
+            tiles: [
+              for (final entry in past.take(_shown))
+                _EntryTile(
+                  entry,
+                  date: entry.date.year == past.first.date.year
+                      ? dayMonth(entry.date)
+                      : shortDate(entry.date),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Everything done for a pet so far, most recent first, grouped by year.
+class HistoryScreen extends ConsumerStatefulWidget {
+  const HistoryScreen({required this.petId, super.key});
+
+  final String petId;
+
+  @override
+  ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   /// The only kind of record shown, or null for all of them.
   _Kind? _kind;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final past = _pastEntries(widget.pet, widget.records);
+    final petId = widget.petId;
+    final pet = ref.watch(petsProvider).value?.where((pet) => pet.id == petId).firstOrNull;
+    final records = ref.watch(petRecordsProvider(petId));
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Historique'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: "Chercher dans l'historique",
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => _HistorySearch(petId)),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async => refreshPetRecords(ref, petId),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          children: records.when(
+            skipLoadingOnReload: true,
+            loading: () => [Skeleton.list(lines: 6)],
+            error: (error, _) => [
+              LoadError(error: error, onRetry: () => refreshPetRecords(ref, petId)),
+            ],
+            data: (records) => _build(pet == null ? const [] : _pastEntries(pet, records)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _build(List<_Entry> past) {
     final kinds = {for (final entry in past) entry.kind};
     // Its last record may have been deleted since it was chosen.
     final kind = kinds.contains(_kind) ? _kind : null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text('Historique', style: theme.textTheme.titleLarge),
-              ),
-            ),
-            if (past.length > 1)
-              IconButton(
-                icon: const Icon(Icons.search),
-                tooltip: "Chercher dans l'historique",
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(builder: (_) => _HistorySearch(widget.pet.id)),
-                ),
-              ),
-          ],
+    return [
+      if (kinds.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: ChoiceChips<_Kind?>(
+            options: {
+              null: 'Tout',
+              for (final kind in _Kind.values)
+                if (kinds.contains(kind)) kind: kind.label,
+            },
+            value: kind,
+            onChanged: (kind) => setState(() => _kind = kind),
+          ),
         ),
-        const SizedBox(height: 8),
-        if (kinds.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: ChoiceChips<_Kind?>(
-              options: {
-                null: 'Tout',
-                for (final kind in _Kind.values)
-                  if (kinds.contains(kind)) kind: kind.label,
-              },
-              value: kind,
-              onChanged: (kind) => setState(() => _kind = kind),
-            ),
-          ),
-        if (past.isEmpty)
-          Text(
-            widget.pet.isInMemory
-                ? 'Rien de noté.'
-                : "Rien pour l'instant. Commence par le dernier vaccin ou le poids du jour.",
-            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-          ),
-        _ByYear([
-          for (final entry in past)
-            if (kind == null || entry.kind == kind) entry,
-        ]),
-      ],
-    );
+      if (past.isEmpty) const Text('Rien de noté.'),
+      _ByYear([
+        for (final entry in past)
+          if (kind == null || entry.kind == kind) entry,
+      ]),
+    ];
   }
+}
+
+/// One thing done. Tapping it opens it for editing.
+class _EntryTile extends StatelessWidget {
+  const _EntryTile(this.entry, {required this.date});
+
+  final _Entry entry;
+  final String date;
+
+  @override
+  Widget build(BuildContext context) => RecordGestures(
+    entry.record,
+    child: RecordTile(
+      icon: entry.icon ?? entry.kind.icon,
+      title: entry.title,
+      details: entry.details,
+      date: date,
+      onEdit: () => editRecord(context, entry.record),
+    ),
+  );
 }
 
 /// [entries], under the year they are from.
@@ -227,16 +301,7 @@ class _ByYear extends StatelessWidget {
             key: ValueKey(year),
             tiles: [
               for (final entry in entries)
-                RecordGestures(
-                  entry.record,
-                  child: RecordTile(
-                    icon: entry.icon ?? entry.kind.icon,
-                    title: entry.title,
-                    details: entry.details,
-                    date: dayMonth(entry.date),
-                    onEdit: () => editRecord(context, entry.record),
-                  ),
-                ),
+                _EntryTile(entry, date: dayMonth(entry.date)),
             ],
           ),
           const SizedBox(height: 20),
@@ -246,8 +311,7 @@ class _ByYear extends StatelessWidget {
   }
 }
 
-/// Answers "when was it given Milbemax?" as the name is typed. A page of its own: the
-/// keyboard would hide the history, at the bottom of the pet's.
+/// Answers "when was it given Milbemax?" as the name is typed.
 class _HistorySearch extends ConsumerStatefulWidget {
   const _HistorySearch(this.petId);
 

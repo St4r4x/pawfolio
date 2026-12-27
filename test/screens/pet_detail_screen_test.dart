@@ -15,6 +15,7 @@ import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
+import 'package:pawfolio/screens/pet_detail/widgets/pet_history.dart';
 import 'package:pawfolio/widgets/pet_avatar.dart';
 import 'package:pawfolio/widgets/record_tile.dart';
 
@@ -45,7 +46,7 @@ void main() {
     expect(find.byType(PetPortrait), findsOneWidget);
   });
 
-  testWidgets('the export button offers PDF, CSV, and JSON', (tester) async {
+  testWidgets('the menu offers PDF, CSV, and JSON', (tester) async {
     final pets = [const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')];
 
     await tester.pumpWidget(
@@ -60,7 +61,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.ios_share));
+    await tester.tap(find.byTooltip('Autres actions'));
     await tester.pumpAndSettle();
 
     expect(find.text('Exporter en PDF'), findsOneWidget);
@@ -88,7 +89,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.ios_share));
+    await tester.tap(find.byTooltip('Autres actions'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Autres formats'));
     await tester.pumpAndSettle();
@@ -115,8 +116,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.info_outline), findsOneWidget);
-
+    await tester.scrollUntilVisible(
+      find.byIcon(Icons.info_outline),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.info_outline));
     await tester.pumpAndSettle();
 
@@ -168,6 +173,7 @@ void main() {
       required FakeRecords records,
       List<DueItem> reminders = const [],
       Pet pet = const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
+      Widget page = const PetDetailScreen(petId: 'p1'),
     }) async {
       tester.view
         ..physicalSize = const Size(400, 2400)
@@ -180,11 +186,13 @@ void main() {
             upcomingRemindersProvider.overrideWith((ref) async => reminders),
             ...records.overrides,
           ],
-          child: const MaterialApp(home: PetDetailScreen(petId: 'p1')),
+          child: MaterialApp(home: page),
         ),
       );
       await tester.pumpAndSettle();
     }
+
+    const history = HistoryScreen(petId: 'p1');
 
     testWidgets('each tile shows what is most pressing, or else what was last done', (
       tester,
@@ -283,13 +291,36 @@ void main() {
       expect(find.text('Diabète'), findsOneWidget);
       expect(find.text("Compléter l'identité"), findsNothing);
 
-      await tester.tap(find.text('250 269 812 345 678'));
+      await tester.tap(find.byTooltip('Copier le numéro de puce'));
       await tester.pumpAndSettle();
       expect(copied, {'text': '250269812345678'});
       expect(find.text('Numéro de puce copié'), findsOneWidget);
-      await tester.tap(find.text('2ABC123'));
+      expect(find.text('2ABC123'), findsOneWidget);
+      await tester.tap(find.byTooltip('Copier le numéro de tatouage'));
       await tester.pumpAndSettle();
       expect(copied, {'text': '2ABC123'});
+    });
+
+    testWidgets('the page shows the last things done, and leads to all of them', (tester) async {
+      await pumpPage(
+        tester,
+        records: FakeRecords(
+          vetVisits: [
+            for (var day = 1; day <= 4; day++)
+              VetVisit(
+                id: 'r$day',
+                petId: 'p1',
+                visitDate: DateTime(day == 2 ? 2023 : 2024, 9, day),
+                reason: 'Visite $day',
+              ),
+          ],
+        ),
+      );
+      expect(find.text('Visite 4'), findsOneWidget);
+      expect(find.text('Visite 3'), findsOneWidget);
+      expect(find.text('Visite 2'), findsNothing);
+      expect(find.text('Tout voir'), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
     });
 
     testWidgets('the history goes from the latest record to the oldest, year by year', (
@@ -297,6 +328,7 @@ void main() {
     ) async {
       await pumpPage(
         tester,
+        page: history,
         records: FakeRecords(
           vaccinations: [
             Vaccination(
@@ -320,7 +352,7 @@ void main() {
       expect(top('Boiterie'), lessThan(top('2023')));
       expect(top('2023'), lessThan(top('Rage')));
       expect(find.text('Vaccin · Lot A12'), findsOneWidget);
-      // Only what has been done: the visit to come is on its tile.
+      // Only what has been done: the visit to come is on the pet's page.
       expect(find.text('2099'), findsNothing);
     });
 
@@ -333,7 +365,7 @@ void main() {
           WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024)),
         ],
       );
-      await pumpPage(tester, records: records);
+      await pumpPage(tester, page: history, records: records);
       Finder kind(String label) => find.widgetWithText(ChoiceChip, label);
       // Only what there is.
       expect(find.byType(ChoiceChip), findsNWidgets(3));
@@ -358,13 +390,13 @@ void main() {
           WeightEntry(id: 'w1', petId: 'p1', weightKg: 12.5, recordedAt: DateTime(2024)),
         ],
       );
-      await pumpPage(tester, records: records);
+      await pumpPage(tester, page: history, records: records);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Vaccins'));
       await tester.pumpAndSettle();
 
       records.vaccinations.rows.clear();
       ProviderScope.containerOf(
-        tester.element(find.byType(PetDetailScreen)),
+        tester.element(find.byType(HistoryScreen)),
       ).invalidate(vaccinationsProvider('p1'));
       await tester.pumpAndSettle();
 
@@ -375,6 +407,7 @@ void main() {
     testWidgets('the history says when something was last given', (tester) async {
       await pumpPage(
         tester,
+        page: history,
         records: FakeRecords(
           treatments: [
             for (final (index, (name, date)) in [

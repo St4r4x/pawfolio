@@ -36,6 +36,11 @@ class Peekable extends StatefulWidget {
   final String? options;
   final Widget child;
 
+  /// Does what holding down the closest one above [context] does. For a line where a tap has
+  /// nothing better to do: not everyone finds out that it can be held.
+  static void open(BuildContext context) =>
+      context.findAncestorStateOfType<_PeekableState>()?._lift();
+
   @override
   State<Peekable> createState() => _PeekableState();
 }

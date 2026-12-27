@@ -7,8 +7,9 @@ import 'reminders.dart';
 /// Kept private: widgets read them through [ColorScheme] and [StatusColors],
 /// which is what makes dark mode work. Two rules come from the design plan
 /// (docs/superpowers/plans/2026-12-24-pawfolio-design-v3.md): terracotta is
-/// for the brand and actions, and red, amber and green only ever mean late,
-/// due soon and on track.
+/// for the brand and the main action of a page, and red, amber and green only
+/// ever mean late, due soon and on track. Red is also for an emergency. Every
+/// other button is neutral: where everything is colored, nothing stands out.
 class _Palette {
   const _Palette({
     required this.brightness,
@@ -40,6 +41,10 @@ class _Palette {
   final Color onPrimarySoft;
   final StatusColors status;
 }
+
+/// The button to press when a pet is in danger, white on red. The same at night: the paler red
+/// of dark mode would no longer say so.
+const emergencyRed = Color(0xFFC62828);
 
 /// Color of a health status: strong for text and dots, soft behind that text.
 typedef StatusTone = ({Color strong, Color soft});
@@ -284,6 +289,18 @@ ThemeData _buildTheme(_Palette p) {
         textStyle: text.labelLarge,
       ),
     ),
+    // Anything else to do, however many there are.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: p.card,
+        foregroundColor: p.ink,
+        side: BorderSide(color: p.grip, width: 1.5),
+        minimumSize: const Size(48, 40),
+        padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: text.labelLarge,
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: p.onPrimarySoft,
@@ -299,11 +316,16 @@ ThemeData _buildTheme(_Palette p) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: p.field,
-      selectedColor: p.primary,
+      backgroundColor: p.card,
+      selectedColor: p.ink,
       labelStyle: text.labelLarge,
-      secondaryLabelStyle: text.labelLarge!.copyWith(color: p.onPrimary),
-      side: BorderSide.none,
+      secondaryLabelStyle: text.labelLarge!.copyWith(color: p.background),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected) ? p.ink : p.grip,
+          width: 1.5,
+        ),
+      ),
       shape: const StadiumBorder(),
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),

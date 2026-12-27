@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- "Urgence" shows one number to call, in red, the right one for the time it is: a clinic known to
+  be closed gives way to its number for emergencies. What to tell whoever answers is just below.
+  A pet that swallowed something, another vet and a pet that ran away have a page each.
+- A pet's page is less than half as long. Its photo is lower, with its name on it, and the rest
+  is in four parts: its health, what comes back every day, its identity, and what is needed now
+  and then. The history keeps its last three lines there, and has a page of its own.
+- "Peut-il en manger ?" opens from a pet's page, for its species.
+- A reminder looks and works the same everywhere: "Fait" at the end of its line, and a tap to
+  open everything else, "Reporter" included.
+- Buttons and filters are neutral, for the main action of a page to stand out.
+
 ## [1.13.0] - 2026-12-27
 
 ### Added

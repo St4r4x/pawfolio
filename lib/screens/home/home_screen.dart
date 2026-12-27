@@ -352,7 +352,7 @@ class _ToDo extends ConsumerWidget {
                       ? [_NothingToDo(next: reminders.firstOrNull)]
                       : [
                           for (final item in pressing.take(_shown))
-                            ReminderTile(item, actions: ReminderTileActions.done),
+                            ReminderTile(item, onHome: true),
                           if (pressing.length > _shown) _MoreToDo(pressing.length - _shown),
                         ],
                 );

@@ -38,7 +38,7 @@ class GestureHint extends ConsumerWidget {
               title: Text('Plus vite avec les doigts'),
               subtitle: Text(
                 "Glisse un rappel vers la droite quand c'est fait, vers la gauche pour le reporter. "
-                'Garde le doigt dessus pour en savoir plus.',
+                'Touche-le pour tout le reste.',
               ),
             ),
             Padding(

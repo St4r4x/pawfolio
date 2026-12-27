@@ -13,7 +13,10 @@ import '../../widgets/status_pill.dart';
 /// Whether a pet may eat something, by species. What is not known is said as such: silence
 /// would pass for a yes.
 class FoodsScreen extends ConsumerStatefulWidget {
-  const FoodsScreen({super.key});
+  const FoodsScreen({this.species, super.key});
+
+  /// The one asked about, when it is known. Any other can be chosen.
+  final String? species;
 
   @override
   ConsumerState<FoodsScreen> createState() => _FoodsScreenState();
@@ -23,7 +26,7 @@ class _FoodsScreenState extends ConsumerState<FoodsScreen> {
   static const _unknown = "Dans le doute, n'en donne pas et demande à ton véto.";
 
   final _query = TextEditingController();
-  String? _species;
+  late String? _species = foodSpecies.contains(widget.species) ? widget.species : null;
 
   @override
   void dispose() {

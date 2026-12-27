@@ -1,130 +1,91 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../models/pet.dart';
-import '../../../pet_tag.dart';
-import '../../../travel.dart';
 import '../../../widgets/app_form_sheet.dart';
+import '../../../widgets/fact_grid.dart';
 import '../../../widgets/record_tile.dart';
+import '../../../widgets/section_title.dart';
 import '../../home/widgets/memory_form.dart';
 import '../../home/widgets/pet_form.dart';
-import '../care_sheet_form.dart';
+import 'breed_predispositions.dart';
 
-/// What a vet asks at the counter, and the way to the pet's papers.
+/// What a vet asks at the counter.
 class PetIdentityCard extends StatelessWidget {
-  const PetIdentityCard({required this.pet, required this.documentCount, super.key});
+  const PetIdentityCard({required this.pet, super.key});
 
   final Pet pet;
-  final int documentCount;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    ListTile tile(
-      IconData icon,
-      String title,
-      String subtitle, {
-      IconData? trailing,
-      String? trailingLabel,
-      VoidCallback? onTap,
-    }) => ListTile(
-      leading: CircleAvatar(
-        backgroundColor: colors.surfaceContainerHighest,
-        foregroundColor: colors.onSurface,
-        child: Icon(icon, size: 20),
-      ),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: trailing == null
-          ? null
-          : Icon(trailing, size: 20, color: colors.onSurfaceVariant, semanticLabel: trailingLabel),
-      onTap: onTap,
+    final Pet(:breed, :allergies, :conditions, :microchip, :tattoo) = pet;
+    Widget copy(String number, String tooltip, String done) => IconButton(
+      icon: const Icon(Icons.copy_outlined, size: 20),
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      tooltip: tooltip,
+      onPressed: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        await Clipboard.setData(ClipboardData(text: number));
+        messenger.showSnackBar(SnackBar(content: Text(done)));
+      },
     );
+    void edit() => showFormSheet(context, PetForm(existing: pet));
 
-    final sex = sexLabel(pet);
-    final Pet(:allergies, :conditions, :microchip, :tattoo) = pet;
-    Future<void> copy(String number, String done) async {
-      final messenger = ScaffoldMessenger.of(context);
-      await Clipboard.setData(ClipboardData(text: number));
-      messenger.showSnackBar(SnackBar(content: Text(done)));
-    }
-
-    return TileCard(
-      tiles: [
-        if (pet.isInMemory)
-          tile(
-            Icons.favorite_outline,
-            'En souvenir',
-            'Changer la date, ou reprendre ses rappels',
-            trailing: Icons.edit_outlined,
-            trailingLabel: 'Modifier',
-            onTap: () => showFormSheet(context, MemoryForm(pet: pet)),
-          ),
-        if (allergies != null) tile(Icons.warning_amber_outlined, allergies, 'Allergies'),
-        if (conditions != null)
-          tile(Icons.monitor_heart_outlined, conditions, 'Maladies chroniques'),
-        if (sex != null) tile(Icons.pets_outlined, sex, 'Sexe'),
-        if (microchip != null)
-          tile(
-            Icons.memory_outlined,
-            microchipLabel(microchip),
-            'Puce électronique',
-            trailing: Icons.copy_outlined,
-            trailingLabel: 'Copier',
-            onTap: () => copy(microchip, 'Numéro de puce copié'),
-          ),
-        if (tattoo != null)
-          tile(
-            Icons.fingerprint,
-            tattoo,
-            'Tatouage',
-            trailing: Icons.copy_outlined,
-            trailingLabel: 'Copier',
-            onTap: () => copy(tattoo, 'Numéro de tatouage copié'),
-          ),
-        if ((allergies ?? conditions ?? sex ?? microchip ?? tattoo) == null && !pet.isInMemory)
-          tile(
-            Icons.badge_outlined,
-            "Compléter l'identité",
-            'Sexe, puce ou tatouage, allergies : ton véto les demande.',
-            trailing: Icons.add,
-            onTap: () => showFormSheet(context, PetForm(existing: pet)),
-          ),
-        tile(
-          Icons.folder_open_outlined,
-          'Documents',
-          switch (documentCount) {
-            0 => 'Ordonnances, analyses, passeport…',
-            1 => '1 fichier',
-            _ => '$documentCount fichiers',
-          },
-          trailing: Icons.chevron_right,
-          onTap: () => context.push('/pets/${pet.id}/documents'),
+    final facts = [
+      if (allergies != null) Fact('Allergies', allergies),
+      if (sexLabel(pet) case final sex?) Fact('Sexe', sex),
+      if (conditions != null) Fact('Maladies chroniques', conditions),
+      if (microchip != null)
+        Fact(
+          'Puce électronique',
+          microchipLabel(microchip),
+          trailing: copy(microchip, 'Copier le numéro de puce', 'Numéro de puce copié'),
         ),
-        if (!pet.isInMemory)
-          tile(
-            Icons.house_outlined,
-            'Faire garder ${pet.name}',
-            'Repas, traitements, véto en une fiche',
-            trailing: Icons.chevron_right,
-            onTap: () => showFormSheet(context, CareSheetForm(pet: pet)),
+      if (tattoo != null)
+        Fact(
+          'Tatouage',
+          tattoo,
+          trailing: copy(tattoo, 'Copier le numéro de tatouage', 'Numéro de tatouage copié'),
+        ),
+      // Its name is at the top of the page: this is about what the breed is prone to. Of no
+      // use any more for a pet that died.
+      if (breed != null && !pet.isInMemory && BreedPredispositionsButton.isUseful(breed))
+        Fact('Race', breed, trailing: BreedPredispositionsButton(breed: breed)),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          'Son identité',
+          action: TextButton(onPressed: edit, child: const Text('Modifier')),
+        ),
+        if (pet.isInMemory) ...[
+          TileCard(
+            tiles: [
+              ListTile(
+                leading: const Icon(Icons.favorite_outline),
+                title: const Text('En souvenir'),
+                subtitle: const Text('Changer la date, ou reprendre ses rappels'),
+                onTap: () => showFormSheet(context, MemoryForm(pet: pet)),
+              ),
+            ],
           ),
-        if (canWearTag(pet))
-          tile(
-            Icons.qr_code_2,
-            'QR code pour sa médaille',
-            "Qui le trouve le scanne et t'appelle",
-            trailing: Icons.chevron_right,
-            onTap: () => context.push('/pets/${pet.id}/medaille'),
-          ),
-        if (canCheckTravel(pet))
-          tile(
-            Icons.luggage_outlined,
-            'Prêt à voyager ?',
-            'Puce, vaccin et passeport à vérifier',
-            trailing: Icons.chevron_right,
-            onTap: () => context.push('/pets/${pet.id}/voyage'),
+          if (facts.isNotEmpty) const SizedBox(height: 12),
+        ],
+        if (facts.isNotEmpty)
+          Card(
+            child: Padding(padding: const EdgeInsets.all(16), child: FactGrid(facts)),
+          )
+        else if (!pet.isInMemory)
+          TileCard(
+            tiles: [
+              ListTile(
+                leading: const Icon(Icons.badge_outlined),
+                title: const Text("Compléter l'identité"),
+                subtitle: const Text('Sexe, puce ou tatouage, allergies : ton véto les demande.'),
+                onTap: edit,
+              ),
+            ],
           ),
       ],
     );

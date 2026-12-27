@@ -33,9 +33,9 @@ import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/date_field.dart';
 
 /// The main action on a reminder. A weighing opens its form, and so does what was bought.
-/// For a vaccination or a treatment, "Fait" opens the new record already filled in: saving it is the second and last
-/// tap. A dose has nothing to fill in, nor does what is done again and again: one tap is
-/// enough. An appointment has nothing to renew, only details to change.
+/// For a vaccination or a treatment, "Fait" opens the new record already filled in: saving it
+/// is the second and last tap. A dose has nothing to fill in, nor does what is done again and
+/// again: one tap is enough. An appointment has nothing to renew, only details to change.
 class ReminderDoneButton extends StatefulWidget {
   const ReminderDoneButton(this.item, {this.label, super.key});
 
@@ -53,15 +53,15 @@ class _ReminderDoneButtonState extends State<ReminderDoneButton> {
 
   @override
   Widget build(BuildContext context) {
-    return _ReminderButton(
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
       icon: _loading
           ? const SizedBox.square(
               dimension: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : Icon(_doneIcon(widget.item), size: 18),
-      label: widget.label ?? doneLabel(widget.item),
-      filled: true,
+      label: Text(widget.label ?? doneLabel(widget.item)),
       onPressed: _loading
           ? null
           : () => settleReminder(
@@ -97,7 +97,7 @@ QuickAction doneAction(BuildContext context, DueItem item) => switch (item) {
   _ => QuickAction(_doneIcon(item), doneLabel(item), () => settleReminder(context, item)),
 };
 
-/// The same as [ReminderPostponeButton].
+/// See [postponeReminder].
 QuickAction postponeAction(BuildContext context, DueItem item) =>
     QuickAction(Icons.schedule, 'Reporter', () => postponeReminder(context, item));
 
@@ -270,23 +270,8 @@ Future<void> _settleWithForm(
     );
 }
 
-/// "Reporter": the reminder comes back in a day, a week, or on a date of choice. The
-/// date it was really due stays in the record.
-class ReminderPostponeButton extends StatelessWidget {
-  const ReminderPostponeButton(this.item, {super.key});
-
-  final DueItem item;
-
-  @override
-  Widget build(BuildContext context) => _ReminderButton(
-    icon: const Icon(Icons.schedule, size: 18),
-    label: 'Reporter',
-    filled: false,
-    onPressed: () => postponeReminder(context, item),
-  );
-}
-
-/// Asks until when, then does what [ReminderPostponeButton] is for.
+/// "Reporter": the reminder comes back in a day, a week, or on a date of choice. The date it
+/// was really due stays in the record.
 Future<void> postponeReminder(BuildContext context, DueItem item) async {
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
@@ -452,35 +437,4 @@ class _PostponeSheet extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _ReminderButton extends StatelessWidget {
-  const _ReminderButton({
-    required this.icon,
-    required this.label,
-    required this.filled,
-    required this.onPressed,
-  });
-
-  final Widget icon;
-  final String label;
-  final bool filled;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return TextButton.icon(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        foregroundColor: filled ? colors.onPrimaryContainer : colors.onSurfaceVariant,
-        backgroundColor: filled ? colors.primaryContainer : null,
-        shape: const StadiumBorder(),
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
-      ),
-      icon: icon,
-      label: Text(label),
-    );
-  }
 }

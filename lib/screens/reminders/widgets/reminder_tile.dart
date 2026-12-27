@@ -30,22 +30,11 @@ IconData reminderIcon(DueItem item) => switch (item.source) {
   ReminderSource.routine => careIcon(item.routine!.kind),
 };
 
-/// Which buttons a [ReminderTile] offers.
-enum ReminderTileActions {
-  /// None: it is too early to do anything.
-  none,
-
-  /// "Fait" only, at the end of the line.
-  done,
-
-  /// "Fait" and "Reporter", under the text.
-  all,
-}
-
-/// One reminder, with the pet it is about. What its buttons do, sliding it does too, and
-/// holding it down says more.
+/// One reminder, with the pet it is about, and "Fait" at the end of the line. Tapping it opens
+/// everything else that can be done, such as "Reporter", and says more. Sliding it is a
+/// shortcut to both.
 class ReminderTile extends ConsumerWidget {
-  ReminderTile(this.item, {required this.actions, this.opensPet = true})
+  ReminderTile(this.item, {this.canAct = true, this.onHome = false, this.opensPet = true})
     : super(
         key: ValueKey((
           item.source,
@@ -57,14 +46,18 @@ class ReminderTile extends ConsumerWidget {
       );
 
   final DueItem item;
-  final ReminderTileActions actions;
 
-  /// Whether tapping it opens the pet's page. False on that pet's own pages.
+  /// False when it is too early to do anything.
+  final bool canAct;
+
+  /// On the home screen, an appointment is only there to be remembered, until its day.
+  final bool onHome;
+
+  /// Whether it leads to the pet's page. False on that pet's own pages.
   final bool opensPet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canAct = actions != ReminderTileActions.none;
     return SwipeActions(
       // An appointment only has to be waited for.
       toRight: canAct && item.isReady && !item.isAppointment ? doneAction(context, item) : null,
@@ -72,7 +65,7 @@ class ReminderTile extends ConsumerWidget {
       onSwiped: () => ref.read(gestureHintProvider.notifier).close(),
       child: Peekable(
         peek: () => _peek(context, ProviderScope.containerOf(context, listen: false)),
-        child: _build(context, ref),
+        child: Builder(builder: (context) => _build(context, ref)),
       ),
     );
   }
@@ -138,8 +131,6 @@ class ReminderTile extends ConsumerWidget {
     // Nor end between a number and what it counts: "½", then "comprimé".
     final title = item.title.replaceAll(RegExp(r'(?<=[\d½¼¾⅐-⅞]) '), '\u00a0');
 
-    // On the home screen, an appointment is only there to be remembered, until its day.
-    final onHome = actions == ReminderTileActions.done;
     final isToday = item.urgency == ReminderUrgency.today;
     // Null while it is not known.
     final appointment = !item.isAppointment || onHome && !isToday
@@ -151,14 +142,12 @@ class ReminderTile extends ConsumerWidget {
               .firstOrNull;
     final questions = appointment?.questions ?? const <String>[];
 
-    // Enlarged text needs the whole width: the button goes below it.
-    final done = actions == ReminderTileActions.none || !item.isReady
+    final asksQuestions = onHome && appointment != null && questions.isEmpty;
+    final done = !canAct || !item.isReady || (onHome && item.isAppointment && !isToday)
         ? null
-        : ReminderDoneButton(
-            item,
-            label: onHome && appointment != null && questions.isEmpty ? 'Noter mes questions' : null,
-          );
-    final inline = onHome && !item.isAppointment && !usesLargeText(context);
+        : ReminderDoneButton(item, label: asksQuestions ? 'Noter mes questions' : null);
+    // Enlarged text needs the whole width, and so does a long label: the button goes below.
+    final inline = !asksQuestions && !usesLargeText(context);
     final time = item.time;
     // Next to a button, there is little room left: "à 20 h" can only be today.
     final due = (inline && time != null && isToday
@@ -166,12 +155,6 @@ class ReminderTile extends ConsumerWidget {
             : dueLabel(item))
         // No line may start with the "h" of "20 h".
         .replaceAll(RegExp(' (?=h\\b)'), '\u00a0');
-    final below = [
-      if (!inline) ?done,
-      if (actions == ReminderTileActions.all && item.canBePostponed)
-        ReminderPostponeButton(item),
-    ];
-    final showDone = !(onHome && item.isAppointment && !isToday);
 
     final tile = ListTile(
       contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
@@ -204,9 +187,9 @@ class ReminderTile extends ConsumerWidget {
         ),
       ),
       trailing: inline ? done : null,
-      onTap: opensPet ? () => context.push('/pets/${item.petId}') : null,
+      onTap: () => Peekable.open(context),
     );
-    final showBelow = below.isNotEmpty && showDone;
+    final showBelow = done != null && !inline;
     if (!showBelow && questions.isEmpty) return tile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,7 +204,7 @@ class ReminderTile extends ConsumerWidget {
         if (showBelow)
           Padding(
             padding: const EdgeInsets.fromLTRB(78, 0, 12, 12),
-            child: Wrap(spacing: 8, runSpacing: 4, children: below),
+            child: done,
           ),
       ],
     );

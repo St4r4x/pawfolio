@@ -98,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // On its tile, then in the history.
-    expect(find.text('Rage'), findsOneWidget);
+    expect(find.text('Rage'), findsNWidgets(2));
     await tester.scrollUntilVisible(
       find.widgetWithText(RecordTile, 'Rage'),
       200,

@@ -6,8 +6,15 @@ import '../../../error_message.dart';
 import '../../../export/pet_exporter.dart';
 import '../../../lost_pet.dart';
 import '../../../models/pet.dart';
+import '../../../widgets/app_form_sheet.dart';
+import '../../home/widgets/pet_form.dart';
 
-void showExportSheet(BuildContext context, Pet pet) {
+/// What is done now and then with [pet], from its page: change it, say that it is lost, or
+/// export what was noted.
+void showPetSheet(BuildContext context, Pet pet) => showExportSheet(context, pet, canEdit: true);
+
+/// [canEdit] adds the way to the pet's form.
+void showExportSheet(BuildContext context, Pet pet, {bool canEdit = false}) {
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   showModalBottomSheet<void>(
@@ -33,6 +40,15 @@ void showExportSheet(BuildContext context, Pet pet) {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (canEdit)
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: Text('Modifier ${pet.name}'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    showFormSheet(context, PetForm(existing: pet));
+                  },
+                ),
               option(
                 Icons.picture_as_pdf_outlined,
                 'Exporter en PDF',
@@ -52,6 +68,8 @@ void showExportSheet(BuildContext context, Pet pet) {
               ExpansionTile(
                 leading: const Icon(Icons.more_horiz),
                 title: const Text('Autres formats'),
+                iconColor: Theme.of(sheetContext).colorScheme.onSurface,
+                textColor: Theme.of(sheetContext).colorScheme.onSurface,
                 shape: const Border(),
                 children: [
                   option(Icons.table_chart_outlined, 'Exporter en CSV', 'Pour un tableur', 'csv'),

@@ -9,7 +9,7 @@ weight, with a reminder when something is due. The app speaks French.
 <table>
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/accueil_sombre.png"><img src="test/golden/goldens/accueil_clair.png" width="220" alt="Home screen: what is due today, then the pets"></picture><br><sub>What is due, and the pets</sub></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/fiche_sombre.png"><img src="test/golden/goldens/fiche_clair.png" width="220" alt="A pet's page: portrait, vaccines, treatments, visits, weight"></picture><br><sub>A pet at a glance</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/fiche_sombre.png"><img src="test/golden/goldens/fiche_clair.png" width="220" alt="A pet's page: its health, then what comes back every day"></picture><br><sub>A pet at a glance</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/rappels_sombre.png"><img src="test/golden/goldens/rappels_clair.png" width="220" alt="Reminders, late ones first"></picture><br><sub>Reminders: done, or later</sub></td>
   </tr>
   <tr>
@@ -23,7 +23,7 @@ weight, with a reminder when something is due. The app speaks French.
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/journal_sombre.png"><img src="test/golden/goldens/journal_clair.png" width="220" alt="Journal: symptoms noted between two visits, with a photo"></picture><br><sub>Symptoms, for the vet</sub></td>
   </tr>
   <tr>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/urgence_sombre.png"><img src="test/golden/goldens/urgence_clair.png" width="220" alt="Emergency page: the vet, the vet on duty, the poison centers"></picture><br><sub>Emergency: whom to call</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/urgence_sombre.png"><img src="test/golden/goldens/urgence_clair.png" width="220" alt="Emergency page: the number to call now, in red, then what to say"></picture><br><sub>Emergency: whom to call</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/aliments_sombre.png"><img src="test/golden/goldens/aliments_clair.png" width="220" alt="List of foods, each with an answer for dogs"></picture><br><sub>May they eat it?</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/traitements_sombre.png"><img src="test/golden/goldens/traitements_clair.png" width="220" alt="Treatments, with those under way first"></picture><br><sub>Treatments</sub></td>
   </tr>

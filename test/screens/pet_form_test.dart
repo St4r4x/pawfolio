@@ -106,7 +106,14 @@ Future<void> pumpApp(
 Future<void> openEditForm(WidgetTester tester) async {
   await tester.tap(find.text('Rex'));
   await tester.pumpAndSettle();
-  await tester.tap(find.byTooltip('Modifier Rex'));
+  await editFromPage(tester);
+}
+
+/// From the page of the pet.
+Future<void> editFromPage(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Autres actions'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Modifier Rex'));
   await tester.pumpAndSettle();
 }
 
@@ -251,8 +258,7 @@ void main() {
     // Two years and a half, not two years from today.
     expect(repo.updated?.birthDate, birthDate);
 
-    await tester.tap(find.byTooltip('Modifier Rex'));
-    await tester.pumpAndSettle();
+    await editFromPage(tester);
     await tester.enterText(find.widgetWithText(TextField, '2'), '');
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();

@@ -137,7 +137,8 @@ void main() {
   testWidgets('a pet is kept in memory from its form, and brought back', (tester) async {
     await open(tester, [_pet('p1', 'Rex'), mia]);
     await tap(tester, find.text('Rex'));
-    await tap(tester, find.byTooltip('Modifier Rex'));
+    await tap(tester, find.byTooltip('Autres actions'));
+    await tap(tester, find.text('Modifier Rex'));
     await tap(tester, find.text('Garder en souvenir'));
     expect(find.text('En souvenir de Rex'), findsOneWidget);
     await tap(tester, find.text('Enregistrer').last);
@@ -146,18 +147,19 @@ void main() {
     expect(find.text('Enregistrer'), findsNothing);
     expect(pets.pets.first.diedOn, isNotNull);
     expect(find.textContaining('Décédé le'), findsOneWidget);
-    expect(find.text('Faire garder Rex'), findsNothing);
+    expect(find.text('Faire garder'), findsNothing);
 
     await tap(tester, find.text('En souvenir'));
     await tap(tester, find.text('Reprendre ses rappels'));
     expect(pets.pets.first.diedOn, isNull);
     expect(find.text('Rex est de retour parmi tes animaux'), findsOneWidget);
-    expect(find.text('Faire garder Rex'), findsOneWidget);
+    expect(find.text('Faire garder'), findsOneWidget);
   });
 
   testWidgets('leaving the memory sheet leaves the form open', (tester) async {
     await open(tester, [_pet('p1', 'Rex')], at: '/pets/p1');
-    await tap(tester, find.byTooltip('Modifier Rex'));
+    await tap(tester, find.byTooltip('Autres actions'));
+    await tap(tester, find.text('Modifier Rex'));
     await tap(tester, find.text('Garder en souvenir'));
     await tap(tester, find.byTooltip('Fermer').last);
     expect(find.text('Modifier Rex'), findsOneWidget);

@@ -16,7 +16,7 @@ import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
-import 'package:pawfolio/screens/pet_detail/widgets/more_records_card.dart';
+import 'package:pawfolio/screens/pet_detail/widgets/daily_card.dart';
 import 'package:pawfolio/screens/records/journal_screen.dart';
 
 import '../due_item.dart';
@@ -41,7 +41,7 @@ JournalEntry _entry(
 
 /// The way to it from the pet's page.
 final _card = find.descendant(
-  of: find.byType(MoreRecordsCard),
+  of: find.byType(DailyCard),
   matching: find.text('Journal'),
 );
 
@@ -210,7 +210,7 @@ void main() {
 
   testWidgets('the page of the pet leads to it, and tells the last entry', (tester) async {
     await open(tester, at: '/pets/p1');
-    expect(find.text('Symptômes et observations, pour ton véto'), findsOneWidget);
+    expect(_card, findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     records = FakeRecords(journal: [_entry('j1', Symptom.itching, daysAgo: 1)]);

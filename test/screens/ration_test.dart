@@ -223,7 +223,7 @@ void main() {
 
   testWidgets("the pet's page leads to it, for a dog or a cat", (tester) async {
     await open(tester, at: '/pets/p1');
-    expect(find.text('Combien lui donner chaque jour'), findsOneWidget);
+    expect(find.text('Ration'), findsOneWidget);
     records = FakeRecords(weights: [_weight(32)], rations: [_dry]);
     await open(tester, at: '/pets/p1');
     await tap(tester, '400\u00a0g de croquettes par jour');

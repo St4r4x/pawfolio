@@ -39,7 +39,6 @@ void main() {
     expect(find.text('RDV'), findsOneWidget);
     // It is too early to do anything about the last one.
     expect(find.text('Fait'), findsNWidgets(2));
-    expect(find.text('Reporter'), findsNWidgets(2));
   });
 
   testWidgets('lists overdue reminders first, in their own section', (tester) async {

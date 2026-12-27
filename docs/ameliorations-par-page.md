@@ -3,6 +3,33 @@
 Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier. 🗄️ = demande une mise à jour de la
 base. Rien ici ne coûte d'argent.
 
+# Point design, après la 1.13.0
+
+Les pages ont grandi à chaque lot : la fiche d'un animal faisait près de quatre écrans, et tout y
+était en couleur. Trois lots, sans toucher à la base.
+
+## Lot 1 : les trois pages qu'on ouvre le plus. **Fait**
+
+- **Urgence** : un seul numéro en rouge, le bon selon l'heure, puis quoi dire au téléphone. Le
+  poison, un autre véto et un animal perdu ont chacun leur page.
+- **Fiche d'un animal** : photo moins haute, avec son nom dessus, et quatre groupes : sa santé, au
+  quotidien, son identité, pratique. L'historique garde trois lignes et a sa page.
+- **Rappels** : la même ligne partout, « Fait » au bout, et un toucher pour tout le reste.
+- **Couleurs** : boutons et filtres neutres. La terracotta ne sert qu'à l'action principale, et le
+  rouge plein qu'à appeler à l'aide.
+
+## Lot 2 : les formulaires
+
+- Des champs qu'on voit sans les chercher, et « Plus de détails » pour ce qui sert rarement.
+- « Supprimer » loin de « Enregistrer ».
+- Un chevron en bout de ligne seulement quand une page s'ouvre.
+
+## Lot 3 : le reste
+
+- **Profil** en sous-pages : notifications, foyer, données, compte.
+- **Vétos** : deux actions par carte, les autres dans un menu.
+- **Ordinateur** : une colonne centrée au lieu de toute la largeur.
+
 # Troisième revue, après la 1.10.0
 
 À partir des captures, du code et des signalements reçus : aucun plantage à ce jour. 🗄️ demande

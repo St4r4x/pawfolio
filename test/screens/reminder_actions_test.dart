@@ -99,6 +99,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// From what a tap on the line [title] opens.
+  Future<void> postpone(WidgetTester tester, [String title = 'Rage']) async {
+    await tap(tester, title);
+    await tap(tester, 'Reporter');
+  }
+
   testWidgets('from the home screen, two taps deal with a late vaccination', (tester) async {
     final vibrations = <Object?>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
@@ -184,7 +190,7 @@ void main() {
     ) async {
       await pump(tester, const RemindersScreen());
 
-      await tap(tester, 'Reporter');
+      await postpone(tester);
       expect(find.text(capitalized(weekdayDate(inDays(days)))), findsOneWidget);
       await tap(tester, choice);
 
@@ -200,14 +206,14 @@ void main() {
 
   testWidgets('"Reporter" accepts any later date', (tester) async {
     await pump(tester, const RemindersScreen());
-    await tap(tester, 'Reporter');
+    await postpone(tester);
     await tap(tester, 'À une autre date');
     // The calendar opens a week from now.
     await tap(tester, 'OK');
     expect(records.vaccinations.snoozes, [('v1', inDays(7))]);
 
     // Changing one's mind changes nothing.
-    await tap(tester, 'Reporter');
+    await postpone(tester);
     await tap(tester, 'À une autre date');
     await tap(tester, 'Annuler');
     expect(records.vaccinations.snoozes, hasLength(1));
@@ -217,7 +223,7 @@ void main() {
     records.vaccinations.failure = Exception('PGRST301');
     await pump(tester, const RemindersScreen());
 
-    await tap(tester, 'Reporter');
+    await postpone(tester);
     await tap(tester, "D'un jour");
 
     expect(find.text('Une erreur est survenue, réessaie.'), findsOneWidget);
@@ -247,7 +253,7 @@ void main() {
       ];
       await pump(tester, const RemindersScreen());
 
-      await tap(tester, 'Reporter');
+      await postpone(tester, 'Pesée');
       await tap(tester, "D'une semaine");
       expect(pets.postponed, [('p1', inDays(7))]);
       expect(records.treatments.snoozes, isEmpty);
@@ -357,8 +363,10 @@ void main() {
     await pump(tester, const RemindersScreen());
 
     expect(find.text('Fait'), findsNothing);
+    await tap(tester, 'Contrôle');
     expect(find.text('Reporter'), findsNothing);
-    await tap(tester, 'Modifier');
+    await tester.tap(find.text('Modifier').last);
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Contrôle annuel');
     await tap(tester, 'Enregistrer');
 

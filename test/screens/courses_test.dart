@@ -467,8 +467,11 @@ void main() {
       );
       expect(tile, findsWidgets);
       expect(find.textContaining('il en reste pour 4 jours'), findsOneWidget);
+      await tester.tap(find.text('Amoxicilline à racheter'));
+      await tester.pumpAndSettle();
       expect(find.text('Reporter'), findsNothing);
-      await tap(tester, 'Racheté');
+      await tester.tap(find.text('Racheté').last);
+      await tester.pumpAndSettle();
       expect(find.text('Amoxicilline racheté'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '100');
       await tap(tester, 'Enregistrer');
@@ -571,20 +574,25 @@ void main() {
     testWidgets('takes one tap, and can be taken back', (tester) async {
       records.treatments.rows.add(course());
       await pump(tester, const RemindersScreen());
-      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 8\u00a0h"), findsOneWidget);
       // Nothing to put off: the next one comes anyway.
+      await tester.tap(find.textContaining('Amoxicilline'));
+      await tester.pumpAndSettle();
+      expect(find.text('Modifier le traitement'), findsOneWidget);
       expect(find.text('Reporter'), findsNothing);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
 
       await tap(tester, 'Donné');
       expect(records.treatments.rows.single.given.keys, {(day: inDays(0), number: 0)});
       expect(find.text("Amoxicilline : c'est noté pour Rex."), findsOneWidget);
       // It is 9 o'clock: too early for this evening's.
-      expect(find.text("Rex · aujourd'hui à 20\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 20\u00a0h"), findsOneWidget);
       expect(find.text('Donné'), findsNothing);
 
       await tap(tester, 'Annuler');
       expect(records.treatments.rows.single.given, isEmpty);
-      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 8\u00a0h"), findsOneWidget);
     });
 
     testWidgets('says who gave it first, with nothing to take back', (tester) async {
@@ -600,7 +608,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Annuler'), findsNothing);
-      expect(find.text("Rex · aujourd'hui à 20\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 20\u00a0h"), findsOneWidget);
     });
 
     testWidgets('of last night is late until this morning\'s', (tester) async {
@@ -672,7 +680,7 @@ void main() {
       records.treatments.failure = Exception('boom');
 
       await tap(tester, 'Donné');
-      expect(find.text("Rex · aujourd'hui à 8\u00a0h"), findsOneWidget);
+      expect(find.text("Rex · à 8\u00a0h"), findsOneWidget);
       expect(find.text("Amoxicilline : c'est noté pour Rex."), findsNothing);
       expect(find.byType(SnackBar), findsOneWidget);
     });
