@@ -224,7 +224,7 @@ void main() {
 
   test('a pet is summed up, without reminders once it is gone', () {
     final all = records(
-      reminders: [dueItem('Rage', DateTime(2026, 12, 20)), dueItem('Milbemax', _now)],
+      reminders: [dueItem('Rage', inDays(-4)), dueItem('Milbemax', inDays(0))],
       weights: [
         WeightEntry(id: 'w1', petId: 'p1', recordedAt: DateTime(2026, 12, 23), weightKg: 0.85),
       ],
