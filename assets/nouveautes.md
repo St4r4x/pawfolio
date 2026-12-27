@@ -1,3 +1,10 @@
+# 1.12.0
+- **Soins courants** : griffes, brossage, dents, litière… Choisis à quel rythme, et coche d'un toucher quand c'est fait.
+- **Repas et sorties** : un toucher quand il a mangé ou qu'il est sorti, et tout le foyer sait à quelle heure et qui s'en est occupé.
+- **Il a déjà mangé** : si quelqu'un vient de le nourrir, Pawfolio te le dit avant de noter un autre repas.
+- **Ne plus me le rappeler** : garde le doigt sur un rappel pour l'arrêter. « Annuler » le fait revenir.
+- **Un journal plus clair** : chaque symptôme a son icône.
+
 # 1.11.0
 - **Prise oubliée** : si personne ne l'a cochée, elle est redite une demi-heure après. Ça se règle dans Profil.
 - **Maladies chroniques** : note-les sur sa fiche. Elles s'affichent dans « Urgence », sur la fiche de garde et dans le PDF pour le véto.

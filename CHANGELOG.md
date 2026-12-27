@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-27
+
 ### Added
 - "Soins courants": nails, brushing, teeth, ears, a bath, the litter box or anything else, as
   often as chosen, among the reminders. One tap says it is done, and who did it last is shown. One
