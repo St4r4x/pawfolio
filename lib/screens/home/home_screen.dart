@@ -7,12 +7,14 @@ import 'package:go_router/go_router.dart';
 import '../../app_updates.dart';
 import '../../data/tips.dart';
 import '../../formatting.dart';
+import '../../insights.dart';
 import '../../models/pet.dart';
 import '../../providers/app_version_provider.dart';
 import '../../providers/calendar_feed_provider.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
+import '../../providers/pet_records_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/push_provider.dart';
 import '../../providers/reminders_provider.dart';
@@ -25,12 +27,16 @@ import '../../widgets/foods_tile.dart';
 import '../../widgets/home_screen_hint.dart';
 import '../../widgets/large_text.dart';
 import '../../widgets/load_error.dart';
+import '../../widgets/peek.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/push_tile.dart';
+import '../../widgets/quick_action.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
 import '../../widgets/whats_new.dart';
+import '../pet_detail/widgets/export_sheet.dart';
+import '../records/add_sheet.dart';
 import '../records/weight_form.dart';
 import '../reminders/widgets/reminder_tile.dart';
 import 'widgets/pet_form.dart';
@@ -481,6 +487,35 @@ class _Pets extends ConsumerWidget {
   );
 }
 
+/// What holding [pet] down shows.
+Peek _petPeek(BuildContext context, Pet pet) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final now = container.read(clockProvider)();
+  return Peek(
+    title: pet.name,
+    insights: readPetRecords(
+      container,
+      pet.id,
+    ).then((records) => petInsights(pet, records, now: now)),
+    actions: [
+      if (!pet.isInMemory) ...[
+        QuickAction(
+          Icons.monitor_weight_outlined,
+          'Peser',
+          () => showFormSheet(context, WeightForm(petId: pet.id)),
+        ),
+        QuickAction(Icons.add, 'Ajouter au carnet', () => showAddSheet(context, [pet])),
+      ],
+      QuickAction(Icons.ios_share, 'Partager le carnet', () => showExportSheet(context, pet)),
+      QuickAction(
+        Icons.edit_outlined,
+        'Modifier la fiche',
+        () => showFormSheet(context, PetForm(existing: pet)),
+      ),
+    ],
+  );
+}
+
 class _PetCard extends StatelessWidget {
   const _PetCard({required this.pet, required this.status});
 
@@ -490,47 +525,51 @@ class _PetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      child: InkWell(
-        onTap: () => context.push('/pets/${pet.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 150,
-              child: HeroMode(
-                // Opened from another tab, a pet's page has no visible card for
-                // its portrait to fly from.
-                enabled: TickerMode.valuesOf(context).enabled,
-                child: PetPortrait(pet: pet),
+    return Peekable(
+      options: 'Options de ${pet.name}',
+      peek: () => _petPeek(context, pet),
+      child: Card(
+        child: InkWell(
+          onTap: () => context.push('/pets/${pet.id}'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 150,
+                child: HeroMode(
+                  // Opened from another tab, a pet's page has no visible card for
+                  // its portrait to fly from.
+                  enabled: TickerMode.valuesOf(context).enabled,
+                  child: PetPortrait(pet: pet),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(pet.name, style: text.titleLarge),
-                  // One per line: side by side, they rarely fit in half a screen.
-                  for (final line in breedAndAge(pet)) Text(line, style: text.bodySmall),
-                  if (status case (:final urgency, :final label)) ...[
-                    const SizedBox(height: 10),
-                    StatusPill(urgency: urgency, label: label),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(pet.name, style: text.titleLarge),
+                    // One per line: side by side, they rarely fit in half a screen.
+                    for (final line in breedAndAge(pet)) Text(line, style: text.bodySmall),
+                    if (status case (:final urgency, :final label)) ...[
+                      const SizedBox(height: 10),
+                      StatusPill(urgency: urgency, label: label),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            // At the bottom of every card, however much the others have to say.
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-              child: TextButton.icon(
-                onPressed: () => showFormSheet(context, WeightForm(petId: pet.id)),
-                icon: const Icon(Icons.monitor_weight_outlined, size: 20),
-                label: Text('Peser', semanticsLabel: 'Peser ${pet.name}'),
+              // At the bottom of every card, however much the others have to say.
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                child: TextButton.icon(
+                  onPressed: () => showFormSheet(context, WeightForm(petId: pet.id)),
+                  icon: const Icon(Icons.monitor_weight_outlined, size: 20),
+                  label: Text('Peser', semanticsLabel: 'Peser ${pet.name}'),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -558,16 +597,20 @@ class _InMemory extends StatelessWidget {
       TileCard(
         tiles: [
           for (final pet in pets)
-            ListTile(
-              leading: PetAvatar(species: pet.species, radius: 22, photoUrl: pet.photoUrl),
-              title: Text(pet.name),
-              subtitle: Text(yearsLabel(pet)),
-              trailing: Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+            Peekable(
+              key: ValueKey(pet.id),
+              peek: () => _petPeek(context, pet),
+              child: ListTile(
+                leading: PetAvatar(species: pet.species, radius: 22, photoUrl: pet.photoUrl),
+                title: Text(pet.name),
+                subtitle: Text(yearsLabel(pet)),
+                trailing: Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                onTap: () => context.push('/pets/${pet.id}'),
               ),
-              onTap: () => context.push('/pets/${pet.id}'),
             ),
         ],
       ),

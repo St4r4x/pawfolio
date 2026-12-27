@@ -24,6 +24,7 @@ import 'package:pawfolio/providers/app_version_provider.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
+import 'package:pawfolio/providers/gesture_hint_provider.dart';
 import 'package:pawfolio/providers/google_accounts_provider.dart';
 import 'package:pawfolio/providers/household_provider.dart';
 import 'package:pawfolio/providers/offline_provider.dart';
@@ -442,7 +443,8 @@ GoRouter _router(String location) => GoRouter(
 /// To be called once, before the first screen is opened.
 Future<void> prepareSampleApp() async {
   // The profile screen reads the signed-in user straight from Supabase.
-  SharedPreferences.setMockInitialValues({});
+  // Whoever took these pictures knows how to slide a reminder.
+  SharedPreferences.setMockInitialValues({'gestures_known': true});
   await Supabase.initialize(
     url: 'https://example.supabase.co',
     anonKey: 'test',
@@ -464,13 +466,14 @@ Future<void> prepareSampleApp() async {
   }
 }
 
-/// Opens the page at [location], then taps [taps] one after the other.
+/// Opens the page at [location], taps [taps] one after the other, then does [gesture].
 Future<void> openSampleApp(
   WidgetTester tester,
   (String, List<Finder>) screen, {
   ThemeMode themeMode = ThemeMode.light,
   Size size = const Size(390, 844),
   double textScale = 1,
+  Gesture? gesture,
 }) async {
   final (location, taps) = screen;
   tester.view
@@ -502,6 +505,8 @@ Future<void> openSampleApp(
         copyDateProvider.overrideWithBuild(
           (ref, _) => location == _offline ? DateTime(2026, 12, 23, 18, 5) : null,
         ),
+        if (location == _firstTime)
+          gestureHintProvider.overrideWithBuild((ref, _) async => true),
         waitingProvider.overrideWithBuild((ref, _) => location == _offline ? 2 : 0),
         outboxReportsProvider.overrideWithBuild(
           (ref, _) async => [
@@ -560,15 +565,20 @@ Future<void> openSampleApp(
   );
   await tester.pumpAndSettle();
   for (final target in taps) {
-    // Lists only build what is near the screen.
-    if (target.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(target, 100, scrollable: _page, maxScrolls: 100);
-    }
-    await tester.ensureVisible(target);
-    await tester.pumpAndSettle();
+    await _reveal(tester, target);
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+  await gesture?.call(tester);
+}
+
+Future<void> _reveal(WidgetTester tester, Finder target) async {
+  // Lists only build what is near the screen.
+  if (target.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(target, 100, scrollable: _page, maxScrolls: 100);
+  }
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
 }
 
 /// What scrolls the whole screen. A text field scrolls too, but sideways.
@@ -598,6 +608,9 @@ const _heats = '/pets/nala/chaleurs';
 
 /// The home screen, without a connection.
 const _offline = '/?hors-ligne';
+
+/// The reminders, seen for the first time.
+const _firstTime = '/reminders?astuce';
 
 /// The home screen, back from where there was no connection.
 const _toCheck = '/?a-verifier';
@@ -646,6 +659,56 @@ final _miaTurningSix = Pet(
   birthDate: addMonths(inDays(0), -6 * 12),
 );
 
+/// What a finger does, besides tapping.
+typedef Gesture = Future<void> Function(WidgetTester tester);
+
+/// Stays on what is under [target].
+Gesture _hold(Finder target) => (tester) async {
+  if (target.hitTestable().evaluate().isEmpty) await _reveal(tester, target);
+  await tester.longPress(target);
+  await tester.pumpAndSettle();
+};
+
+/// Slides what is under [target] by [distance], and stays there.
+Gesture _slide(Finder target, double distance) => (tester) async {
+  if (target.hitTestable().evaluate().isEmpty) await _reveal(tester, target);
+  final finger = await tester.startGesture(tester.getCenter(target));
+  await finger.moveBy(Offset(30 * distance.sign, 0));
+  await finger.moveBy(Offset(distance, 0));
+  await tester.pumpAndSettle();
+};
+
+/// What shows once something is held down: where it is, and what to tap from there.
+final heldScreens = <String, ((String, List<Finder>), Gesture)>{
+  'geste_animal': (('/', []), _hold(_rex)),
+  'geste_poids': (
+    ('/', [_rex, find.text('Poids').first]),
+    _hold(find.textContaining('32,4 kg').last),
+  ),
+  'geste_document': (('/', [_rex, find.text('Documents')]), _hold(find.text('Ordonnance.pdf'))),
+  'geste_veto': (('/vets', []), _hold(find.text('Clinique des Lilas'))),
+};
+
+/// The same, with the date of the day in it.
+final datedHeldScreens = <String, ((String, List<Finder>), Gesture)>{
+  'geste_rappel': (('/reminders', []), _hold(find.text('Rage'))),
+};
+
+/// What shows behind a line on its way out.
+final slidScreens = <String, ((String, List<Finder>), Gesture)>{
+  'geste_fait': (('/reminders', []), _slide(find.text('Rage'), 170)),
+  'geste_reporter': (('/reminders', []), _slide(find.text('Rage'), -170)),
+  // Not far enough yet.
+  'geste_supprimer_a_peine': (
+    ('/', [_rex, find.text('Vaccins').first]),
+    _slide(find.text('Leptospirose'), -90),
+  ),
+  'geste_supprimer': (
+    ('/', [_rex, find.text('Vaccins').first]),
+    _slide(find.text('Leptospirose'), -170),
+  ),
+};
+
 /// Those that show today's date: no picture can be compared with them.
 final datedScreens = <String, (String, List<Finder>)>{
   'anniversaire': (_birthday, []),
@@ -681,6 +744,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'accueil_mis_a_jour': (_updated, []),
   'nouveautes': (_updated, [find.text('Pawfolio a été mis à jour')]),
   'rappels': ('/reminders', []),
+  'rappels_astuce': (_firstTime, []),
   'ajouter_rappel': ('/reminders', [find.byTooltip('Ajouter')]),
   'fiche': ('/', [_rex]),
   'fiche_chat': ('/', [find.text('Mia')]),

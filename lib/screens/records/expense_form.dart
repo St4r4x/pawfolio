@@ -11,6 +11,7 @@ import '../../widgets/date_field.dart';
 import '../../widgets/delete_record_button.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/price_field.dart';
+import 'record_deletion.dart';
 
 class ExpenseForm extends StatefulWidget {
   const ExpenseForm({required this.petId, this.existing, super.key});
@@ -71,14 +72,7 @@ class _ExpenseFormState extends State<ExpenseForm> {
       onSave: _save,
       footer: existing == null
           ? null
-          : DeleteRecordButton(
-              label: 'Supprimer cette dépense',
-              deletedMessage: 'Dépense supprimée',
-              onDelete: (container) =>
-                  container.read(expensesRepositoryProvider).delete(existing.id),
-              onRestore: (container) => container.read(expensesRepositoryProvider).create(existing),
-              refreshes: [expensesProvider(widget.petId)],
-            ),
+          : DeleteRecordButton(recordDeletion(existing)),
       fields: [
         LabeledField(
           label: 'Pour quoi',

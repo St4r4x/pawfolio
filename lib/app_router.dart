@@ -18,6 +18,7 @@ import 'screens/auth/signup_screen.dart';
 import 'screens/emergency/emergency_screen.dart';
 import 'screens/foods/foods_screen.dart';
 import 'screens/home/home_screen.dart';
+import 'screens/home/widgets/shortcut_listener.dart';
 import 'screens/lost/lost_pet_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/pet_detail/pet_detail_screen.dart';
@@ -127,7 +128,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/',
-                builder: (context, state) => const HomeScreen(),
+                builder: (context, state) => const ShortcutListener(child: HomeScreen()),
               ),
             ],
           ),

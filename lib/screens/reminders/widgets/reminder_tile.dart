@@ -3,12 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../formatting.dart';
+import '../../../insights.dart';
+import '../../../providers/clock_provider.dart';
+import '../../../providers/gesture_hint_provider.dart';
+import '../../../providers/pet_records_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
 import '../../../reminders.dart';
 import '../../../theme.dart';
 import '../../../widgets/large_text.dart';
+import '../../../widgets/peek.dart';
 import '../../../widgets/pet_avatar.dart';
+import '../../../widgets/quick_action.dart';
+import '../../../widgets/swipe_actions.dart';
+import '../../records/record_gestures.dart';
 import 'reminder_actions.dart';
 
 IconData reminderIcon(ReminderSource source) => switch (source) {
@@ -31,9 +39,17 @@ enum ReminderTileActions {
   all,
 }
 
-/// One reminder, with the pet it is about.
+/// One reminder, with the pet it is about. What its buttons do, sliding it does too, and
+/// holding it down says more.
 class ReminderTile extends ConsumerWidget {
-  const ReminderTile(this.item, {required this.actions, this.opensPet = true, super.key});
+  ReminderTile(this.item, {required this.actions, this.opensPet = true})
+    : super(
+        key: ValueKey((
+          item.source,
+          item.recordId,
+          item.dose == null ? null : (item.dose!.day, item.dose!.number),
+        )),
+      );
 
   final DueItem item;
   final ReminderTileActions actions;
@@ -43,6 +59,53 @@ class ReminderTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final canAct = actions != ReminderTileActions.none;
+    return SwipeActions(
+      // An appointment only has to be waited for.
+      toRight: canAct && item.isReady && !item.isAppointment ? doneAction(context, item) : null,
+      toLeft: canAct && item.canBePostponed ? postponeAction(context, item) : null,
+      onSwiped: () => ref.read(gestureHintProvider.notifier).close(),
+      child: Peekable(
+        peek: () => _peek(context, ProviderScope.containerOf(context, listen: false)),
+        child: _build(context, ref),
+      ),
+    );
+  }
+
+  Peek _peek(BuildContext context, ProviderContainer container) => Peek(
+    title: '${item.title}, ${item.petName}',
+    insights: readPetRecords(container, item.petId).then(
+      (records) => reminderInsights(
+        item,
+        records,
+        vets: vetNames(container),
+        unit: unitOf(container, item.petId),
+        now: container.read(clockProvider)(),
+      ),
+    ),
+    actions: [
+      if (item.isReady) doneAction(context, item),
+      if (item.canBePostponed) postponeAction(context, item),
+      if (_editLabel case final label?)
+        QuickAction(Icons.edit_outlined, label, () => editReminded(context, item)),
+      if (opensPet)
+        QuickAction(
+          Icons.pets_outlined,
+          'Voir ${item.petName}',
+          () => context.push('/pets/${item.petId}'),
+        ),
+    ],
+  );
+
+  /// What the record behind it is called. Null without one, or when "Modifier" is already
+  /// what its button says.
+  String? get _editLabel => switch (item.source) {
+    ReminderSource.vaccination => 'Modifier le vaccin',
+    ReminderSource.treatment || ReminderSource.stock => 'Modifier le traitement',
+    ReminderSource.vetVisit || ReminderSource.weighing => null,
+  };
+
+  Widget _build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final tone = StatusColors.of(context).forUrgency(item.status);

@@ -28,6 +28,7 @@ import '../../widgets/notes_field.dart';
 import '../../widgets/price_field.dart';
 import 'widgets/course_fields.dart';
 import 'widgets/stock_field.dart';
+import 'record_deletion.dart';
 
 class TreatmentForm extends ConsumerStatefulWidget {
   const TreatmentForm({required this.petId, this.existing, this.renews, super.key})
@@ -196,15 +197,7 @@ class _TreatmentFormState extends ConsumerState<TreatmentForm> {
       onSave: _save,
       footer: existing == null
           ? null
-          : DeleteRecordButton(
-              label: 'Supprimer ce traitement',
-              deletedMessage: 'Traitement supprimé',
-              onDelete: (container) =>
-                  container.read(treatmentsRepositoryProvider).delete(existing.id),
-              onRestore: (container) =>
-                  container.read(treatmentsRepositoryProvider).create(existing),
-              refreshes: [treatmentsProvider(widget.petId), upcomingRemindersProvider],
-            ),
+          : DeleteRecordButton(recordDeletion(existing)),
       fields: [
         LabeledField(
           label: 'Nom du traitement',

@@ -102,12 +102,14 @@ class _RationFormState extends ConsumerState<RationForm> {
       footer: existing == null
           ? null
           : DeleteRecordButton(
-              label: 'Supprimer sa ration',
-              deletedMessage: 'Ration supprimée',
-              onDelete: (container) =>
-                  container.read(rationsRepositoryProvider).delete(existing.petId),
-              onRestore: (container) => container.read(rationsRepositoryProvider).save(existing),
-              refreshes: [rationProvider(existing.petId)],
+              Deletion(
+                label: 'Supprimer sa ration',
+                done: 'Ration supprimée',
+                delete: (container) =>
+                    container.read(rationsRepositoryProvider).delete(existing.petId),
+                restore: (container) => container.read(rationsRepositoryProvider).save(existing),
+                refreshes: [rationProvider(existing.petId)],
+              ),
             ),
       fields: [
         LabeledField(

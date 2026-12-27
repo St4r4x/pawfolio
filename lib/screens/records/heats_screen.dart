@@ -15,6 +15,7 @@ import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
 import 'heat_form.dart';
+import 'record_gestures.dart';
 import 'records_scaffold.dart';
 
 /// When a female was in heat, what to watch for, and for a dog, when the next one is due.
@@ -52,12 +53,15 @@ class HeatsScreen extends ConsumerWidget {
             TileCard(
               tiles: [
                 for (final heat in heats)
-                  RecordTile(
-                    icon: Icons.female,
-                    title: capitalized(heat.periodLabel(now: ref.watch(clockProvider)())),
-                    details: [?heat.lengthLabel, ?heat.notes],
-                    maxLines: null,
-                    onEdit: () => showFormSheet(context, HeatForm(petId: petId, existing: heat)),
+                  RecordGestures(
+                    heat,
+                    child: RecordTile(
+                      icon: Icons.female,
+                      title: capitalized(heat.periodLabel(now: ref.watch(clockProvider)())),
+                      details: [?heat.lengthLabel, ?heat.notes],
+                      maxLines: null,
+                      onEdit: () => editRecord(context, heat),
+                    ),
                   ),
               ],
             ),

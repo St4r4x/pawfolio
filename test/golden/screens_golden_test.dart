@@ -15,14 +15,14 @@ import 'sample_app.dart';
 void main() {
   setUpAll(prepareSampleApp);
 
-  for (final MapEntry(key: name, value: screen) in sampleScreens.entries) {
+  void picture(String name, (String, List<Finder>) screen, [Gesture? gesture]) {
     for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
       final mode = themeMode == ThemeMode.light ? 'clair' : 'sombre';
       testWidgets('$name, $mode', skip: !Platform.isLinux, (tester) async {
         // Tests replace shadows with solid shapes unless told otherwise.
         debugDisableShadows = false;
         try {
-          await openSampleApp(tester, screen, themeMode: themeMode);
+          await openSampleApp(tester, screen, themeMode: themeMode, gesture: gesture);
 
           await expectLater(
             find.byType(MaterialApp),
@@ -34,5 +34,13 @@ void main() {
         }
       });
     }
+  }
+
+  for (final MapEntry(key: name, value: screen) in sampleScreens.entries) {
+    picture(name, screen);
+  }
+  for (final MapEntry(key: name, value: (screen, gesture))
+      in {...heldScreens, ...slidScreens}.entries) {
+    picture(name, screen, gesture);
   }
 }

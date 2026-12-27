@@ -10,15 +10,9 @@ import '../../../models/treatment.dart';
 import '../../../providers/pet_records_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../weights.dart';
-import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/record_tile.dart';
-import '../../records/heat_form.dart';
-import '../../records/journal_form.dart';
-import '../../records/treatment_form.dart';
-import '../../records/vaccination_form.dart';
-import '../../records/vet_visit_form.dart';
-import '../../records/weight_form.dart';
+import '../../records/record_gestures.dart';
 
 enum _Kind {
   vaccination('Vaccins', Icons.vaccines_outlined),
@@ -34,7 +28,7 @@ enum _Kind {
   final IconData icon;
 }
 
-typedef _Entry = ({_Kind kind, DateTime date, String title, List<String> details, Widget form});
+typedef _Entry = ({_Kind kind, DateTime date, String title, List<String> details, Object record});
 
 /// Everything done for a pet so far, most recent first, grouped by year.
 /// Tapping a line opens it for editing.
@@ -50,7 +44,6 @@ class PetHistory extends StatefulWidget {
 
 /// Everything done for [pet] so far, most recent first.
 List<_Entry> _pastEntries(Pet pet, PetRecords records) {
-  final petId = pet.id;
   String? documentCount(DocumentSource source, String id) =>
       documentCountLabel(records.documents, (source: source, id: id));
 
@@ -66,7 +59,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
           ?vaccination.notes,
           ?documentCount(DocumentSource.vaccination, vaccination.id),
         ],
-        form: VaccinationForm(petId: petId, existing: vaccination),
+        record: vaccination,
       ),
     for (final treatment in records.treatments)
       (
@@ -81,7 +74,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
           ?treatment.notes,
           ?documentCount(DocumentSource.treatment, treatment.id),
         ],
-        form: TreatmentForm(petId: petId, existing: treatment),
+        record: treatment,
       ),
     for (final visit in records.vetVisits)
       (
@@ -94,7 +87,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
           ?visit.notes,
           ?documentCount(DocumentSource.vetVisit, visit.id),
         ],
-        form: VetVisitForm(petId: petId, existing: visit),
+        record: visit,
       ),
     for (final weight in records.weights)
       (
@@ -102,7 +95,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
         date: weight.recordedAt,
         title: WeightUnit.of(pet.species).label(weight.weightKg),
         details: ['Poids'],
-        form: WeightForm(petId: petId, existing: weight),
+        record: weight,
       ),
     for (final entry in records.journal)
       (
@@ -110,7 +103,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
         date: entry.date,
         title: entry.symptom.label,
         details: ['Journal', ?entry.notes, ?documentCount(DocumentSource.journal, entry.id)],
-        form: JournalForm(petId: petId, existing: entry),
+        record: entry,
       ),
     for (final heat in records.heats)
       (
@@ -118,7 +111,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
         date: heat.startedOn,
         title: 'Chaleurs',
         details: [?heat.lengthLabel, ?heat.notes],
-        form: HeatForm(petId: petId, existing: heat),
+        record: heat,
       ),
   ];
   return entries.where((entry) => daysUntil(entry.date) <= 0).toList()
@@ -215,14 +208,18 @@ class _ByYear extends StatelessWidget {
             ),
           ),
           TileCard(
+            key: ValueKey(year),
             tiles: [
               for (final entry in entries)
-                RecordTile(
-                  icon: entry.kind.icon,
-                  title: entry.title,
-                  details: entry.details,
-                  date: dayMonth(entry.date),
-                  onEdit: () => showFormSheet(context, entry.form),
+                RecordGestures(
+                  entry.record,
+                  child: RecordTile(
+                    icon: entry.kind.icon,
+                    title: entry.title,
+                    details: entry.details,
+                    date: dayMonth(entry.date),
+                    onEdit: () => editRecord(context, entry.record),
+                  ),
                 ),
             ],
           ),

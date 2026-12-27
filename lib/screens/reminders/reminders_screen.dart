@@ -18,6 +18,7 @@ import '../../widgets/notices_question.dart';
 import '../../widgets/record_tile.dart';
 import '../home/widgets/pet_form.dart';
 import '../records/add_sheet.dart';
+import 'widgets/gesture_hint.dart';
 import 'widgets/reminder_actions.dart';
 import 'widgets/reminder_calendar.dart';
 import 'widgets/reminder_tile.dart';
@@ -139,6 +140,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const NoticesBlocked(margin: EdgeInsets.only(bottom: 20)),
+              const GestureHint(margin: EdgeInsets.only(bottom: 20)),
               if (options.length > 2)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
@@ -150,9 +152,12 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                 ),
             ],
           );
-          return _calendar
-              ? ReminderCalendar(shown, header: header)
-              : _ReminderList(shown, header: header);
+          return RefreshIndicator(
+            onRefresh: () => ref.refresh(upcomingRemindersProvider.future),
+            child: _calendar
+                ? ReminderCalendar(shown, header: header)
+                : _ReminderList(shown, header: header),
+          );
         },
       ),
     );
@@ -189,6 +194,8 @@ class _ReminderList extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 28),
               child: TileCard(
+                // The sections above it come and go.
+                key: ValueKey(urgency),
                 tiles: [
                   for (final item in section)
                     ReminderTile(

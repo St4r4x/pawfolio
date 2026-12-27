@@ -16,4 +16,11 @@
         <item quantity="one">et %d autre</item>
         <item quantity="other">et %d autres</item>
     </plurals>
+    <!-- Under the app's icon, held down: short, then where there is more room. -->
+    <string name="shortcut_emergency">Urgence</string>
+    <string name="shortcut_emergency_long">Urgence : qui appeler</string>
+    <string name="shortcut_weigh">Peser</string>
+    <string name="shortcut_weigh_long">Noter une pesée</string>
+    <string name="shortcut_add">Ajouter</string>
+    <string name="shortcut_add_long">Ajouter au carnet</string>
 </resources>

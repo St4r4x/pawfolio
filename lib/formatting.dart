@@ -39,6 +39,25 @@ String pastDayLabel(DateTime day, {TimeOfDay? time, DateTime? now}) => withTime(
   time,
 );
 
+/// "il y a 8 mois", "hier", "dans 12 jours": how far away [day] is, in the largest unit that
+/// says enough.
+String fromNowLabel(DateTime day, {DateTime? now}) {
+  final days = daysUntil(day, now: now);
+  final length = switch (days.abs()) {
+    < 45 && final days => '$days jours',
+    > 350 && < 381 => '1 an',
+    < 700 && final days => '${(days / 30.4).round()} mois',
+    final days => '${(days / 365.25).round()} ans',
+  };
+  return switch (days) {
+    0 => "aujourd'hui",
+    1 => 'demain',
+    -1 => 'hier',
+    < 0 => 'il y a $length',
+    _ => 'dans $length',
+  };
+}
+
 /// "Rex, Mia et Noisette"
 String listLabel(List<String> labels) => labels.length < 2
     ? labels.join()

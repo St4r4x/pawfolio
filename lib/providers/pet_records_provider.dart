@@ -89,6 +89,17 @@ Future<T> _unlessUnreachable<T>(Future<T> records, T nothing) async {
   }
 }
 
+/// What [petRecordsProvider] has to say, for something that only needs it once.
+Future<PetRecords> readPetRecords(ProviderContainer container, String petId) async {
+  // Nobody may be watching it, and it only goes on loading for someone.
+  final records = container.listen(petRecordsProvider(petId).future, (_, _) {});
+  try {
+    return await records.read();
+  } finally {
+    records.close();
+  }
+}
+
 /// Loads a pet's records again, after an error or a pull to refresh.
 void refreshPetRecords(WidgetRef ref, String petId) {
   ref.invalidate(vaccinationsProvider(petId));

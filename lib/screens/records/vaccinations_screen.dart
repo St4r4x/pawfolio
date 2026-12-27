@@ -13,6 +13,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
+import 'record_gestures.dart';
 import 'records_scaffold.dart';
 import 'vaccination_form.dart';
 
@@ -46,20 +47,22 @@ class VaccinationsScreen extends ConsumerWidget {
           header: PendingReminders(petId: petId, source: ReminderSource.vaccination),
           tiles: [
             for (final vaccination in vaccinations)
-              RecordTile(
-                icon: Icons.vaccines_outlined,
-                title: vaccination.name,
-                details: [
-                  'Fait le ${shortDate(vaccination.dateAdministered)}',
-                  if (vaccination.nextDueDate case final due? when !inMemory)
-                    'rappel le ${shortDate(due)}',
-                  ?vetNames[vaccination.vetId],
-                  if (vaccination.price case final price?) priceLabel(price),
-                  ?vaccination.notes,
-                  ?documentCountLabel(documents, (source: DocumentSource.vaccination, id: vaccination.id)),
-                ],
-                onEdit: () =>
-                    showFormSheet(context, VaccinationForm(petId: petId, existing: vaccination)),
+              RecordGestures(
+                vaccination,
+                child: RecordTile(
+                  icon: Icons.vaccines_outlined,
+                  title: vaccination.name,
+                  details: [
+                    'Fait le ${shortDate(vaccination.dateAdministered)}',
+                    if (vaccination.nextDueDate case final due? when !inMemory)
+                      'rappel le ${shortDate(due)}',
+                    ?vetNames[vaccination.vetId],
+                    if (vaccination.price case final price?) priceLabel(price),
+                    ?vaccination.notes,
+                    ?documentCountLabel(documents, (source: DocumentSource.vaccination, id: vaccination.id)),
+                  ],
+                  onEdit: () => editRecord(context, vaccination),
+                ),
               ),
           ],
         ),

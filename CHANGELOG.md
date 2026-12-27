@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- A reminder slides to the right once it is done, or to the left for later. A record slides to
+  the left to be deleted, with "Annuler" for a few seconds, and an old treatment to the right to
+  start it again. The reminders page says so once.
+- Holding down a reminder, a record, a pet, a document or a vet lifts it off the page: more about
+  it, such as when it was last done or how the weight changed, and everything that can be done.
+- On Android, holding the app's icon down leads to "Urgence", "Peser" or "Ajouter". The web
+  version, once installed on Android, has "Urgence" and "Rappels".
+- The months of the calendar turn with a finger, and the pages of a pet's record are pulled down
+  to load them again.
+
+### Changed
+- A line that goes away closes up, and opens where it was when it comes back.
+
 ## [1.9.0] - 2026-12-26
 
 ### Added

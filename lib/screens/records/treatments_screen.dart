@@ -12,7 +12,9 @@ import '../../reminders.dart';
 import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/quick_action.dart';
 import '../../widgets/record_tile.dart';
+import 'record_gestures.dart';
 import 'records_scaffold.dart';
 import 'treatment_form.dart';
 import 'widgets/course_tile.dart';
@@ -40,8 +42,6 @@ class TreatmentsScreen extends ConsumerWidget {
           subtitle: 'Ajoute le premier traitement avec le bouton ci-dessous.',
         ),
         builder: (treatments) {
-          void edit(Treatment treatment) =>
-              showFormSheet(context, TreatmentForm(petId: petId, existing: treatment));
           String? documentCount(Treatment treatment) =>
               documentCountLabel(documents, (source: DocumentSource.treatment, id: treatment.id));
           bool isUnderWay(Treatment treatment) => !inMemory && treatment.isUnderWay();
@@ -64,6 +64,8 @@ class TreatmentsScreen extends ConsumerWidget {
                 final due? => reminderUrgency(due) == ReminderUrgency.later,
                 null => true,
               };
+          void repeat(Treatment treatment) =>
+              showFormSheet(context, TreatmentForm(petId: petId, renews: treatment));
           return RecordList(
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,14 +80,17 @@ class TreatmentsScreen extends ConsumerWidget {
                     title: 'En cours',
                     tiles: [
                       for (final course in underWay)
-                        CourseTile(
+                        RecordGestures(
                           course,
-                          details: [
-                            if (course.price case final price?) priceLabel(price),
-                            ?course.notes,
-                            ?documentCount(course),
-                          ],
-                          onEdit: () => edit(course),
+                          child: CourseTile(
+                            course,
+                            details: [
+                              if (course.price case final price?) priceLabel(price),
+                              ?course.notes,
+                              ?documentCount(course),
+                            ],
+                            onEdit: () => editRecord(context, course),
+                          ),
                         ),
                     ],
                     next: history,
@@ -94,32 +99,35 @@ class TreatmentsScreen extends ConsumerWidget {
             ),
             tiles: [
               for (final treatment in past)
-                RecordTile(
-                  icon: Icons.medication_outlined,
-                  title: treatment.name,
-                  details: [
-                    treatmentTypeLabels[treatment.type] ?? treatment.type,
-                    ?treatment.amount,
-                    treatment.isCourse
-                        ? treatment.periodLabel
-                        : 'fait le ${shortDate(treatment.dateGiven)}',
-                    if (treatment.nextDueDate case final due? when !inMemory)
-                      'rappel le ${shortDate(due)}',
-                    if (treatment.price case final price?) priceLabel(price),
-                    ?treatment.notes,
-                    ?documentCount(treatment),
-                  ],
-                  onEdit: () => edit(treatment),
-                  action: canRepeat(treatment)
-                      ? TextButton.icon(
-                          onPressed: () => showFormSheet(
-                            context,
-                            TreatmentForm(petId: petId, renews: treatment),
-                          ),
-                          icon: const Icon(Icons.replay, size: 18),
-                          label: Text('Refaire', semanticsLabel: 'Refaire ${treatment.name}'),
-                        )
+                RecordGestures(
+                  treatment,
+                  repeat: canRepeat(treatment)
+                      ? QuickAction(Icons.replay, 'Refaire', () => repeat(treatment))
                       : null,
+                  child: RecordTile(
+                    icon: Icons.medication_outlined,
+                    title: treatment.name,
+                    details: [
+                      treatmentTypeLabels[treatment.type] ?? treatment.type,
+                      ?treatment.amount,
+                      treatment.isCourse
+                          ? treatment.periodLabel
+                          : 'fait le ${shortDate(treatment.dateGiven)}',
+                      if (treatment.nextDueDate case final due? when !inMemory)
+                        'rappel le ${shortDate(due)}',
+                      if (treatment.price case final price?) priceLabel(price),
+                      ?treatment.notes,
+                      ?documentCount(treatment),
+                    ],
+                    onEdit: () => editRecord(context, treatment),
+                    action: canRepeat(treatment)
+                        ? TextButton.icon(
+                            onPressed: () => repeat(treatment),
+                            icon: const Icon(Icons.replay, size: 18),
+                            label: Text('Refaire', semanticsLabel: 'Refaire ${treatment.name}'),
+                          )
+                        : null,
+                  ),
                 ),
             ],
           );

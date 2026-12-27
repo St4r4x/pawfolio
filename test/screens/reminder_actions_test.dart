@@ -59,7 +59,7 @@ void main() {
       ],
       vetVisits: [VetVisit(id: 'r1', petId: 'p1', visitDate: inDays(3), reason: 'Contrôle')],
     );
-    reminders = [dueItem('Rage', due)];
+    reminders = [dueItem('Rage', due, recordId: 'v1')];
     reminderFetches = 0;
     pets = _FakePets();
   });

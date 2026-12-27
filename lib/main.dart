@@ -22,6 +22,7 @@ import 'providers/reminders_widget_provider.dart';
 import 'providers/resume_refresh_provider.dart';
 import 'providers/theme_mode_provider.dart';
 import 'providers/closed_app_provider.dart';
+import 'shortcuts.dart';
 import 'supabase_config.dart';
 import 'theme.dart';
 import 'widgets/notices_question.dart';
@@ -58,6 +59,11 @@ Future<void> _start() async {
           onOpen: (subject) =>
               open(NoticeTap.parse(action: NoticeAction.done.name, payload: subject)),
         );
+    await listenToShortcuts((shortcut) {
+      // Above the home screen, which is where going back leads.
+      container.read(appRouterProvider).go('/');
+      container.read(shortcutProvider.notifier).set(shortcut);
+    });
   }
   runApp(UncontrolledProviderScope(container: container, child: const PawfolioApp()));
 }

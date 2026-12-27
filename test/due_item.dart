@@ -8,7 +8,7 @@ DueItem dueItem(
   String petId = 'p1',
   String petName = 'Rex',
   ReminderSource source = ReminderSource.vaccination,
-  String recordId = 'v1',
+  String? recordId,
   TimeOfDay? time,
   String? amount,
 }) => DueItem(
@@ -17,7 +17,7 @@ DueItem dueItem(
   label: label,
   dueDate: dueDate,
   source: source,
-  recordId: recordId,
+  recordId: recordId ?? '$petId, $label, $dueDate',
   time: time,
   amount: amount,
 );

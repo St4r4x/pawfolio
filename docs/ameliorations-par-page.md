@@ -3,6 +3,19 @@
 Effort : 🟢 petit · 🟡 moyen · 🔴 gros. ⭐ = à faire en premier. 🗄️ = demande une mise à jour de la
 base. Rien ici ne coûte d'argent.
 
+# Gestes, après la 1.9.0
+
+- 🟡 Glisser un rappel : à droite « Fait », à gauche « Reporter ». **Fait**, expliqué une fois en
+  haut de Rappels.
+- 🟡 Glisser une ligne du carnet vers la gauche pour la supprimer, avec « Annuler ». **Fait.**
+  Un document, qui ne se récupère pas, demande confirmation.
+- 🟡 Garder le doigt sur un rappel, une ligne du carnet, un animal, un document ou un véto : ce
+  qu'il y a à savoir, et tout ce qu'on peut faire. **Fait.**
+- 🟢 Tourner les mois du calendrier avec le doigt, tirer une page du carnet pour l'actualiser, voir
+  les lignes se refermer. **Fait.**
+- 🟢 Garder le doigt sur l'icône de l'application : Urgence, Peser, Ajouter. **Fait** sur Android.
+  L'iPhone ne le permet pas à une application installée depuis Safari.
+
 # Deuxième revue, après la 1.4.0
 
 À partir des captures, du code et de l'essai sur un Android virtuel. Ce qui n'est pas marqué

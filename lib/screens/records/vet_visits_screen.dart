@@ -13,6 +13,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/record_tile.dart';
+import 'record_gestures.dart';
 import 'records_scaffold.dart';
 import 'vet_visit_form.dart';
 
@@ -42,20 +43,23 @@ class VetVisitsScreen extends ConsumerWidget {
           subtitle: 'Ajoute le premier rendez-vous avec le bouton ci-dessous.',
         ),
         builder: (visits) {
-          Widget tile(VetVisit visit) => RecordTile(
-            icon: Icons.medical_services_outlined,
-            title: visit.reason,
-            details: [
-              withTime(shortDate(visit.visitDate), visit.time),
-              if (visit.price case final price?) priceLabel(price),
-              ?vetNames[visit.vetId],
-              if (visit.isOver())
-                ?visit.notes
-              else if (visit.questions case final questions when questions.isNotEmpty)
-                'À demander : ${questions.join(' · ')}',
-              ?documentCountLabel(documents, (source: DocumentSource.vetVisit, id: visit.id)),
-            ],
-            onEdit: () => showFormSheet(context, VetVisitForm(petId: petId, existing: visit)),
+          Widget tile(VetVisit visit) => RecordGestures(
+            visit,
+            child: RecordTile(
+              icon: Icons.medical_services_outlined,
+              title: visit.reason,
+              details: [
+                withTime(shortDate(visit.visitDate), visit.time),
+                if (visit.price case final price?) priceLabel(price),
+                ?vetNames[visit.vetId],
+                if (visit.isOver())
+                  ?visit.notes
+                else if (visit.questions case final questions when questions.isNotEmpty)
+                  'À demander : ${questions.join(' · ')}',
+                ?documentCountLabel(documents, (source: DocumentSource.vetVisit, id: visit.id)),
+              ],
+              onEdit: () => editRecord(context, visit),
+            ),
           );
           // The next one first, while past ones start with the most recent.
           final upcoming = visits.where((visit) => !visit.isOver()).toList()
@@ -75,7 +79,7 @@ class VetVisitsScreen extends ConsumerWidget {
                 ),
               for (final MapEntry(key: year, value: past) in past.entries) ...[
                 _Year(year, spent: spentIn(year, visits)),
-                TileCard(tiles: [for (final visit in past) tile(visit)]),
+                TileCard(key: ValueKey(year), tiles: [for (final visit in past) tile(visit)]),
                 const SizedBox(height: 20),
               ],
             ],

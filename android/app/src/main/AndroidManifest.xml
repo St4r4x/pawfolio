@@ -39,6 +39,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- Links in the password-reset and address-confirmation emails, see
                  SupabaseConfig. supabase_flutter reads them through app_links, so
                  Flutter's own deep-link handling must stay off or go_router would
@@ -52,6 +53,13 @@
                 <data android:scheme="com.pawfolio.pawfolio" android:host="confirm-email"/>
             </intent-filter>
         </activity>
+        <!-- In a task of its own, for the app's not to be cleared. -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.pawfolio.pawfolio.shortcut"
+            android:theme="@android:style/Theme.NoDisplay" />
         <receiver
             android:name=".RemindersWidget"
             android:exported="false"
