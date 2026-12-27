@@ -109,6 +109,8 @@ class _FromAbove extends CustomPainter {
   List<Path> _head() => switch (species) {
     'rabbit' => [
       _oval(const Offset(50, 26), 26, 32),
+      // Its neck: light would show between it and the ears.
+      _oval(const Offset(50, 42), 32, 20),
       // Laid back, along its neck.
       for (final side in _sides) _oval(Offset(50 + side * 15, 40), 9, 34, turned: -side * 0.35),
     ],

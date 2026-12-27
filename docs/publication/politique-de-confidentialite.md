@@ -18,14 +18,15 @@ Pour toute question ou demande : [adresse email de contact].
 | Ton nom, ton adresse et le lien de ta photo Google, si tu choisis « Continuer avec Google » | Te connecter et te proposer ton prénom |
 | La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, tatouage, allergies, maladies chroniques, photo | Tenir leur carnet |
 | Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
-| Leurs vaccins, traitements, visites, poids, chaleurs, soins courants et rappels | Tenir leur carnet et te prévenir à temps |
+| Leurs vaccins, traitements, visites, poids, silhouette, chaleurs, soins courants et rappels | Tenir leur carnet et te prévenir à temps |
 | Ce qu'ils mangent et leur activité, si tu calcules leur ration | Dire combien leur donner |
 | Ce qu'il reste de leur sac de croquettes, si tu le suis | Te prévenir quand en racheter |
-| Ce qu'ils te coûtent, si tu notes des prix | Te donner un total par an |
+| Ce qu'ils te coûtent, si tu notes des prix, et ce que l'assurance te rembourse | Te donner un total par an |
 | Leur journal : symptômes et observations, avec tes notes et tes photos | Les montrer à ton vétérinaire |
 | Qui a noté une prise de médicament, et quand | Éviter de la donner deux fois dans un foyer |
 | Qui a fait un soin courant la dernière fois | Savoir quand il est à refaire |
 | Leurs repas et leurs sorties, si tu les notes : l'heure, et qui s'en est occupé | Éviter de les nourrir deux fois dans un foyer |
+| Les photos de leur album, avec leur date et tes mots | Les voir grandir |
 | Les documents que tu ajoutes (ordonnances, analyses, passeport) | Les retrouver au même endroit |
 | Tes vétérinaires favoris, avec leurs horaires et leur site, et leur numéro de garde si tu le notes | Les appeler et t'y rendre |
 | Les personnes de ton foyer, si tu en invites | Partager le carnet avec elles |
@@ -55,7 +56,8 @@ Quelques précisions :
   sauvegarde.
 - **Photos de profil des animaux** : elles s'ouvrent avec un lien. Ce lien n'est affiché nulle
   part, mais toute personne qui l'aurait pourrait voir la photo.
-- **Photos envoyées** : le lieu et l'appareil de prise de vue sont retirés avant l'envoi.
+- **Photos envoyées** : le lieu et l'appareil de prise de vue sont retirés avant l'envoi. Pour
+  l'album, seule la date de la photo est lue et gardée.
 - **Rappels dans ton calendrier** (version web) : si tu les actives, un fichier contient le nom de
   tes animaux, leurs soins et leurs rendez-vous à venir. Il s'ouvre avec un lien impossible à
   deviner, mais toute personne à qui tu le donnerais pourrait le lire. « Arrêter » efface le

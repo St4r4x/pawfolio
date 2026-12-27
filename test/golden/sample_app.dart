@@ -876,7 +876,7 @@ final heldScreens = <String, ((String, List<Finder>), Gesture)>{
     _hold(find.textContaining('32,4 kg').last),
   ),
   'geste_document': (('/', [_rex, find.text('Documents')]), _hold(find.text('Ordonnance.pdf'))),
-  'geste_photo': ((_album, []), _hold(_photoOf('Photo du 6 déc. 2026').first)),
+  'geste_photo': ((_album, []), _hold(_photoOf('Photo du 6 déc. 2026'))),
   'geste_veto': (('/vets', []), _hold(find.text('Clinique des Lilas'))),
 };
 

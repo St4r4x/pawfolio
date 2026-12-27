@@ -61,7 +61,7 @@ void main() {
   testWidgets('add a pet, then add a vaccination, and see it on its page', (tester) async {
     // Tall enough for the whole page.
     tester.view
-      ..physicalSize = const Size(400, 1600)
+      ..physicalSize = const Size(400, 2000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(

@@ -23,12 +23,13 @@ NE PLUS RIEN OUBLIER
 UN CARNET COMPLET
 • Vaccins, traitements, visites et poids, année par année
 • Courbe de poids, avec l'objectif fixé avec ton vétérinaire
+• Sa silhouette : trop maigre, bien ou trop rond, avec des dessins
 • Identité : race, sexe, puce ou tatouage, allergies, maladies chroniques
 • Ordonnances, analyses et passeport, en photo ou en PDF
 • Journal des symptômes, avec photos, à envoyer à ton vétérinaire
 • Sa ration de croquettes ou de pâtée, selon son âge et son poids
 • Combien de jours dure le sac de croquettes, avec un rappel pour en racheter
-• Ce qu'il coûte dans l'année, et pourquoi
+• Ce qu'il coûte dans l'année, et ce qui reste à ta charge après l'assurance
 • Ce qu'il reste d'un traitement, avec un rappel pour en racheter
 
 TON VÉTÉRINAIRE EN UN GESTE
@@ -39,6 +40,10 @@ TON VÉTÉRINAIRE EN UN GESTE
 À PLUSIEURS
 • Partage le carnet avec ceux qui vivent avec tes animaux
 • A-t-il mangé, est-il sorti ? Un toucher, et tout le foyer sait à quelle heure et qui s'en est occupé
+
+LE VOIR GRANDIR
+• Un album, rangé par mois, avec son âge sur chaque photo
+• Son année en une image, à partager
 
 PEUT-IL EN MANGER ?
 • Cherche un aliment ou une plante, avec une réponse par espèce et sa source
