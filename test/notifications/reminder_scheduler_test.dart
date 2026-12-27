@@ -378,6 +378,7 @@ void main() {
             source: ReminderSource.treatment,
             recordId: 't1',
             dose: (day: DateTime(2026, 12, 25), number: 1),
+            due: null,
           ),
         ]);
 

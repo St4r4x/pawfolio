@@ -45,6 +45,12 @@ void main() {
       'Prise de « Cardalis », pour Rex',
     );
     expect(subject(Change.delete('vet_visits', {'id': 'r1'}), petName: null), 'Rendez-vous');
+    expect(subject(Change.put('moments', {'kind': 'meal'})), 'Repas, pour Rex');
+    expect(subject(Change.put('moments', {'kind': 'walk'})), 'Sortie, pour Rex');
+    expect(
+      subject(Change.update('care_routines', {'done_on': '2020-05-02'}, {'id': 'c1'})),
+      'Soin courant, pour Rex',
+    );
     expect(subject(Change.update('pets', {'habits': 'Dort'}, {'id': 'p1'})), 'Fiche, pour Rex');
   });
 }

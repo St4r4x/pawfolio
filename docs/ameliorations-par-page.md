@@ -21,20 +21,23 @@ toujours l'accord avant de toucher à la base.
 - 🟡 **La version web sur un ordinateur.** Elle s'étire sur toute la largeur. Limiter la largeur, et
   passer les onglets sur le côté.
 - 🟢 **Toutes les lignes du journal ont la même icône.** Une par symptôme se repère plus vite.
+  **Fait.**
 
 ## Rappels
 
 - ⭐ 🟡 🗄️ **Soins courants** : griffes, brossage, dents, oreilles, bain, litière, au rythme choisi.
-  Il faut aujourd'hui les déguiser en traitement « Autre ».
+  Il faut aujourd'hui les déguiser en traitement « Autre ». **Fait** : un toucher suffit, et un
+  soin en retard n'est jamais en rouge, puisque rien ne presse.
 - 🟢 « Ne plus me le rappeler » dans le menu d'un rappel. Il faut ouvrir le vaccin ou le traitement
-  et choisir « Aucun ».
+  et choisir « Aucun ». **Fait**, avec « Annuler ».
 - 🟡 Première année d'un chiot ou d'un chaton : proposer les dates de ses vaccins, à confirmer avec
   le véto. Demande des sources à relire une fois par an.
 
 ## Au quotidien, à plusieurs
 
 - ⭐ 🟡 🗄️ **« A-t-il mangé ? »** : cocher un repas ou une sortie, et voir qui l'a fait et à quelle
-  heure, comme pour une prise. Évite de le nourrir deux fois.
+  heure, comme pour une prise. Évite de le nourrir deux fois. **Fait** : l'accueil les montre dès
+  qu'on s'en sert, et un repas de trop fait poser la question. Gardés une semaine.
 - 🟡 🗄️ **Le sac de croquettes** : la ration est connue, donc aussi le nombre de jours qu'il reste,
   avec un rappel pour en racheter.
 - 🔴 🗄️ **Accès pour la personne qui le garde** : voir et cocher pendant les dates de la garde, puis

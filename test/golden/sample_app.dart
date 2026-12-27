@@ -9,10 +9,12 @@ import 'package:go_router/go_router.dart';
 import 'package:pawfolio/app_shell.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/google_accounts.dart';
+import 'package:pawfolio/models/care_routine.dart';
 import 'package:pawfolio/models/expense.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
+import 'package:pawfolio/models/moment.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/ration.dart';
@@ -21,9 +23,9 @@ import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
 import 'package:pawfolio/models/weight_entry.dart';
 import 'package:pawfolio/outbox_reports.dart';
-import 'package:pawfolio/providers/backup_provider.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/app_version_provider.dart';
+import 'package:pawfolio/providers/backup_provider.dart';
 import 'package:pawfolio/providers/clock_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
 import 'package:pawfolio/providers/first_name_provider.dart';
@@ -34,10 +36,10 @@ import 'package:pawfolio/providers/offline_provider.dart';
 import 'package:pawfolio/providers/outbox_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
-import 'package:pawfolio/providers/whats_new_provider.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
-import 'package:pawfolio/repositories/change.dart';
+import 'package:pawfolio/providers/whats_new_provider.dart';
 import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/repositories/change.dart';
 import 'package:pawfolio/screens/auth/forgot_password_screen.dart';
 import 'package:pawfolio/screens/auth/login_screen.dart';
 import 'package:pawfolio/screens/auth/signup_screen.dart';
@@ -46,10 +48,13 @@ import 'package:pawfolio/screens/foods/foods_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/lost/lost_pet_screen.dart';
 import 'package:pawfolio/screens/lost/lost_poster.dart';
+import 'package:pawfolio/screens/moments/moments_screen.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/screens/pet_detail/widgets/more_records_card.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
+import 'package:pawfolio/screens/ration/ration_screen.dart';
+import 'package:pawfolio/screens/records/care_routines_screen.dart';
 import 'package:pawfolio/screens/records/documents_screen.dart';
 import 'package:pawfolio/screens/records/expenses_screen.dart';
 import 'package:pawfolio/screens/records/heats_screen.dart';
@@ -60,7 +65,6 @@ import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
 import 'package:pawfolio/screens/tips/tips_screen.dart';
-import 'package:pawfolio/screens/ration/ration_screen.dart';
 import 'package:pawfolio/screens/travel/travel_screen.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
 import 'package:pawfolio/theme.dart';
@@ -140,6 +144,17 @@ final _reminders = [
   ),
   // Seven in the evening, whatever time the picture is taken.
   DueItem.nextDose(_heart, petName: 'Rex', now: inDays(0).add(const Duration(hours: 19)))!,
+  // Two days ago, but not late.
+  DueItem.routine(
+    CareRoutine(
+      id: 'c9',
+      petId: 'noisette',
+      kind: CareKind.brushing,
+      rhythm: CareKind.brushing.usual,
+      dueFrom: inDays(-2),
+    ),
+    petName: 'Noisette',
+  ),
   dueItem('Typhus-coryza', inDays(4), petId: 'mia', petName: 'Mia'),
   dueItem(
     'Contrôle annuel',
@@ -351,6 +366,44 @@ final _journal = [
     ),
 ];
 
+final _routines = [
+  for (final (index, (kind, name, rhythm, from, done, by)) in [
+    (CareKind.nails, null, CareKind.nails.usual, DateTime(2026, 9), DateTime(2026, 12, 8), 'u2'),
+    (CareKind.brushing, null, CareKind.brushing.usual, DateTime(2026, 12, 22), null, null),
+    (CareKind.teeth, null, CareKind.teeth.usual, DateTime(2026, 12), DateTime(2026, 12, 23), 'u1'),
+    (
+      CareKind.other,
+      'Laver son panier',
+      (every: 2, unit: CareUnit.month),
+      DateTime(2026, 9),
+      DateTime(2026, 11, 14),
+      null,
+    ),
+  ].indexed)
+    CareRoutine(
+      id: 'c$index',
+      petId: 'rex',
+      kind: kind,
+      name: name,
+      rhythm: rhythm,
+      dueFrom: from,
+      doneOn: done,
+      doneBy: by,
+    ),
+];
+
+final _moments = [
+  for (final (index, (petId, kind, at, by)) in [
+    ('rex', MomentKind.walk, DateTime(2026, 12, 24, 8, 10), 'u1'),
+    ('rex', MomentKind.meal, DateTime(2026, 12, 24, 7, 40), 'u2'),
+    ('mia', MomentKind.meal, DateTime(2026, 12, 23, 19, 20), 'u1'),
+    ('rex', MomentKind.meal, DateTime(2026, 12, 23, 19, 15), 'u1'),
+    ('rex', MomentKind.walk, DateTime(2026, 12, 23, 18), 'u2'),
+    ('rex', MomentKind.meal, DateTime(2026, 12, 23, 7, 30), 'u2'),
+  ].indexed)
+    Moment(id: 'm$index', petId: petId, kind: kind, at: at, by: by),
+];
+
 const _rations = [
   Ration(
     petId: 'rex',
@@ -414,6 +467,14 @@ GoRouter _router(String location) => GoRouter(
     GoRoute(
       path: '/pets/:id/journal',
       builder: (_, state) => JournalScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/soins',
+      builder: (_, state) => CareRoutinesScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/repas',
+      builder: (_, state) => MomentsScreen(petId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/pets/:id/chaleurs',
@@ -548,7 +609,11 @@ Future<void> openSampleApp(
           (ref) => Stream.value(location == _updated ? DateTime(2026, 9) : null),
         ),
         clockProvider.overrideWithValue(
-          () => location == _birthday ? inDays(0) : DateTime(2026, 12, 24),
+          () => switch (location) {
+            _birthday => inDays(0),
+            _meals => DateTime(2026, 12, 24, 12, 30),
+            _ => DateTime(2026, 12, 24),
+          },
         ),
         ...FakeRecords(
           vaccinations: _vaccinations,
@@ -559,6 +624,8 @@ Future<void> openSampleApp(
           expenses: _expenses,
           heats: _nalasHeats,
           rations: _rations,
+          routines: _routines,
+          moments: location == _meals ? _moments : const [],
           documents: _documents,
           favoriteVets: _vets,
         ).overrides,
@@ -617,6 +684,9 @@ final _someDays = find.widgetWithText(ChoiceChip, 'Certains jours');
 
 /// The heats of a dog, the only pet that time.
 const _heats = '/pets/nala/chaleurs';
+
+/// The home screen, at noon, in a household that notes its meals.
+const _meals = '/?repas';
 
 /// The home screen, without a connection.
 const _offline = '/?hors-ligne';
@@ -753,6 +823,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'a_verifier': (_toCheck, []),
   'note_a_verifier': (_toCheck, [find.text('Voir')]),
   'accueil_rendez_vous': (_appointments, []),
+  'accueil_repas': (_meals, []),
   'accueil_mis_a_jour': (_updated, []),
   'nouveautes': (_updated, [find.text('Pawfolio a été mis à jour')]),
   'rappels': ('/reminders', []),
@@ -798,6 +869,16 @@ final sampleScreens = <String, (String, List<Finder>)>{
     '/',
     [_rex, _records('Journal'), find.text('Boiterie')],
   ),
+  'soins': ('/', [_rex, _records('Soins courants')]),
+  'formulaire_soin': ('/', [_rex, _records('Soins courants'), find.text('Griffes')]),
+  'nouveau_soin': (
+    '/',
+    [find.text('Mia'), _records('Soins courants'), find.text('Ajouter'), find.text('Dents')],
+  ),
+  'repas': (_meals, [find.textContaining('par Alix')]),
+  'repas_deja': (_meals, [find.byTooltip('Noter un repas de Rex'), find.byTooltip('Noter un repas de Rex')]),
+  'formulaire_repas': (_meals, [find.textContaining('par Alix'), find.textContaining('7 h 40')]),
+  'repas_vide': ('/', [find.text('Mia'), _records('Repas')]),
   'chaleurs': (_heats, []),
   'formulaire_chaleurs': (_heats, [find.textContaining('28 oct.')]),
   'depenses': ('/', [_rex, _records('Dépenses')]),

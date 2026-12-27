@@ -20,9 +20,11 @@ import 'screens/foods/foods_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/home/widgets/shortcut_listener.dart';
 import 'screens/lost/lost_pet_screen.dart';
+import 'screens/moments/moments_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/pet_detail/pet_detail_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/records/care_routines_screen.dart';
 import 'screens/records/documents_screen.dart';
 import 'screens/records/expenses_screen.dart';
 import 'screens/records/heats_screen.dart';
@@ -45,6 +47,8 @@ final _petScreens = <String, Widget Function(String petId)>{
   'rendez-vous': (petId) => VetVisitsScreen(petId: petId),
   'poids': (petId) => WeightScreen(petId: petId),
   'journal': (petId) => JournalScreen(petId: petId),
+  'soins': (petId) => CareRoutinesScreen(petId: petId),
+  'repas': (petId) => MomentsScreen(petId: petId),
   'chaleurs': (petId) => HeatsScreen(petId: petId),
   'depenses': (petId) => ExpensesScreen(petId: petId),
   'ration': (petId) => RationScreen(petId: petId),

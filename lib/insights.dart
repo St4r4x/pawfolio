@@ -1,6 +1,7 @@
 import 'doses.dart';
 import 'formatting.dart';
 import 'heats.dart';
+import 'models/care_routine.dart';
 import 'models/expense.dart';
 import 'models/heat.dart';
 import 'models/journal_entry.dart';
@@ -36,12 +37,30 @@ Iterable<DateTime> _treated(PetRecords records, String name) => [
     if (plainText(it.name) == plainText(name)) it.dateGiven,
 ];
 
-/// About [record], one of [records]. [vets] has the names of the favorite ones by id, and
-/// [unit] is what the pet is weighed in.
+/// The last time [routine] was done, and by whom when [people] says it.
+Iterable<Insight> _lastDone(
+  CareRoutine routine,
+  Map<String, String> people,
+  DateTime? now,
+) sync* {
+  if (routine.doneOn case final day?) {
+    yield (
+      label: 'La dernière fois',
+      value: [
+        fromNowLabel(day, now: now),
+        if (people[routine.doneBy] case final name?) 'par $name',
+      ].join(', '),
+    );
+  }
+}
+
+/// About [record], one of [records]. [vets] has the names of the favorite ones by id,
+/// [people] those of the household, and [unit] is what the pet is weighed in.
 List<Insight> recordInsights(
   Object record,
   PetRecords records, {
   Map<String, String> vets = const {},
+  Map<String, String> people = const {},
   WeightUnit unit = WeightUnit.kilograms,
   DateTime? now,
 }) {
@@ -95,6 +114,11 @@ List<Insight> recordInsights(
           value: gapLabel(daysUntil(it.startedOn, now: last.startedOn)),
         ),
     ],
+    final CareRoutine it => [
+      (label: 'La prochaine fois', value: shortWeekdayDate(it.nextOn)),
+      ..._lastDone(it, people, now),
+      if (it.kind.advice case final advice?) (label: 'Bon à savoir', value: advice),
+    ],
     _ => const [],
   };
 }
@@ -140,6 +164,7 @@ List<Insight> reminderInsights(
   DueItem item,
   PetRecords records, {
   Map<String, String> vets = const {},
+  Map<String, String> people = const {},
   WeightUnit unit = WeightUnit.kilograms,
   DateTime? now,
 }) {
@@ -205,6 +230,14 @@ List<Insight> reminderInsights(
     ReminderSource.stock => [
       if (treatment?.stockLabel case final left?) (label: 'Stock', value: left),
       (label: 'Il en manquera', value: shortWeekdayDate(item.dueDate)),
+    ],
+    ReminderSource.routine => [
+      planned,
+      if (item.routine case final it?) ...[
+        (label: 'Rythme', value: it.rhythm.label),
+        ..._lastDone(it, people, now),
+        if (it.kind.advice case final advice?) (label: 'Bon à savoir', value: advice),
+      ],
     ],
   };
 }

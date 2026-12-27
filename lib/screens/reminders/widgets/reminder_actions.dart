@@ -3,20 +3,24 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
+import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily, ProviderOrFamily;
 
 import '../../../error_message.dart';
 import '../../../formatting.dart';
 import '../../../models/treatment.dart';
 import '../../../models/vaccination.dart';
 import '../../../models/vet_visit.dart';
+import '../../../providers/care_routines_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../providers/reminders_provider.dart';
 import '../../../providers/treatments_provider.dart';
 import '../../../providers/vaccinations_provider.dart';
 import '../../../providers/vet_visits_provider.dart';
 import '../../../reminders.dart';
+import '../../../widgets/delete_record_button.dart';
 import '../../../widgets/quick_action.dart';
+import '../../records/care_routine_actions.dart';
+import '../../records/record_deletion.dart';
 import '../../records/record_gestures.dart';
 import '../../records/restock_form.dart';
 import '../../records/treatment_form.dart';
@@ -28,8 +32,8 @@ import '../../../widgets/date_field.dart';
 
 /// The main action on a reminder. A weighing opens its form, and so does what was bought.
 /// For a vaccination or a treatment, "Fait" opens the new record already filled in: saving it is the second and last
-/// tap. A dose has nothing to fill in: one tap is enough. An appointment has
-/// nothing to renew, only details to change.
+/// tap. A dose has nothing to fill in, nor does what is done again and again: one tap is
+/// enough. An appointment has nothing to renew, only details to change.
 class ReminderDoneButton extends StatefulWidget {
   const ReminderDoneButton(this.item, {this.label, super.key});
 
@@ -76,10 +80,20 @@ IconData _doneIcon(DueItem item) => switch (item.source) {
 };
 
 /// The same as [ReminderDoneButton], for a line slid sideways or held down.
-QuickAction doneAction(BuildContext context, DueItem item) => item.dose == null
-    ? QuickAction(_doneIcon(item), doneLabel(item), () => settleReminder(context, item))
-    // The next one takes its place.
-    : QuickAction.clearing(_doneIcon(item), doneLabel(item), () => giveDoses(context, [item]));
+QuickAction doneAction(BuildContext context, DueItem item) => switch (item) {
+  // The next one takes its place.
+  DueItem(dose: _?) => QuickAction.clearing(
+    _doneIcon(item),
+    doneLabel(item),
+    () => giveDoses(context, [item]),
+  ),
+  DueItem(:final routine?) => QuickAction.clearing(
+    _doneIcon(item),
+    doneLabel(item),
+    () => doRoutine(context, routine, petName: item.petName),
+  ),
+  _ => QuickAction(_doneIcon(item), doneLabel(item), () => settleReminder(context, item)),
+};
 
 /// The same as [ReminderPostponeButton].
 QuickAction postponeAction(BuildContext context, DueItem item) =>
@@ -94,9 +108,16 @@ Future<void> settleReminder(
   BuildContext context,
   DueItem item, {
   ValueChanged<bool>? onLoading,
-}) => item.dose == null
-    ? _settleWithForm(context, item, onLoading)
-    : giveDoses(context, [item], onLoading: onLoading);
+}) => switch (item) {
+  DueItem(dose: _?) => giveDoses(context, [item], onLoading: onLoading),
+  DueItem(:final routine?) => doRoutine(
+    context,
+    routine,
+    petName: item.petName,
+    onLoading: onLoading,
+  ),
+  _ => _settleWithForm(context, item, onLoading),
+};
 
 /// The record behind [item]. It may be missing from the list already loaded when it was
 /// added on another device.
@@ -118,6 +139,7 @@ Future<Object> _recordOf(ProviderContainer container, DueItem item) => switch (i
   ReminderSource.treatment ||
   ReminderSource.stock => _find<Treatment>(container, item, treatmentsProvider, (it) => it.id),
   ReminderSource.vetVisit => _find<VetVisit>(container, item, vetVisitsProvider, (it) => it.id),
+  ReminderSource.routine => Future.value(item.routine!),
   ReminderSource.weighing => throw ArgumentError.value(item, 'item', 'Comes from no record'),
 };
 
@@ -280,6 +302,9 @@ Future<void> postponeReminder(BuildContext context, DueItem item) async {
       case ReminderSource.weighing:
         await container.read(petsRepositoryProvider).postponeWeighing(petId, until);
         container.invalidate(petsProvider);
+      case ReminderSource.routine:
+        await container.read(careRoutinesRepositoryProvider).postpone(recordId, until);
+        container.invalidate(allCareRoutinesProvider);
       case ReminderSource.treatment:
       // Not offered for an appointment, nor for what there is to buy.
       case ReminderSource.vetVisit:
@@ -311,6 +336,69 @@ Future<void> postponeReminder(BuildContext context, DueItem item) async {
       action: SnackBarAction(label: 'Annuler', onPressed: () => attempt(item.dueDate)),
     ),
   );
+}
+
+/// Leaves [item] in the pet's records without its reminder. Something that is done again and
+/// again is nothing but a reminder: it goes. Returns whether it did.
+Future<bool> stopReminding(BuildContext context, DueItem item) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  try {
+    await (await _silencing(container, item)).run(messenger, container);
+    return true;
+  } catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+    return false;
+  }
+}
+
+/// How to do it, and to undo it: with the record as it was.
+Future<Deletion> _silencing(ProviderContainer container, DueItem item) async {
+  final DueItem(:petId, :source) = item;
+  Deletion silencing({
+    required Future<void> Function(ProviderContainer container) delete,
+    required Future<void> Function(ProviderContainer container) restore,
+    required ProviderOrFamily records,
+  }) => Deletion(
+    label: 'Ne plus me le rappeler',
+    done: '${item.label} : plus de rappel pour ${item.petName}',
+    delete: delete,
+    restore: restore,
+    refreshes: [records, upcomingRemindersProvider],
+    destructive: false,
+  );
+
+  if (source == ReminderSource.weighing) {
+    final plan = (await container.read(petsProvider.future))
+        .firstWhere((pet) => pet.id == petId)
+        .weighing;
+    return silencing(
+      delete: (container) => container.read(petsRepositoryProvider).setWeighing(petId, null),
+      restore: (container) => container.read(petsRepositoryProvider).setWeighing(petId, plan),
+      records: petsProvider,
+    );
+  }
+  return switch (await _recordOf(container, item)) {
+    final Vaccination it => silencing(
+      delete: (container) => container
+          .read(vaccinationsRepositoryProvider)
+          .setReminder(it.id, due: null, snoozedUntil: null),
+      restore: (container) => container
+          .read(vaccinationsRepositoryProvider)
+          .setReminder(it.id, due: it.nextDueDate, snoozedUntil: it.snoozedUntil),
+      records: vaccinationsProvider(petId),
+    ),
+    final Treatment it => silencing(
+      delete: (container) => container
+          .read(treatmentsRepositoryProvider)
+          .setReminder(it.id, due: null, snoozedUntil: null),
+      restore: (container) => container
+          .read(treatmentsRepositoryProvider)
+          .setReminder(it.id, due: it.nextDueDate, snoozedUntil: it.snoozedUntil),
+      records: treatmentsProvider(petId),
+    ),
+    final other => recordDeletion(other),
+  };
 }
 
 class _PostponeSheet extends StatelessWidget {

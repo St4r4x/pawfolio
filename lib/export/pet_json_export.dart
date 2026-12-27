@@ -104,6 +104,16 @@ Map<String, dynamic> _petJson(PetExportData data) {
           'notes': ?h.notes,
         },
     ],
+    'careRoutines': [
+      for (final r in data.routines)
+        {
+          'kind': r.kind.name,
+          'name': ?r.name,
+          'every': r.rhythm.every,
+          'unit': r.rhythm.unit.name,
+          if (r.doneOn != null) 'doneOn': dateOnly(r.doneOn!),
+        },
+    ],
     'expenses': [
       for (final e in data.expenses)
         {

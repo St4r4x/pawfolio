@@ -9,13 +9,14 @@ import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
 import 'package:pawfolio/models/pet.dart';
-import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/pet_document.dart';
+import 'package:pawfolio/models/ration.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
 import 'package:pawfolio/repositories/favorite_vets_repository.dart';
 import 'package:pawfolio/repositories/kept_files.dart';
+import 'package:pawfolio/repositories/moments_repository.dart';
 import 'package:pawfolio/repositories/offline_copies.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/repositories/rations_repository.dart';
@@ -72,6 +73,9 @@ void main() {
               ? '[{"pet_id":"p1","label":"Rage","due_date":"2024-06-14","source":"vaccination","record_id":"v1"},'
                     '{"pet_id":"p1","label":"Contrôle","due_date":"2024-06-20","source":"vet_visit","record_id":"r1"},'
                     '{"pet_id":"p1","label":"Milbemax","due_date":"2024-06-21","source":"treatment","record_id":"t9","amount":"2 comprimés"}]'
+              : request.url.path.endsWith('/care_routines')
+              ? '[{"id":"c1","pet_id":"p1","kind":"nails","every":1,"unit":"month",'
+                    '"due_from":"2024-05-01","done_on":"2024-05-20","done_by":"u2"}]'
               : '[{"id":"t1","pet_id":"p1","type":"other","name":"Amoxicilline","date_given":"2024-06-10",'
                     '"dose_times":["08:00:00","20:00:00"],"last_day":"2024-06-16",'
                     '"treatment_doses":[{"day":"2024-06-12","number":0}]},'
@@ -99,13 +103,15 @@ void main() {
       ('Amoxicilline', ReminderSource.treatment, 't1'),
       ('Apoquel', ReminderSource.treatment, 't3'),
       ('Apoquel à racheter', ReminderSource.stock, 't3'),
+      ('Griffes', ReminderSource.routine, 'c1'),
     ]);
     expect(items[2].title, 'Milbemax, 2 comprimés');
     expect(items[3].dose?.at, DateTime(2024, 6, 12, 20));
     expect(items[3].petName, 'Rex');
     // The 11th and the 13th, then nothing is left for the 15th.
     expect(items[4].dose?.at, DateTime(2024, 6, 13, 8));
-    expect(items.last.dueDate, DateTime(2024, 6, 17));
+    expect(items[5].dueDate, DateTime(2024, 6, 17));
+    expect(items.last.dueDate, DateTime(2024, 6, 20));
     // Those that are over, and doses nothing shows, stay on the server.
     expect(
       requests.singleWhere((url) => url.path.endsWith('/treatments')).queryParametersAll,
@@ -154,6 +160,39 @@ void main() {
       'weigh_every': 'not.is.null',
       'weight_entries.order': 'recorded_at.desc.nullslast',
       'weight_entries.limit': '1',
+    });
+  });
+
+  test('only the meals and walks of the week are asked for', () async {
+    final requests = <Uri>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        requests.add(request.url);
+        String row(String id, String kind, DateTime at) =>
+            '{"id":"$id","pet_id":"p1","kind":"$kind","happened_at":"${at.toUtc().toIso8601String()}"}';
+        return Response(
+          '[${[
+            row('m1', 'meal', DateTime(2024, 6, 12, 8)),
+            // Neither one from a later version of the app, nor what an old copy still has.
+            row('m2', 'nap', DateTime(2024, 6, 12, 7)),
+            row('m3', 'walk', DateTime(2024, 6, 5, 23)),
+          ].join(',')}]',
+          200,
+          request: request,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    addTearDown(client.dispose);
+
+    final moments = await MomentsRepository(client).fetchLatest(now: DateTime(2024, 6, 12, 9));
+    expect([for (final moment in moments) moment.id], ['m1']);
+    expect(requests.single.queryParameters, {
+      'select': '*',
+      'happened_at': 'gte.${DateTime(2024, 6, 6).toUtc().toIso8601String()}',
+      'order': 'happened_at.desc.nullslast',
     });
   });
 

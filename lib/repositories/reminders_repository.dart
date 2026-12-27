@@ -5,6 +5,7 @@ import '../error_message.dart';
 import '../models/treatment.dart';
 import '../reminders.dart';
 import '../weights.dart';
+import 'care_routines_repository.dart';
 import 'offline_copies.dart';
 
 class RemindersRepository {
@@ -14,7 +15,7 @@ class RemindersRepository {
   final LoadRows _load;
 
   /// What is due, the next dose of each treatment over several days, those to buy again,
-  /// and the next weighings.
+  /// the next weighings, and what is done again and again.
   Future<List<DueItem>> fetchUpcoming(Map<String, String> petNamesById, {DateTime? now}) async {
     // Unlike the other kind of wait, this one fails with the error itself, which
     // errorMessage knows about.
@@ -22,6 +23,7 @@ class RemindersRepository {
       _fetchDue(petNamesById),
       _fetchDoses(petNamesById, now ?? DateTime.now()),
       _fetchWeighings(petNamesById),
+      _fetchRoutines(petNamesById, now ?? DateTime.now()),
     ]);
     return [for (final items in all) ...items];
   }
@@ -72,6 +74,11 @@ class RemindersRepository {
           ),
     ];
   }
+
+  Future<List<DueItem>> _fetchRoutines(Map<String, String> petNamesById, DateTime now) async => [
+    for (final routine in await CareRoutinesRepository.fetchAllFrom(_client, _loadIfPossible))
+      DueItem.routine(routine, petName: petNamesById[routine.petId] ?? '?', now: now),
+  ];
 
   /// Nothing without an answer nor a copy: the app was just updated, or installed. That
   /// is no reason to hide the other reminders, which have their own copy. These come

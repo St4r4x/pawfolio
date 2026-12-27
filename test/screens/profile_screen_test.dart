@@ -234,7 +234,7 @@ void main() {
     expect(find.text('Notifications bloquées'), findsNothing);
 
     // One time taken away, the other chosen on the clock, which starts at 18:00.
-    await tap(find.text('Vaccins, traitements et pesées'));
+    await tap(find.text('Vaccins, traitements et soins'));
     await tap(find.byTooltip("Enlever l'heure"));
     expect(find.text('Pas de notification'), findsNWidgets(2));
     await tap(find.text('Pas de notification').first);

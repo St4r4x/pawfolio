@@ -76,6 +76,23 @@ void main() {
     expect(restoration.pets.last.isComplete, isTrue);
   });
 
+  test('a routine keeps who did it last only when the server knows them', () {
+    final backup = sampleBackup();
+    final nails = {
+      'id': 'c1',
+      'pet_id': 'rex',
+      'kind': 'nails',
+      'done_on': '2026-12-20',
+      'done_by': partner,
+    };
+    backup.tables['care_routines'] = [nails];
+    Map<String, dynamic> restored(Set<String> people) =>
+        plan(backup, people: people).pets.first.records['care_routines']!.single;
+    expect(restored({me, partner})['done_by'], partner);
+    expect(restored({me})['done_by'], isNull);
+    expect(restored({me})['done_on'], '2026-12-20');
+  });
+
   group('in another account', () {
     final backup = sampleBackup();
     final restoration = plan(backup, userId: stranger);

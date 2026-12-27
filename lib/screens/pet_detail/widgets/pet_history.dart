@@ -11,6 +11,7 @@ import '../../../providers/pet_records_provider.dart';
 import '../../../providers/pets_provider.dart';
 import '../../../weights.dart';
 import '../../../widgets/choice_chips.dart';
+import '../../../widgets/record_icons.dart';
 import '../../../widgets/record_tile.dart';
 import '../../records/record_gestures.dart';
 
@@ -28,7 +29,16 @@ enum _Kind {
   final IconData icon;
 }
 
-typedef _Entry = ({_Kind kind, DateTime date, String title, List<String> details, Object record});
+typedef _Entry = ({
+  _Kind kind,
+
+  /// Null for that of its [_Kind].
+  IconData? icon,
+  DateTime date,
+  String title,
+  List<String> details,
+  Object record,
+});
 
 /// Everything done for a pet so far, most recent first, grouped by year.
 /// Tapping a line opens it for editing.
@@ -51,6 +61,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
     for (final vaccination in records.vaccinations)
       (
         kind: _Kind.vaccination,
+        icon: null,
         date: vaccination.dateAdministered,
         title: vaccination.name,
         details: [
@@ -64,6 +75,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
     for (final treatment in records.treatments)
       (
         kind: _Kind.treatment,
+        icon: null,
         date: treatment.dateGiven,
         title: treatment.name,
         details: [
@@ -79,6 +91,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
     for (final visit in records.vetVisits)
       (
         kind: _Kind.visit,
+        icon: null,
         date: visit.visitDate,
         title: visit.reason,
         details: [
@@ -92,6 +105,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
     for (final weight in records.weights)
       (
         kind: _Kind.weight,
+        icon: null,
         date: weight.recordedAt,
         title: WeightUnit.of(pet.species).label(weight.weightKg),
         details: ['Poids'],
@@ -100,6 +114,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
     for (final entry in records.journal)
       (
         kind: _Kind.journal,
+        icon: symptomIcon(entry.symptom),
         date: entry.date,
         title: entry.symptom.label,
         details: ['Journal', ?entry.notes, ?documentCount(DocumentSource.journal, entry.id)],
@@ -108,6 +123,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
     for (final heat in records.heats)
       (
         kind: _Kind.heat,
+        icon: null,
         date: heat.startedOn,
         title: 'Chaleurs',
         details: [?heat.lengthLabel, ?heat.notes],
@@ -214,7 +230,7 @@ class _ByYear extends StatelessWidget {
                 RecordGestures(
                   entry.record,
                   child: RecordTile(
-                    icon: entry.kind.icon,
+                    icon: entry.icon ?? entry.kind.icon,
                     title: entry.title,
                     details: entry.details,
                     date: dayMonth(entry.date),

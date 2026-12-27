@@ -18,11 +18,13 @@ Pour toute question ou demande : [adresse email de contact].
 | Ton nom, ton adresse et le lien de ta photo Google, si tu choisis « Continuer avec Google » | Te connecter et te proposer ton prénom |
 | La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, allergies, maladies chroniques, photo | Tenir leur carnet |
 | Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
-| Leurs vaccins, traitements, visites, poids, chaleurs et rappels | Tenir leur carnet et te prévenir à temps |
+| Leurs vaccins, traitements, visites, poids, chaleurs, soins courants et rappels | Tenir leur carnet et te prévenir à temps |
 | Ce qu'ils mangent et leur activité, si tu calcules leur ration | Dire combien leur donner |
 | Ce qu'ils te coûtent, si tu notes des prix | Te donner un total par an |
 | Leur journal : symptômes et observations, avec tes notes et tes photos | Les montrer à ton vétérinaire |
 | Qui a noté une prise de médicament, et quand | Éviter de la donner deux fois dans un foyer |
+| Qui a fait un soin courant la dernière fois | Savoir quand il est à refaire |
+| Leurs repas et leurs sorties, si tu les notes : l'heure, et qui s'en est occupé | Éviter de les nourrir deux fois dans un foyer |
 | Les documents que tu ajoutes (ordonnances, analyses, passeport) | Les retrouver au même endroit |
 | Tes vétérinaires favoris, avec leurs horaires, et leur numéro de garde si tu le notes | Les appeler et t'y rendre |
 | Les personnes de ton foyer, si tu en invites | Partager le carnet avec elles |
@@ -43,10 +45,13 @@ l'application sont chiffrés. Les autres utilisateurs ne peuvent pas lire ton ca
 
 **Si tu partages un foyer**, ses membres voient et peuvent modifier la fiche, l'historique et les
 documents de tes animaux, ainsi que tes vétérinaires favoris. Ils voient ton prénom, aussi à côté
-des prises que tu as notées, mais pas ton adresse email. Tu peux quitter le foyer à tout moment : ils perdent alors cet accès.
+des prises, des soins, des repas et des sorties que tu as notés, mais pas ton adresse email. Tu peux quitter le foyer à tout moment : ils perdent alors cet accès.
 
-Trois précisions :
+Quelques précisions :
 
+- **Repas et sorties** : l'application montre les sept derniers jours. Les plus anciens sont
+  effacés dès que quelqu'un en note un autre pour le même animal, et ne vont pas dans une
+  sauvegarde.
 - **Photos de profil des animaux** : elles s'ouvrent avec un lien. Ce lien n'est affiché nulle
   part, mais toute personne qui l'aurait pourrait voir la photo.
 - **Photos envoyées** : le lieu et l'appareil de prise de vue sont retirés avant l'envoi.

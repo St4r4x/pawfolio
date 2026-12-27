@@ -624,6 +624,7 @@ void main() {
                   source: ReminderSource.treatment,
                   recordId: 't1',
                   dose: (day: inDays(0), number: 0),
+                  due: null,
                 ),
               ]),
             );
@@ -649,7 +650,12 @@ void main() {
           .set(
             NoticeTap(NoticeAction.done, [
               for (final id in ['t1', 't2'])
-                (source: ReminderSource.treatment, recordId: id, dose: (day: inDays(0), number: 0)),
+                (
+                  source: ReminderSource.treatment,
+                  recordId: id,
+                  dose: (day: inDays(0), number: 0),
+                  due: null,
+                ),
             ]),
           );
       await tester.pumpAndSettle();

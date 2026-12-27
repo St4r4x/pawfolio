@@ -7,7 +7,7 @@ import '../repositories/change.dart' show Change;
 import '../repositories/offline_copies.dart' show Rows;
 
 /// Every table a backup holds, with what tells its rows apart. Each comes after those its
-/// rows belong to.
+/// rows belong to. Not the meals and walks: they are forgotten after a week.
 const backupTables = {
   'favorite_vets': ['id'],
   'pets': ['id'],
@@ -20,6 +20,7 @@ const backupTables = {
   'journal_entries': ['id'],
   'expenses': ['id'],
   'heats': ['id'],
+  'care_routines': ['id'],
   'documents': ['id'],
 };
 
@@ -191,11 +192,12 @@ class _Plan {
       'pet_id': id,
       if (row.containsKey('vet_id')) 'vet_id': _vets[row['vet_id']],
       if (row['record_id'] case final record?) 'record_id': idOf(record),
+      // The database refuses someone it doesn't know, or no longer does.
+      if (row.containsKey('done_by') && !people.contains(row['done_by'])) 'done_by': null,
     };
     Map<String, dynamic> movedTick(Map<String, dynamic> tick) => {
       ...tick,
       'treatment_id': idOf(tick['treatment_id']),
-      // The database refuses someone it doesn't know, or no longer does.
       if (!people.contains(tick['given_by'])) 'given_by': null,
     };
 

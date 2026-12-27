@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../insights.dart';
+import '../../models/care_routine.dart';
 import '../../models/expense.dart';
 import '../../models/heat.dart';
 import '../../models/journal_entry.dart';
+import '../../models/moment.dart';
 import '../../models/treatment.dart';
 import '../../models/vaccination.dart';
 import '../../models/vet_visit.dart';
 import '../../models/weight_entry.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/favorite_vets_provider.dart';
+import '../../providers/household_provider.dart';
 import '../../providers/pet_records_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../weights.dart';
@@ -18,9 +21,11 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/peek.dart';
 import '../../widgets/quick_action.dart';
 import '../../widgets/swipe_actions.dart';
+import 'care_routine_form.dart';
 import 'expense_form.dart';
 import 'heat_form.dart';
 import 'journal_form.dart';
+import 'moment_form.dart';
 import 'record_deletion.dart';
 import 'treatment_form.dart';
 import 'vaccination_form.dart';
@@ -44,6 +49,8 @@ import 'weight_form.dart';
     name: symptom.label,
   ),
   Heat(:final id, :final petId) => (id: id, petId: petId, name: 'Chaleurs'),
+  CareRoutine(:final id, :final petId, :final label) => (id: id, petId: petId, name: label),
+  Moment(:final id, :final petId, :final kind) => (id: id, petId: petId, name: kind.label),
   _ => throw ArgumentError.value(record, 'record', 'Not a record'),
 };
 
@@ -56,6 +63,8 @@ Widget recordForm(Object record) => switch (record) {
   final Expense it => ExpenseForm(petId: it.petId, existing: it),
   final JournalEntry it => JournalForm(petId: it.petId, existing: it),
   final Heat it => HeatForm(petId: it.petId, existing: it),
+  final CareRoutine it => CareRoutineForm(petId: it.petId, existing: it),
+  final Moment it => MomentForm(it),
   _ => throw ArgumentError.value(record, 'record', 'Not a record'),
 };
 
@@ -106,6 +115,7 @@ class RecordGestures extends StatelessWidget {
           record,
           records,
           vets: vetNames(container),
+          people: container.read(householdNamesProvider),
           unit: unitOf(container, petId),
           now: container.read(clockProvider)(),
         ),

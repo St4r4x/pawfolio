@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- "Soins courants": nails, brushing, teeth, ears, a bath, the litter box or anything else, as
+  often as chosen, among the reminders. One tap says it is done, and who did it last is shown. One
+  that waits is never red, and isn't counted as late.
+- "Repas et sorties": one tap notes a meal or a walk, for the whole household to see when it was
+  and who took care of it. The home screen shows them once they are used. A meal that comes too
+  soon, or that is one more than the ration says, asks first. The last seven days are kept.
+- "Ne plus me le rappeler", on a reminder held down.
+
+### Changed
+- Each kind of symptom has its own icon in the journal and the history.
+
 ## [1.11.0] - 2026-12-27
 
 ### Added

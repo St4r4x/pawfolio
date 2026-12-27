@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show ClientException;
 import 'package:pawfolio/doses.dart';
+import 'package:pawfolio/models/care_routine.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/notices.dart';
 import 'package:pawfolio/notifications/notice_tap.dart';
@@ -85,6 +86,7 @@ void main() {
       else if (treatment.nextDueDate case final due?
           when !records.treatments.renewed.contains(treatment.id))
         dueItem(treatment.name, due, source: ReminderSource.treatment, recordId: treatment.id),
+    for (final routine in records.routines.rows) DueItem.routine(routine, petName: 'Rex'),
   ];
 
   Treatment dewormer({List<TimeOfDay> doseTimes = const [], DateTime? lastDay}) => Treatment(
@@ -179,6 +181,29 @@ void main() {
     expect(await tickFromWidget(container, subjectOf(due)), WidgetTick.done);
     expect(records.treatments.rows.single.isGiven(due.dose!), isTrue);
     expect(widget.shown.single, [('Cardalis', inDays(1))]);
+  });
+
+  test('a routine is noted once, and by whom', () async {
+    records.routines.rows.add(
+      CareRoutine(
+        id: 'c1',
+        petId: 'p1',
+        kind: CareKind.litter,
+        rhythm: (every: 1, unit: CareUnit.week),
+        dueFrom: inDays(-2),
+      ),
+    );
+    final subject = subjectOf(reminders().single);
+
+    expect(await tickFromWidget(container, subject), WidgetTick.done);
+    final done = records.routines.rows.single;
+    expect((done.doneOn, done.doneBy), (inDays(0), 'u1'));
+    expect(widget.shown.single, [('Litière', inDays(7))]);
+
+    // The same button again, on a widget that was not told: next week's is not for today.
+    await records.routines.setLastTime('c1', (on: inDays(-1), by: 'u2'));
+    expect(await tickFromWidget(container, subject), WidgetTick.done);
+    expect(records.routines.rows.single.doneBy, 'u2');
   });
 
   test('what someone else has done in the meantime only goes away', () async {

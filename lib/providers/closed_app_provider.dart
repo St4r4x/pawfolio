@@ -9,6 +9,7 @@ import '../notifications/notice_tap.dart';
 import '../notifications/reminder_scheduler.dart';
 import '../reminders.dart';
 import '../reminders_widget.dart';
+import 'care_routines_provider.dart';
 import 'current_user_id_provider.dart';
 import 'notices_provider.dart';
 import 'offline_provider.dart';
@@ -131,6 +132,10 @@ Future<bool> _settle(ProviderContainer container, DueItem item) async {
   if (!settlesInOneTap(item)) return false;
   if ((item.course, item.dose) case (final course?, final dose?)) {
     await setGiven(container, course, dose, given: true);
+    return true;
+  }
+  if (item.routine case final routine?) {
+    await setDone(container, routine, done: true);
     return true;
   }
   final repository = container.read(treatmentsRepositoryProvider);

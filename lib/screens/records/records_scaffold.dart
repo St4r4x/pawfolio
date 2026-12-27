@@ -15,8 +15,9 @@ class RecordsScaffold extends ConsumerWidget {
   const RecordsScaffold({
     required this.title,
     required this.petId,
-    required this.onAdd,
     required this.body,
+    this.onAdd,
+    this.bottomBar,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class RecordsScaffold extends ConsumerWidget {
 
   /// Null while adding is not possible.
   final VoidCallback? onAdd;
+
+  /// In place of the button that adds a record.
+  final Widget? bottomBar;
   final Widget body;
 
   @override
@@ -50,7 +54,7 @@ class RecordsScaffold extends ConsumerWidget {
         onRefresh: () async => refreshPetRecords(ref, petId),
         child: body,
       ),
-      bottomNavigationBar: AddBar(onPressed: onAdd),
+      bottomNavigationBar: bottomBar ?? AddBar(onPressed: onAdd),
     );
   }
 }

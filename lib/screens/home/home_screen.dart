@@ -8,12 +8,14 @@ import '../../app_updates.dart';
 import '../../data/tips.dart';
 import '../../formatting.dart';
 import '../../insights.dart';
+import '../../models/moment.dart';
 import '../../models/pet.dart';
 import '../../providers/app_version_provider.dart';
 import '../../providers/calendar_feed_provider.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/first_name_provider.dart';
 import '../../providers/link_opener_provider.dart';
+import '../../providers/moments_provider.dart';
 import '../../providers/pet_records_provider.dart';
 import '../../providers/pets_provider.dart';
 import '../../providers/push_provider.dart';
@@ -31,14 +33,17 @@ import '../../widgets/peek.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/push_tile.dart';
 import '../../widgets/quick_action.dart';
+import '../../widgets/record_icons.dart';
 import '../../widgets/record_tile.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
 import '../../widgets/whats_new.dart';
+import '../moments/moment_actions.dart';
 import '../pet_detail/widgets/export_sheet.dart';
 import '../records/add_sheet.dart';
 import '../records/weight_form.dart';
 import '../reminders/widgets/reminder_tile.dart';
+import 'widgets/moments_card.dart';
 import 'widgets/pet_form.dart';
 import 'widgets/visit_follow_up.dart';
 
@@ -58,6 +63,7 @@ class HomeScreen extends ConsumerWidget {
     void refresh() {
       ref.invalidate(petsProvider);
       ref.invalidate(upcomingRemindersProvider);
+      ref.invalidate(momentsProvider);
       ref.invalidate(appUpdateProvider);
     }
 
@@ -114,6 +120,7 @@ class HomeScreen extends ConsumerWidget {
                       VisitFollowUp(margin: _sidePadding + const EdgeInsets.only(bottom: 14)),
                       const Padding(padding: _sidePadding, child: _ToDo()),
                       const SizedBox(height: 14),
+                      MomentsCard(pets, margin: _sidePadding + const EdgeInsets.only(bottom: 14)),
                       _Pets(pets),
                       const SizedBox(height: 20),
                       Padding(padding: _sidePadding, child: _TipOfTheDay(pets)),
@@ -503,6 +510,11 @@ Peek _petPeek(BuildContext context, Pet pet) {
           Icons.monitor_weight_outlined,
           'Peser',
           () => showFormSheet(context, WeightForm(petId: pet.id)),
+        ),
+        QuickAction(
+          momentIcon(MomentKind.meal),
+          'Noter un repas',
+          () => noteMoment(context, pet, MomentKind.meal),
         ),
         QuickAction(Icons.add, 'Ajouter au carnet', () => showAddSheet(context, [pet])),
       ],

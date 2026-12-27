@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pawfolio/export/pet_export_data.dart';
 import 'package:pawfolio/export/pet_json_export.dart';
+import 'package:pawfolio/models/care_routine.dart';
 import 'package:pawfolio/models/expense.dart';
 import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
@@ -107,6 +108,16 @@ void main() {
             activity: PetActivity.normal,
             adjustment: -5,
           ),
+          routines: [
+            CareRoutine(
+              id: 'c1',
+              petId: 'p1',
+              kind: CareKind.nails,
+              rhythm: CareKind.nails.usual,
+              dueFrom: DateTime(2024),
+              doneOn: DateTime(2024, 6, 1),
+            ),
+          ],
           heats: [
             Heat(
               id: 'h1',
@@ -151,6 +162,9 @@ void main() {
       'mealsPerDay': 2,
       'adjustmentPercent': -5,
     });
+    expect(json['careRoutines'], [
+      {'kind': 'nails', 'every': 1, 'unit': 'month', 'doneOn': '2024-06-01'},
+    ]);
     expect(json['heats'], [
       {'startedOn': '2024-06-03', 'endedOn': '2024-06-20'},
     ]);

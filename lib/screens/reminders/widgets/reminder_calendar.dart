@@ -177,7 +177,7 @@ class _ReminderCalendarState extends ConsumerState<ReminderCalendar> {
                 ),
               for (final (item, doses) in doses)
                 RecordTile(
-                  icon: reminderIcon(item.source),
+                  icon: reminderIcon(item),
                   title: item.title,
                   details: [item.petName, timesLabel([for (final dose in doses) dose.time])],
                 ),

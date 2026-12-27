@@ -1,5 +1,6 @@
 import 'doses.dart';
 import 'formatting.dart';
+import 'models/care_routine.dart';
 import 'models/pet.dart';
 import 'models/treatment.dart';
 import 'reminders.dart';
@@ -31,8 +32,9 @@ typedef CareTask = ({String label, String when, String? notes});
 /// How far to look ahead when nobody said when the stay ends.
 const _defaultStay = 30;
 
-/// What is due during the stay, among a pet's own [reminders]. Vaccinations, weighings and
-/// what to buy are left out: they are not for the person who keeps the pet.
+/// What is due during the stay, among a pet's own [reminders]. Vaccinations, weighings, what
+/// to buy and what can wait for its people are left out: they are not for the person who keeps
+/// the pet.
 List<CareTask> careTasks({
   required Iterable<DueItem> reminders,
   required Iterable<Treatment> treatments,
@@ -63,9 +65,22 @@ List<CareTask> careTasks({
           notes: treatment.notes,
         ),
     for (final item in reminders)
+      if (item.routine case final routine?)
+        if (_cannotWait(routine.rhythm) && daysUntil(item.dueDate, now: last) <= 0)
+          (
+            label: routine.label,
+            when: [
+              routine.rhythm.label,
+              if (daysUntil(item.dueDate, now: start) > 0)
+                'à partir du ${weekdayDate(item.dueDate)}',
+            ].join(', '),
+            notes: null,
+          ),
+    for (final item in reminders)
       if (item.source != ReminderSource.vaccination &&
           item.source != ReminderSource.weighing &&
           item.source != ReminderSource.stock &&
+          item.source != ReminderSource.routine &&
           item.dose == null &&
           daysUntil(item.dueDate, now: start) >= 0 &&
           daysUntil(item.dueDate, now: last) <= 0)
@@ -76,6 +91,13 @@ List<CareTask> careTasks({
         ),
   ];
 }
+
+/// What comes back every other week or more often. A pet's nails are for its own people to cut.
+bool _cannotWait(CareRhythm rhythm) => switch (rhythm.unit) {
+  CareUnit.day => true,
+  CareUnit.week => rhythm.every <= 2,
+  CareUnit.month => false,
+};
 
 /// "Du 26 décembre 2026 au 2 janvier 2027", or null when no date is known.
 String? stayLabel(DateTime? from, DateTime? until) => switch ((from, until)) {

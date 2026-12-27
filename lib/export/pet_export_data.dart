@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 import '../date_only.dart';
 import '../doses.dart';
 import '../formatting.dart';
+import '../models/care_routine.dart';
 import '../models/expense.dart';
 import '../models/heat.dart';
 import '../models/journal_entry.dart';
@@ -27,6 +28,7 @@ class PetExportData {
     this.expenses = const [],
     this.heats = const [],
     this.ration,
+    this.routines = const [],
     this.journalPhotos = const {},
     this.vetNames = const {},
     this.photo,
@@ -41,6 +43,7 @@ class PetExportData {
   final List<Expense> expenses;
   final List<Heat> heats;
   final Ration? ration;
+  final List<CareRoutine> routines;
 
   /// The photos of the latest entries, by the id of the entry, for the PDF.
   final Map<String, List<Uint8List>> journalPhotos;

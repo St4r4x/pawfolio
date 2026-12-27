@@ -15,6 +15,7 @@ import '../../widgets/app_form_sheet.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/document_tile.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/record_icons.dart';
 import '../../widgets/record_tile.dart';
 import 'journal_form.dart';
 import 'record_gestures.dart';
@@ -178,7 +179,7 @@ class _EntryTile extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       RecordTile(
-        icon: Icons.edit_note,
+        icon: symptomIcon(entry.symptom),
         title: entry.symptom.label,
         details: [
           if (entry.time case final time?) timeLabel(time),

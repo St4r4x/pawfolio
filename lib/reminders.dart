@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 
 import 'doses.dart';
 import 'formatting.dart';
+import 'models/care_routine.dart';
 import 'models/treatment.dart';
 import 'models/vet_visit.dart';
 import 'stock.dart';
@@ -18,7 +19,10 @@ enum ReminderSource {
 
   /// What is left of a treatment runs out. Worked out by the app too: the record is the
   /// treatment.
-  stock('stock');
+  stock('stock'),
+
+  /// Its nails, its coat, its litter…
+  routine('routine');
 
   const ReminderSource(this.json);
 
@@ -41,6 +45,7 @@ class DueItem {
     this.course,
     this.dose,
     this.stock,
+    this.routine,
     this.isReady = true,
   });
 
@@ -55,7 +60,23 @@ class DueItem {
       course = null,
       dose = null,
       stock = null,
+      routine = null,
       isReady = true;
+
+  /// The next time to do [routine].
+  DueItem.routine(CareRoutine this.routine, {required this.petName, DateTime? now})
+    : petId = routine.petId,
+      label = routine.label,
+      dueDate = routine.nextOn,
+      source = ReminderSource.routine,
+      recordId = routine.id,
+      time = null,
+      amount = null,
+      course = null,
+      dose = null,
+      stock = null,
+      // Just done, it may be due again tomorrow.
+      isReady = !routine.isDoneToday(now: now);
 
   /// The next dose of a treatment over several days. Null when none is left.
   static DueItem? nextDose(Treatment course, {required String petName, DateTime? now}) {
@@ -123,7 +144,11 @@ class DueItem {
   /// What to give next, as opposed to a vaccination or treatment to renew.
   final Dose? dose;
 
-  /// Whether it can be dealt with already. Only a dose can be too far away.
+  /// What to do again and again, and how often.
+  final CareRoutine? routine;
+
+  /// Whether it can be dealt with already. Only a dose can be too far away, and a routine
+  /// is done once a day.
   final bool isReady;
 
   /// Whether it can wait. Not an appointment, nor a dose, nor what there soon won't be any
@@ -139,7 +164,11 @@ class DueItem {
         ]
       : [dueDate];
 
-  ReminderUrgency get urgency => reminderUrgency(dueDate);
+  /// A coat that wasn't brushed yesterday can be today: that isn't late as a vaccine is.
+  ReminderUrgency get urgency => switch (reminderUrgency(dueDate)) {
+    ReminderUrgency.overdue when routine != null => ReminderUrgency.today,
+    final urgency => urgency,
+  };
 
   /// What its color should say. An appointment is booked: however close, there
   /// is nothing left to do about it. Nor is there about this evening's dose, this
@@ -153,11 +182,17 @@ const _restockAhead = 30;
 
 /// Sorts reminders by due date, overdue ones first, leaving out past
 /// appointments.
-List<DueItem> sortUpcoming(List<DueItem> items, {DateTime? now}) =>
-    items
-        .where((item) => !item.isAppointment || !isAppointmentOver(item.dueDate, item.time, now: now))
-        .toList()
-      ..sort((a, b) => compareDates((a.dueDate, a.time), (b.dueDate, b.time)));
+List<DueItem> sortUpcoming(List<DueItem> items, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  // See [DueItem.urgency].
+  DateTime dayOf(DueItem item) => item.routine != null && daysUntil(item.dueDate, now: today) < 0
+      ? DateTime(today.year, today.month, today.day)
+      : item.dueDate;
+  return items
+      .where((item) => !item.isAppointment || !isAppointmentOver(item.dueDate, item.time, now: now))
+      .toList()
+    ..sort((a, b) => compareDates((dayOf(a), a.time), (dayOf(b), b.time)));
+}
 
 /// The earliest first. On the same day, what has a time comes last, in that order.
 int compareDates((DateTime, TimeOfDay?) a, (DateTime, TimeOfDay?) b) {
@@ -187,6 +222,7 @@ String dueLabel(DueItem item, {DateTime? now}) => item.source == ReminderSource.
     ? _leftLabel(daysUntil(item.dueDate, now: now))
     : withTime(
         switch (daysUntil(item.dueDate, now: now)) {
+          < 0 when item.routine != null => 'Prévu ${fromNowLabel(item.dueDate, now: now)}',
           -1 when item.dose != null => 'Hier',
           -1 => '1 jour de retard',
           < 0 && final days => '${-days} jours de retard',
@@ -208,7 +244,7 @@ String _leftLabel(int days) => switch (days) {
 /// The same, short enough for a pill: "35 j de retard", "Prévu le 12 janv.".
 String shortDueLabel(DueItem item, {DateTime? now}) {
   final days = daysUntil(item.dueDate, now: now);
-  if (days < 0 && item.dose == null) return '${-days} j de retard';
+  if (days < 0 && item.dose == null && item.routine == null) return '${-days} j de retard';
   if (item.isAppointment && days > 1) return 'Prévu le ${dayMonth(item.dueDate)}';
   return dueLabel(item, now: now);
 }
@@ -271,7 +307,8 @@ Treatment renewedTreatment(Treatment last, {required String id, required DateTim
 
 /// Whether "done" says all there is to say about [item]. The others have a form: a vaccine
 /// has a vet and a certificate, a weighing has a weight.
-bool settlesInOneTap(DueItem item) => item.source == ReminderSource.treatment;
+bool settlesInOneTap(DueItem item) =>
+    item.source == ReminderSource.treatment || item.routine != null;
 
 /// What the button that deals with [item] says, wherever it is.
 String doneLabel(DueItem item) => switch (item.source) {

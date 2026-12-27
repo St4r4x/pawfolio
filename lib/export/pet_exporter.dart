@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../models/journal_entry.dart';
 import '../models/pet.dart';
 import '../models/pet_document.dart';
+import '../providers/care_routines_provider.dart';
 import '../providers/clock_provider.dart';
 import '../providers/documents_provider.dart';
 import '../providers/expenses_provider.dart';
@@ -88,6 +89,7 @@ Future<PetExportData> _fetchExportData(
   final expenses = ref.read(expensesProvider(pet.id).future);
   final heats = ref.read(heatsProvider(pet.id).future);
   final ration = ref.read(rationProvider(pet.id).future);
+  final routines = ref.read(careRoutinesProvider(pet.id).future);
   final photo = withPhoto ? _loadPhoto(pet.photoUrl) : null;
   return PetExportData(
     pet: pet,
@@ -99,6 +101,7 @@ Future<PetExportData> _fetchExportData(
     expenses: await expenses,
     heats: await heats,
     ration: await ration,
+    routines: await routines,
     journalPhotos: withJournalPhotos ? await _loadJournalPhotos(ref, pet.id, await journal) : const {},
     vetNames: await vets,
     photo: await photo,

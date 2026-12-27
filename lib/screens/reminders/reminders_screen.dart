@@ -185,7 +185,7 @@ class _ReminderList extends StatelessWidget {
       children: [
         header,
         for (final MapEntry(key: urgency, value: title) in _sectionTitles.entries)
-          if (items.where((item) => reminderUrgency(item.dueDate) == urgency).toList()
+          if (items.where((item) => item.urgency == urgency).toList()
               case final section when section.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 12),

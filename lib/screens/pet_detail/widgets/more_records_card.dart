@@ -5,12 +5,19 @@ import 'package:go_router/go_router.dart';
 import '../../../feeding.dart';
 import '../../../formatting.dart';
 import '../../../heats.dart';
+import '../../../models/care_routine.dart';
 import '../../../models/journal_entry.dart';
+import '../../../models/moment.dart';
 import '../../../models/pet.dart';
+import '../../../moments.dart';
 import '../../../providers/clock_provider.dart';
+import '../../../providers/household_provider.dart';
+import '../../../providers/moments_provider.dart';
 import '../../../providers/pet_records_provider.dart';
 import '../../../spending.dart';
+import '../../../widgets/record_icons.dart';
 import '../../../widgets/record_tile.dart';
+import '../../moments/moments_screen.dart';
 
 /// The way to the records that aren't on a tile above, and the last thing each says.
 class MoreRecordsCard extends ConsumerWidget {
@@ -36,9 +43,34 @@ class MoreRecordsCard extends ConsumerWidget {
           },
           path: '/pets/${pet.id}/journal',
         ),
+      if (!pet.isInMemory) ...[
+        _RecordsTile(
+          icon: Icons.spa_outlined,
+          title: 'Soins courants',
+          subtitle: switch (records.routines.firstOrNull) {
+            CareRoutine(:final label, :final nextOn) => '$label, ${switch (daysUntil(nextOn, now: now)) {
+              < 0 => "aujourd'hui",
+              _ => fromNowLabel(nextOn, now: now),
+            }}',
+            null => 'Griffes, brossage, litière…',
+          },
+          path: '/pets/${pet.id}/soins',
+        ),
+        _RecordsTile(
+          icon: momentIcon(MomentKind.meal),
+          title: momentsTitle(pet.species),
+          subtitle: switch ((ref.watch(momentsProvider).value ?? const <Moment>[])
+              .of(pet.id)
+              .latest(MomentKind.meal)) {
+            final meal? => 'Repas ${momentLabel(meal, ref.watch(householdNamesProvider), now: now)}',
+            null => 'À quelle heure, et par qui',
+          },
+          path: '/pets/${pet.id}/repas',
+        ),
+      ],
       if (canBeFed(pet))
         _RecordsTile(
-          icon: Icons.restaurant_outlined,
+          icon: Icons.scale_outlined,
           title: 'Ration',
           subtitle: _ration(now),
           path: '/pets/${pet.id}/ration',
