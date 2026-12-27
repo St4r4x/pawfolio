@@ -172,8 +172,13 @@ class DueItem {
 
   /// What its color should say. An appointment is booked: however close, there
   /// is nothing left to do about it. Nor is there about this evening's dose, this
-  /// morning.
-  ReminderUrgency get status => isAppointment || !isReady ? ReminderUrgency.later : urgency;
+  /// morning, nor about brushing its teeth tomorrow: a pet cared for every other day
+  /// would never be up to date.
+  ReminderUrgency get status => switch (urgency) {
+    _ when isAppointment || !isReady => ReminderUrgency.later,
+    ReminderUrgency.soon when routine != null => ReminderUrgency.later,
+    final urgency => urgency,
+  };
 }
 
 /// How many days before it runs out a treatment to buy again is worth a line, as far as

@@ -93,6 +93,18 @@ void main() {
   group('as a reminder', () {
     DueItem reminder(CareRoutine routine) => DueItem.routine(routine, petName: 'Rex', now: now);
 
+    test('is nothing to plan before its day', () {
+      DueItem dueIn(int days) =>
+          DueItem.routine(_routine(dueFrom: inDays(days)), petName: 'Rex');
+
+      expect(dueIn(1).urgency, ReminderUrgency.soon);
+      expect(dueIn(1).status, ReminderUrgency.later);
+      expect(petStatus([dueIn(1)])?.label, 'À jour');
+      expect(dueIn(0).status, ReminderUrgency.today);
+      expect(dueIn(-3).status, ReminderUrgency.today);
+      expect(petStatus([dueIn(-3)])?.label, 'À prévoir');
+    });
+
     test('is done in one tap, once a day', () {
       final item = reminder(_routine(dueFrom: today));
       expect(settlesInOneTap(item), isTrue);

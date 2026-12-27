@@ -365,9 +365,10 @@ private fun row(
 ): RemoteViews {
     val days = ChronoUnit.DAYS.between(today, reminder.date).toInt()
     // One text for each color, so that the phone picks the light or dark one itself. A booked
-    // visit has nothing urgent about it, nor does a dose before its time.
+    // visit has nothing urgent about it, nor does a dose or a care before its time.
     val due = when {
         reminder.isAppointment || days > 7 -> R.id.due_later
+        reminder.canWait && days > 0 -> R.id.due_later
         reminder.daily != null && reminder.button == null -> R.id.due_later
         days < 0 && !reminder.canWait -> R.id.due_late
         else -> R.id.due_soon
