@@ -22,6 +22,7 @@ class Pet {
     this.sex,
     this.neutered,
     this.microchip,
+    this.tattoo,
     this.allergies,
     this.conditions,
     this.targetWeight,
@@ -53,6 +54,9 @@ class Pet {
 
   /// Digits only.
   final String? microchip;
+
+  /// Capital letters and digits only, in its ear most often.
+  final String? tattoo;
   final String? allergies;
 
   /// What it lives with, such as diabetes.
@@ -96,6 +100,7 @@ class Pet {
         sex: json['sex'] as String?,
         neutered: json['neutered'] as bool?,
         microchip: json['microchip'] as String?,
+        tattoo: json['tattoo'] as String?,
         allergies: json['allergies'] as String?,
         conditions: json['conditions'] as String?,
         targetWeight: switch ((json['target_weight_min'], json['target_weight_max'])) {
@@ -126,6 +131,7 @@ class Pet {
         sex: sex,
         neutered: neutered,
         microchip: microchip,
+        tattoo: tattoo,
         allergies: allergies,
         conditions: conditions,
         targetWeight: targetWeight,
@@ -148,6 +154,7 @@ class Pet {
         'sex': sex,
         'neutered': neutered,
         'microchip': microchip,
+        'tattoo': tattoo,
         'allergies': allergies,
         'conditions': conditions,
       };
@@ -232,3 +239,13 @@ String? sexLabel(Pet pet) {
 /// "250 269 812 345 678": easier to read out than fifteen digits in a row.
 String microchipLabel(String microchip) =>
     microchip.replaceAllMapped(RegExp(r'\d{3}(?=\d)'), (group) => '${group[0]} ');
+
+/// "Puce 250 269 812 345 678 · Tatouage 2ABC123", or null without either.
+String? identificationLabel(Pet pet) {
+  final Pet(:microchip, :tattoo) = pet;
+  final parts = [
+    if (microchip != null) 'Puce ${microchipLabel(microchip)}',
+    if (tattoo != null) 'Tatouage $tattoo',
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}

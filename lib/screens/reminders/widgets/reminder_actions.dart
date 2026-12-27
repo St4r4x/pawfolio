@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily, ProviderOrFamily;
 
 import '../../../error_message.dart';
+import '../../../food_bags.dart';
 import '../../../formatting.dart';
 import '../../../models/treatment.dart';
 import '../../../models/vaccination.dart';
@@ -19,6 +20,7 @@ import '../../../providers/vet_visits_provider.dart';
 import '../../../reminders.dart';
 import '../../../widgets/delete_record_button.dart';
 import '../../../widgets/quick_action.dart';
+import '../../ration/bag_form.dart';
 import '../../records/care_routine_actions.dart';
 import '../../records/record_deletion.dart';
 import '../../records/record_gestures.dart';
@@ -140,6 +142,7 @@ Future<Object> _recordOf(ProviderContainer container, DueItem item) => switch (i
   ReminderSource.stock => _find<Treatment>(container, item, treatmentsProvider, (it) => it.id),
   ReminderSource.vetVisit => _find<VetVisit>(container, item, vetVisitsProvider, (it) => it.id),
   ReminderSource.routine => Future.value(item.routine!),
+  ReminderSource.food => Future.value(item.food!),
   ReminderSource.weighing => throw ArgumentError.value(item, 'item', 'Comes from no record'),
 };
 
@@ -152,6 +155,7 @@ Future<Widget> _formFor(ProviderContainer container, DueItem item) async {
       renews: record as Vaccination,
     ),
     ReminderSource.stock => RestockForm(record as Treatment),
+    ReminderSource.food => BagBoughtForm(record as FoodSupply),
     ReminderSource.treatment => TreatmentForm(petId: item.petId, renews: record as Treatment),
     _ => recordForm(record),
   };
@@ -258,7 +262,7 @@ Future<void> _settleWithForm(
     ..showSnackBar(
       SnackBar(
         content: Text(
-          item.source == ReminderSource.stock
+          item.isToBuy
               ? 'Stock noté pour ${item.petName}.'
               : "${item.label} : c'est noté pour ${item.petName}.",
         ),
@@ -309,6 +313,7 @@ Future<void> postponeReminder(BuildContext context, DueItem item) async {
       // Not offered for an appointment, nor for what there is to buy.
       case ReminderSource.vetVisit:
       case ReminderSource.stock:
+      case ReminderSource.food:
         await container.read(treatmentsRepositoryProvider).snooze(recordId, until);
         container.invalidate(treatmentsProvider(petId));
     }

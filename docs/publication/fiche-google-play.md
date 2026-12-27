@@ -23,16 +23,17 @@ NE PLUS RIEN OUBLIER
 UN CARNET COMPLET
 • Vaccins, traitements, visites et poids, année par année
 • Courbe de poids, avec l'objectif fixé avec ton vétérinaire
-• Identité : race, sexe, puce, allergies, maladies chroniques
+• Identité : race, sexe, puce ou tatouage, allergies, maladies chroniques
 • Ordonnances, analyses et passeport, en photo ou en PDF
 • Journal des symptômes, avec photos, à envoyer à ton vétérinaire
 • Sa ration de croquettes ou de pâtée, selon son âge et son poids
+• Combien de jours dure le sac de croquettes, avec un rappel pour en racheter
 • Ce qu'il coûte dans l'année, et pourquoi
 • Ce qu'il reste d'un traitement, avec un rappel pour en racheter
 
 TON VÉTÉRINAIRE EN UN GESTE
 • Cherche les vétérinaires près de toi
-• Garde le tien en favori pour l'appeler et t'y rendre
+• Garde le tien en favori pour l'appeler, t'y rendre ou ouvrir son site
 • Urgence : ton véto et son numéro de garde, le 3115 et les centres antipoison, avec ce qu'il faut leur dire
 
 À PLUSIEURS

@@ -7,6 +7,7 @@ import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/models/care_routine.dart';
 import 'package:pawfolio/models/expense.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/food_bag.dart';
 import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/moment.dart';
 import 'package:pawfolio/models/ration.dart';
@@ -20,6 +21,7 @@ import 'package:pawfolio/providers/care_routines_provider.dart';
 import 'package:pawfolio/providers/documents_provider.dart';
 import 'package:pawfolio/providers/expenses_provider.dart';
 import 'package:pawfolio/providers/favorite_vets_provider.dart';
+import 'package:pawfolio/providers/food_bags_provider.dart';
 import 'package:pawfolio/providers/heats_provider.dart';
 import 'package:pawfolio/providers/moments_provider.dart';
 import 'package:pawfolio/providers/rations_provider.dart';
@@ -32,6 +34,7 @@ import 'package:pawfolio/repositories/care_routines_repository.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
 import 'package:pawfolio/repositories/expenses_repository.dart';
 import 'package:pawfolio/repositories/favorite_vets_repository.dart';
+import 'package:pawfolio/repositories/food_bags_repository.dart';
 import 'package:pawfolio/repositories/heats_repository.dart';
 import 'package:pawfolio/repositories/moments_repository.dart';
 import 'package:pawfolio/repositories/rations_repository.dart';
@@ -287,6 +290,28 @@ class FakeRations implements RationsRepository {
   }
 }
 
+class FakeFoodBags implements FoodBagsRepository {
+  FakeFoodBags([List<FoodBag> rows = const []]) : rows = {for (final it in rows) it.petId: it};
+
+  final Map<String, FoodBag> rows;
+  Object? failure;
+
+  @override
+  Future<List<FoodBag>> fetchAll() async => failure == null ? [...rows.values] : throw failure!;
+
+  @override
+  Future<void> save(FoodBag bag) async {
+    if (failure != null) throw failure!;
+    rows[bag.petId] = bag;
+  }
+
+  @override
+  Future<void> delete(String petId) async {
+    if (failure != null) throw failure!;
+    rows.remove(petId);
+  }
+}
+
 class FakeJournal extends _Store<JournalEntry> implements JournalRepository {
   FakeJournal([List<JournalEntry> rows = const []])
     : super([...rows], (row) => row.id, (row) => row.petId);
@@ -395,7 +420,7 @@ class FakeFavoriteVets implements FavoriteVetsRepository {
   Future<void> noteHours(VetClinic clinic) async {
     for (final (index, row) in rows.indexed) {
       if (row.clinic.id != clinic.id) continue;
-      final FavoriteVet(:id, :isMain, clinic: VetClinic(:name, :address, :phone)) = row;
+      final FavoriteVet(:id, :isMain, clinic: VetClinic(:name, :address, :phone, :website)) = row;
       rows[index] = FavoriteVet(
         id: id,
         isMain: isMain,
@@ -405,8 +430,31 @@ class FakeFavoriteVets implements FavoriteVetsRepository {
           name: name,
           address: address,
           phone: phone,
+          website: website,
           hours: clinic.hours,
           takesEmergencies: clinic.takesEmergencies,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<void> noteWebsite(VetClinic clinic) async {
+    for (final (index, row) in rows.indexed) {
+      if (row.clinic.id != clinic.id || row.clinic.website != null) continue;
+      final FavoriteVet(:id, :isMain, :hoursSeenOn, clinic: old) = row;
+      rows[index] = FavoriteVet(
+        id: id,
+        isMain: isMain,
+        hoursSeenOn: hoursSeenOn,
+        clinic: VetClinic(
+          id: old.id,
+          name: old.name,
+          address: old.address,
+          phone: old.phone,
+          website: clinic.website,
+          hours: old.hours,
+          takesEmergencies: old.takesEmergencies,
         ),
       );
     }
@@ -443,6 +491,7 @@ class FakeRecords {
     List<Expense> expenses = const [],
     List<Heat> heats = const [],
     List<Ration> rations = const [],
+    List<FoodBag> foodBags = const [],
     List<CareRoutine> routines = const [],
     List<Moment> moments = const [],
     List<PetDocument> documents = const [],
@@ -455,6 +504,7 @@ class FakeRecords {
        expenses = FakeExpenses(expenses),
        heats = FakeHeats(heats),
        rations = FakeRations(rations),
+       foodBags = FakeFoodBags(foodBags),
        routines = FakeCareRoutines(routines),
        moments = FakeMoments(moments),
        documents = FakeDocuments(documents),
@@ -468,6 +518,7 @@ class FakeRecords {
   final FakeExpenses expenses;
   final FakeHeats heats;
   final FakeRations rations;
+  final FakeFoodBags foodBags;
   final FakeCareRoutines routines;
   final FakeMoments moments;
   final FakeDocuments documents;
@@ -482,6 +533,7 @@ class FakeRecords {
     expensesRepositoryProvider.overrideWithValue(expenses),
     heatsRepositoryProvider.overrideWithValue(heats),
     rationsRepositoryProvider.overrideWithValue(rations),
+    foodBagsRepositoryProvider.overrideWithValue(foodBags),
     careRoutinesRepositoryProvider.overrideWithValue(routines),
     momentsRepositoryProvider.overrideWithValue(moments),
     documentsRepositoryProvider.overrideWithValue(documents),

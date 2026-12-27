@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../error_message.dart';
 import '../providers/pet_photo_uploader_provider.dart';
+import '../screens/photo_crop_screen.dart';
 import 'inline_error.dart';
 import 'pet_avatar.dart';
 
@@ -48,11 +49,16 @@ class _PetPhotoFieldState extends ConsumerState<PetPhotoField> {
       _error = null;
     });
     try {
-      final url = await ref.read(petPhotoUploaderProvider)(
-        choice == _PhotoChoice.camera ? ImageSource.camera : ImageSource.gallery,
-        ownerId: widget.ownerId,
-      );
-      if (url != null && mounted) widget.onChanged(url);
+      final photo = await switch (choice) {
+        _PhotoChoice.crop => ref.read(petPhotoLoaderProvider)(widget.photoUrl!),
+        _PhotoChoice.camera => ref.read(petPhotoPickerProvider)(ImageSource.camera),
+        _ => ref.read(petPhotoPickerProvider)(ImageSource.gallery),
+      };
+      if (photo == null || !mounted) return;
+      final cropped = await ref.read(photoCropperProvider)(context, photo);
+      if (cropped == null || !mounted) return;
+      final url = await ref.read(petPhotoUploaderProvider)(cropped, ownerId: widget.ownerId);
+      if (mounted) widget.onChanged(url);
     } catch (error) {
       if (mounted) setState(() => _error = errorMessage(error));
     } finally {
@@ -79,7 +85,7 @@ class _PetPhotoFieldState extends ConsumerState<PetPhotoField> {
   );
 }
 
-enum _PhotoChoice { camera, gallery, remove }
+enum _PhotoChoice { crop, camera, gallery, remove }
 
 Future<_PhotoChoice?> _showSourceSheet(BuildContext context, {required bool hasPhoto}) =>
     showModalBottomSheet<_PhotoChoice>(
@@ -91,6 +97,7 @@ Future<_PhotoChoice?> _showSourceSheet(BuildContext context, {required bool hasP
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final (choice, icon, label) in [
+                if (hasPhoto) (_PhotoChoice.crop, Icons.crop, 'Recadrer la photo'),
                 (_PhotoChoice.camera, Icons.camera_alt_outlined, 'Prendre une photo'),
                 (_PhotoChoice.gallery, Icons.photo_library_outlined, 'Choisir dans la galerie'),
                 if (hasPhoto) (_PhotoChoice.remove, Icons.pets, 'Revenir au dessin'),

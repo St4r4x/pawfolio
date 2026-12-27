@@ -100,6 +100,7 @@ class _VetCardState extends ConsumerState<VetCard> {
       insights: Future.value([
         if (phone != null) (label: 'Téléphone', value: phoneLabel(phone)),
         if (onCall != null) (label: 'Numéro de garde', value: phoneLabel(onCall)),
+        if (clinic.website case final website?) (label: 'Site', value: websiteLabel(website)),
       ]),
       actions: [
         if (clinic.callLink case final link?)
@@ -114,6 +115,8 @@ class _VetCardState extends ConsumerState<VetCard> {
           ),
         if (clinic.directionsLink case final link?)
           QuickAction(Icons.directions_outlined, 'Itinéraire', () => _open(link)),
+        if (clinic.website case final website?)
+          QuickAction(Icons.language, 'Ouvrir son site', () => _open(Uri.parse(website))),
         QuickAction(Icons.ios_share, 'Partager', () => _share(clinic)),
         if (favorite != null)
           QuickAction(
@@ -156,7 +159,7 @@ class _VetCardState extends ConsumerState<VetCard> {
       if (clinic.onCallPhone case final phone?) 'De garde : ${phoneLabel(phone)}',
     ];
     try {
-      await ref.read(textSharerProvider)([clinic.name, ?clinic.address, ...numbers].join('\n'));
+      await ref.read(textSharerProvider)([clinic.name, ?clinic.address, ...numbers, ?clinic.website].join('\n'));
     } catch (error) {
       if (mounted) _say(errorMessage(error));
     }

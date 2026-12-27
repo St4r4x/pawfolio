@@ -264,7 +264,7 @@ class _NearbyState extends ConsumerState<_Nearby> {
     final clinics = position == null
         ? null
         : await ref.read(vetSearchServiceProvider).nearby(position);
-    if (clinics != null) keepFavoriteHours(container, clinics).ignore();
+    if (clinics != null) keepFavoriteDetails(container, clinics).ignore();
     if (!mounted) return;
     setState(() {
       _searching = false;

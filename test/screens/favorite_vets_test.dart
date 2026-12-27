@@ -156,6 +156,39 @@ void main() {
       expect(records.favoriteVets.rows.single.clinic.hours, '08:00-12:00');
     });
 
+    testWidgets('keeps the site that a search finds, and opens it', (tester) async {
+      records = FakeRecords(favoriteVets: [_vet('1', 'Mon véto')]);
+      tags = ',"website":"www.parc.fr"';
+      await pumpScreen(tester, const VetsScreen());
+      expect(find.text('Son site'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'Paris');
+      await tapAndSettle(tester, find.byIcon(Icons.search));
+      await tapAndSettle(tester, find.byTooltip('Effacer la recherche'));
+      expect(records.favoriteVets.rows.single.clinic.website, 'https://www.parc.fr');
+
+      await tapAndSettle(tester, find.text('Son site'));
+      expect(opened, [Uri.parse('https://www.parc.fr')]);
+      openFailure = StateError('no browser');
+      await tapAndSettle(tester, find.text('Son site'));
+      expect(find.text("Impossible d'ouvrir son site, parc.fr."), findsOneWidget);
+    });
+
+    testWidgets('a site that was typed is not replaced by another', (tester) async {
+      records = FakeRecords(
+        favoriteVets: [
+          const FavoriteVet(
+            id: '1',
+            clinic: VetClinic(id: 'node/1', name: 'Mon véto', website: 'https://rdv.fr/parc'),
+          ),
+        ],
+      );
+      tags = ',"website":"www.parc.fr"';
+      await pumpScreen(tester, const VetsScreen());
+      await tester.enterText(find.byType(TextField), 'Paris');
+      await tapAndSettle(tester, find.byIcon(Icons.search));
+      expect(records.favoriteVets.rows.single.clinic.website, 'https://rdv.fr/parc');
+    });
+
     testWidgets('calls a favorite, and shows the way there', (tester) async {
       records = FakeRecords(favoriteVets: [_vet('1', 'Clinique du Parc', phone: '01 42 00 00 00')]);
       await pumpScreen(tester, const VetsScreen());
@@ -225,9 +258,18 @@ void main() {
       expect(find.text('Itinéraire'), findsNothing);
 
       await tapAndSettle(tester, find.text('Dr Martin'));
-      await tester.enterText(find.byType(TextField).at(4), '3 rue Haute, Lyon');
+      Finder field(String label) => find.descendant(
+        of: find.widgetWithText(LabeledField, label),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(field('Adresse (facultatif)'), '3 rue Haute, Lyon');
+      await tester.enterText(field('Site (facultatif)'), 'le site du docteur');
+      await tapAndSettle(tester, find.text('Enregistrer'));
+      expect(find.textContaining("Vérifie l'adresse du site"), findsOneWidget);
+      await tester.enterText(field('Site (facultatif)'), 'dr-martin.fr');
       await tapAndSettle(tester, find.text('Enregistrer'));
       expect(records.favoriteVets.rows, hasLength(1));
+      expect(records.favoriteVets.rows.single.clinic.website, 'https://dr-martin.fr');
 
       await tapAndSettle(tester, find.text('Itinéraire'));
       expect(opened.single.queryParameters['destination'], '3 rue Haute, Lyon');

@@ -8,6 +8,7 @@ import 'package:pawfolio/date_only.dart';
 import 'package:pawfolio/documents.dart';
 import 'package:pawfolio/doses.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/food_bag.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/ration.dart';
@@ -15,6 +16,7 @@ import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/documents_repository.dart';
 import 'package:pawfolio/repositories/favorite_vets_repository.dart';
+import 'package:pawfolio/repositories/food_bags_repository.dart';
 import 'package:pawfolio/repositories/kept_files.dart';
 import 'package:pawfolio/repositories/moments_repository.dart';
 import 'package:pawfolio/repositories/offline_copies.dart';
@@ -565,6 +567,43 @@ void main() {
     expect(jsonDecode(bodies[1]), ration.toJson());
   });
 
+  test('a bag of food', () async {
+    final requests = <String>[];
+    final bodies = <String>[];
+    final bag = FoodBag(
+      petId: 'p1',
+      others: const ['p2'],
+      bagGrams: 3000,
+      leftGrams: 1200,
+      countedOn: DateTime(2026, 12, 24),
+    );
+    final client = SupabaseClient(
+      'http://localhost',
+      'anon-key',
+      httpClient: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}?${request.url.query}');
+        bodies.add(request.body);
+        return Response(
+          request.method == 'GET' ? jsonEncode([bag.toJson()]) : '[]',
+          200,
+          request: request,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = FoodBagsRepository(client);
+    expect((await repository.fetchAll()).single.toJson(), bag.toJson());
+    await repository.save(bag);
+    await repository.delete('p1');
+    expect(requests, [
+      'GET /rest/v1/food_bags?select=%2A&order=created_at.asc.nullslast',
+      'POST /rest/v1/food_bags?',
+      'DELETE /rest/v1/food_bags?pet_id=eq.p1',
+    ]);
+    expect(jsonDecode(bodies[1]), bag.toJson());
+  });
+
   test('a favorite vet keeps what the search said about its hours', () async {
     final requests = <String>[];
     final bodies = <Map<String, dynamic>>[];
@@ -579,12 +618,19 @@ void main() {
     );
     addTearDown(client.dispose);
     final repository = FavoriteVetsRepository(client);
-    const clinic = VetClinic(id: 'node/1', name: 'Clinique', hours: '24/7', takesEmergencies: true);
+    const clinic = VetClinic(
+      id: 'node/1',
+      name: 'Clinique',
+      website: 'https://parc.fr',
+      hours: '24/7',
+      takesEmergencies: true,
+    );
 
     await repository.add(clinic);
     await repository.noteHours(clinic);
     await repository.add(const VetClinic(id: 'manual/1', name: 'À la main'));
     await repository.update(const FavoriteVet(id: 'f1', clinic: clinic));
+    await repository.noteWebsite(clinic);
 
     final hours = {
       'opening_hours': '24/7',
@@ -597,6 +643,10 @@ void main() {
     expect(bodies[2]['hours_seen_on'], isNull);
     // Typing a number says nothing about when it is open.
     expect(bodies[3], isNot(contains('opening_hours')));
+    expect((bodies[0]['website'], bodies[3]['website']), ('https://parc.fr', 'https://parc.fr'));
+    // One that was typed is better than the search's.
+    expect(requests[4], 'PATCH /rest/v1/favorite_vets?place_id=eq.node%2F1&website=is.null');
+    expect(bodies[4], {'website': 'https://parc.fr'});
   });
 
   test('the target weight and the care are set, and removed, on their own', () async {

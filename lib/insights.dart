@@ -1,4 +1,5 @@
 import 'doses.dart';
+import 'food_bags.dart';
 import 'formatting.dart';
 import 'heats.dart';
 import 'models/care_routine.dart';
@@ -230,6 +231,14 @@ List<Insight> reminderInsights(
     ReminderSource.stock => [
       if (treatment?.stockLabel case final left?) (label: 'Stock', value: left),
       (label: 'Il en manquera', value: shortWeekdayDate(item.dueDate)),
+    ],
+    ReminderSource.food => [
+      if (item.food case final it?) ...[
+        (label: 'Reste', value: 'environ ${foodLabel(it.leftGrams(now: now))}'),
+        for (final (:pet, :grams) in it.eaters)
+          (label: pet.name, value: '$grams\u00a0g par jour'),
+        (label: 'Sac vide', value: 'vers le ${dayMonth(item.dueDate)}'),
+      ],
     ],
     ReminderSource.routine => [
       planned,

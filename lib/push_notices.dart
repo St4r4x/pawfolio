@@ -27,7 +27,9 @@ List<Map<String, dynamic>> pushNotices(
               'record': item.recordId,
               'due': dateOnly(dose?.day ?? item.dueDate),
               'number': dose?.number,
-              'stock': item.stock,
+              'stock': item.stock ?? item.food?.bag.leftGrams,
+              // When a bag of food was last weighed up.
+              if (item.food case final food?) 'since': dateOnly(food.bag.countedOn),
             },
         ],
       },

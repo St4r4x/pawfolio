@@ -39,7 +39,8 @@ toujours l'accord avant de toucher à la base.
   heure, comme pour une prise. Évite de le nourrir deux fois. **Fait** : l'accueil les montre dès
   qu'on s'en sert, et un repas de trop fait poser la question. Gardés une semaine.
 - 🟡 🗄️ **Le sac de croquettes** : la ration est connue, donc aussi le nombre de jours qu'il reste,
-  avec un rappel pour en racheter.
+  avec un rappel pour en racheter. **Fait**, aussi quand plusieurs animaux mangent dans le même
+  sac. « Racheté » compte le prix dans les dépenses.
 - 🔴 🗄️ **Accès pour la personne qui le garde** : voir et cocher pendant les dates de la garde, puis
   plus rien. Le foyer donne tout, sans date de fin.
 
@@ -47,10 +48,12 @@ toujours l'accord avant de toucher à la base.
 
 - ⭐ 🟢 🗄️ **Maladies chroniques** (diabète, épilepsie, reins), à côté des allergies. À retrouver dans
   « À dire au téléphone », la fiche de garde et le PDF. **Fait.**
-- 🟢 🗄️ Le numéro de tatouage, pour ceux qui n'ont pas de puce.
-- 🟢 Recadrer la photo : seul le centre se voit, ce qui peut couper la tête.
+- 🟢 🗄️ Le numéro de tatouage, pour ceux qui n'ont pas de puce. **Fait.**
+- 🟢 Recadrer la photo : seul le centre se voit, ce qui peut couper la tête. **Fait**, aussi pour une photo
+  déjà là.
 - 🟡 🗄️ Album : une photo de temps en temps, pour le voir grandir.
-- 🟢 QR code pour sa médaille, avec le numéro à appeler. Se lit sans Pawfolio ni réseau.
+- 🟢 QR code pour sa médaille, avec le numéro à appeler. Se lit sans Pawfolio ni réseau. **Fait** :
+  une page à imprimer à la bonne taille, ou l'image seule à faire graver.
 - 🟡 « Son année » : une image à partager, avec son poids, ses rendez-vous et ses photos.
 
 ## Journal et poids
@@ -64,6 +67,7 @@ toujours l'accord avant de toucher à la base.
 
 - 🟢 🗄️ « Remboursé par l'assurance », sur une dépense, avec ce qui reste à charge dans l'année.
 - 🟢 Le site d'un véto quand OpenStreetMap le connaît, souvent pour prendre rendez-vous en ligne.
+  **Fait**, et il peut s'écrire à la main.
 
 # Gestes, après la 1.9.0
 

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,7 @@ import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
+import 'package:pawfolio/screens/photo_crop_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/weights.dart';
@@ -63,10 +66,13 @@ class _FakePetsRepository implements PetsRepository {
 }
 
 /// The home screen and the pet's page, as they are linked in the app.
+Uint8List _bytes(String text) => Uint8List.fromList(text.codeUnits);
+
 Future<void> pumpApp(
   WidgetTester tester,
   PetsRepository repo, {
   PetPhotoUploader? uploadPhoto,
+  PhotoCropper? cropPhoto,
   String? userId,
 }) async {
   final router = GoRouter(
@@ -82,6 +88,12 @@ Future<void> pumpApp(
         upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
         if (userId != null)
           currentUserIdProvider.overrideWith((ref) => Stream.value(userId)),
+        // The gallery's, or the one there was.
+        petPhotoPickerProvider.overrideWithValue((source) async => _bytes('gallery')),
+        petPhotoLoaderProvider.overrideWithValue((url) async => _bytes(url)),
+        photoCropperProvider.overrideWithValue(
+          cropPhoto ?? (_, photo) async => _bytes('cropped ${String.fromCharCodes(photo)}'),
+        ),
         if (uploadPhoto != null) petPhotoUploaderProvider.overrideWithValue(uploadPhoto),
         ...FakeRecords().overrides,
       ],
@@ -165,6 +177,7 @@ void main() {
     final microchip = find.widgetWithText(TextField, '15 chiffres');
     await tester.ensureVisible(microchip);
     await tester.enterText(microchip, '250 269 812');
+    await tester.enterText(find.widgetWithText(TextField, '2ABC123'), '2abc 123 ');
     await tester.enterText(find.widgetWithText(TextField, 'Aliment, médicament, pollen…'), 'Poulet');
     await tester.enterText(
       find.widgetWithText(TextField, 'Diabète, épilepsie, arthrose…'),
@@ -177,6 +190,7 @@ void main() {
     expect(updated.sex, 'female');
     expect(updated.neutered, isNull);
     expect(updated.microchip, '250269812');
+    expect(updated.tattoo, '2ABC123');
     expect(updated.allergies, 'Poulet');
     expect(updated.conditions, 'Diabète');
   });
@@ -265,6 +279,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Vérifie le numéro de puce : il compte 15 chiffres.'), findsOneWidget);
+
+    await tester.enterText(microchip, '');
+    final tattoo = find.widgetWithText(TextField, '2ABC123');
+    for (final wrong in ['AB', 'oreille gauche', 'ÉTÉ123']) {
+      await tester.enterText(tattoo, wrong);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Vérifie le tatouage'), findsOneWidget, reason: wrong);
+    }
     expect(repo.updated, isNull);
   });
 
@@ -336,7 +359,10 @@ void main() {
     await pumpApp(
       tester,
       repo,
-      uploadPhoto: (source, {ownerId}) async => 'https://example.com/mia.jpg',
+      uploadPhoto: (photo, {ownerId}) async {
+        expect(String.fromCharCodes(photo), 'cropped gallery');
+        return 'https://example.com/mia.jpg';
+      },
     );
 
     await tester.tap(find.byIcon(Icons.add).last);
@@ -353,6 +379,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.created?.photoUrl, 'https://example.com/mia.jpg');
+  });
+
+  testWidgets('the photo there is can be cropped again', (tester) async {
+    const pet = Pet(
+      id: 'p1',
+      ownerId: 'u1',
+      name: 'Rex',
+      species: 'dog',
+      photoUrl: 'https://example.com/rex.jpg',
+    );
+    final repo = _FakePetsRepository([pet]);
+    String? sent;
+    await pumpApp(
+      tester,
+      repo,
+      uploadPhoto: (photo, {ownerId}) async {
+        sent = String.fromCharCodes(photo);
+        return 'https://example.com/rex2.jpg';
+      },
+    );
+    await openEditForm(tester);
+    await tester.tap(find.text('Changer la photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recadrer la photo'));
+    await tester.pumpAndSettle();
+    expect(sent, 'cropped https://example.com/rex.jpg');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(repo.updated?.photoUrl, 'https://example.com/rex2.jpg');
+  });
+
+  testWidgets('giving up on cropping sends nothing', (tester) async {
+    final repo = _FakePetsRepository([]);
+    await pumpApp(
+      tester,
+      repo,
+      cropPhoto: (_, _) async => null,
+      uploadPhoto: (_, {ownerId}) => fail('sent'),
+    );
+    await tester.tap(find.byIcon(Icons.add).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter une photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prendre une photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajouter une photo'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'Mia');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(repo.created?.photoUrl, isNull);
   });
 
   testWidgets('typing a partial breed suggests matching dog breeds, but free text still saves', (tester) async {
@@ -452,7 +528,7 @@ void main() {
       tester,
       repo,
       userId: 'u1',
-      uploadPhoto: (source, {ownerId}) async {
+      uploadPhoto: (photo, {ownerId}) async {
         photoOwner = ownerId;
         return 'https://example.com/rex.jpg';
       },

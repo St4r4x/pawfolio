@@ -19,6 +19,7 @@ import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
 import '../home/widgets/pet_form.dart';
 import '../records/weight_form.dart';
+import 'bag_card.dart';
 import 'ration_form.dart';
 
 /// How much a dog or a cat should eat, from what it weighs, how old it is, and what is in
@@ -110,6 +111,8 @@ class RationScreen extends ConsumerWidget {
         _Bowl(pet, ration, daily, weight),
         const SizedBox(height: 12),
         _Advice(pet, ration, daily, weight),
+        if (daily.dry > 0)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: BagCard(pet)),
         _Adjustment(pet, ration),
         const SizedBox(height: 20),
         const Text(

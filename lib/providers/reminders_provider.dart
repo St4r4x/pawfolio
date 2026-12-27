@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../error_message.dart';
+import '../food_bags.dart';
 import '../reminders.dart';
 import '../repositories/reminders_repository.dart';
 import 'clock_provider.dart';
+import 'food_bags_provider.dart';
 import 'offline_provider.dart';
 import 'pets_provider.dart';
 
@@ -20,9 +23,15 @@ final upcomingRemindersProvider = FutureProvider<List<DueItem>>((ref) async {
     for (final pet in pets)
       if (pet.isInMemory) pet.id,
   };
-  final items = await ref.watch(remindersRepositoryProvider).fetchUpcoming(
-    petNamesById,
-    now: ref.read(clockProvider)(),
-  );
-  return sortUpcoming(items.where((item) => !inMemory.contains(item.petId)).toList());
+  final now = ref.read(clockProvider)();
+  // Together, so that a failure is reported once, as it is.
+  final [due as List<DueItem>, supplies as List<FoodSupply>] = await Future.wait([
+    ref.watch(remindersRepositoryProvider).fetchUpcoming(petNamesById, now: now),
+    unlessUnreachable(ref.watch(foodSuppliesProvider.future), const <FoodSupply>[]),
+  ]);
+  return sortUpcoming([
+    for (final item in due)
+      if (!inMemory.contains(item.petId)) item,
+    for (final supply in supplies) ?DueItem.bag(supply, now: now),
+  ]);
 });

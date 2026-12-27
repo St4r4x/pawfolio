@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,7 @@ import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/pets_repository.dart';
 import 'package:pawfolio/screens/onboarding/onboarding_screen.dart';
+import 'package:pawfolio/screens/photo_crop_screen.dart';
 import 'package:pawfolio/weights.dart';
 import 'package:pawfolio/widgets/labeled_field.dart';
 
@@ -77,6 +80,8 @@ void main() {
         currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
         ...records.overrides,
         upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
+        petPhotoPickerProvider.overrideWithValue((_) async => Uint8List(3)),
+        photoCropperProvider.overrideWithValue((_, photo) async => photo),
         petPhotoUploaderProvider.overrideWithValue(
           (_, {ownerId}) async => 'https://example.com/pet-photos/rex.jpg',
         ),

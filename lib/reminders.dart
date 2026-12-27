@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show TimeOfDay;
 
 import 'doses.dart';
+import 'food_bags.dart';
 import 'formatting.dart';
 import 'models/care_routine.dart';
 import 'models/treatment.dart';
@@ -20,6 +21,9 @@ enum ReminderSource {
   /// What is left of a treatment runs out. Worked out by the app too: the record is the
   /// treatment.
   stock('stock'),
+
+  /// A bag of food runs out. The record is the pet it was bought for.
+  food('food'),
 
   /// Its nails, its coat, its litter…
   routine('routine');
@@ -46,6 +50,7 @@ class DueItem {
     this.dose,
     this.stock,
     this.routine,
+    this.food,
     this.isReady = true,
   });
 
@@ -61,6 +66,7 @@ class DueItem {
       dose = null,
       stock = null,
       routine = null,
+      food = null,
       isReady = true;
 
   /// The next time to do [routine].
@@ -75,6 +81,7 @@ class DueItem {
       course = null,
       dose = null,
       stock = null,
+      food = null,
       // Just done, it may be due again tomorrow.
       isReady = !routine.isDoneToday(now: now);
 
@@ -113,7 +120,27 @@ class DueItem {
     );
   }
 
+  /// A bag to buy again, by the day it should be empty. Null when that is too far to say
+  /// anything, or so long ago that nobody must be counting any more.
+  static DueItem? bag(FoodSupply supply, {DateTime? now}) {
+    final emptyOn = supply.emptyOn;
+    if (emptyOn == null) return null;
+    final days = daysUntil(emptyOn, now: now);
+    if (days > _restockAhead || days < -_bagForgottenAfter) return null;
+    return DueItem(
+      petId: supply.eaters.first.pet.id,
+      petName: supply.names,
+      label: 'Croquettes à racheter',
+      dueDate: emptyOn,
+      source: ReminderSource.food,
+      recordId: supply.bag.petId,
+      food: supply,
+    );
+  }
+
   final String petId;
+
+  /// Several names, for a bag they share.
   final String petName;
   final String label;
   final DateTime dueDate;
@@ -147,26 +174,35 @@ class DueItem {
   /// What to do again and again, and how often.
   final CareRoutine? routine;
 
+  /// The bag to buy again, and who eats from it.
+  final FoodSupply? food;
+
   /// Whether it can be dealt with already. Only a dose can be too far away, and a routine
   /// is done once a day.
   final bool isReady;
 
+  /// Whether it runs out, rather than being due.
+  bool get isToBuy => source == ReminderSource.stock || source == ReminderSource.food;
+
   /// Whether it can wait. Not an appointment, nor a dose, nor what there soon won't be any
   /// of.
-  bool get canBePostponed => !isAppointment && dose == null && source != ReminderSource.stock;
+  bool get canBePostponed => !isAppointment && dose == null && !isToBuy;
 
   /// The days to say so on the phone. Something to buy takes time to get: a week before,
   /// then two days before.
-  List<DateTime> get announcedOn => source == ReminderSource.stock
+  List<DateTime> get announcedOn => isToBuy
       ? [
           for (final days in const [7, 2])
             DateTime(dueDate.year, dueDate.month, dueDate.day - days),
         ]
       : [dueDate];
 
-  /// A coat that wasn't brushed yesterday can be today: that isn't late as a vaccine is.
+  /// A coat that wasn't brushed yesterday can be today: that isn't late as a vaccine is. Nor is
+  /// a bag that lasts longer than it should.
+  bool get isNeverLate => routine != null || food != null;
+
   ReminderUrgency get urgency => switch (reminderUrgency(dueDate)) {
-    ReminderUrgency.overdue when routine != null => ReminderUrgency.today,
+    ReminderUrgency.overdue when isNeverLate => ReminderUrgency.today,
     final urgency => urgency,
   };
 
@@ -181,16 +217,20 @@ class DueItem {
   };
 }
 
-/// How many days before it runs out a treatment to buy again is worth a line, as far as
+/// How many days before it runs out what there is to buy again is worth a line, as far as
 /// notifications are planned.
 const _restockAhead = 30;
+
+/// How many days after a bag should be empty the app stops asking: another one must have been
+/// opened since, without a word.
+const _bagForgottenAfter = 14;
 
 /// Sorts reminders by due date, overdue ones first, leaving out past
 /// appointments.
 List<DueItem> sortUpcoming(List<DueItem> items, {DateTime? now}) {
   final today = now ?? DateTime.now();
-  // See [DueItem.urgency].
-  DateTime dayOf(DueItem item) => item.routine != null && daysUntil(item.dueDate, now: today) < 0
+  // See [DueItem.isNeverLate].
+  DateTime dayOf(DueItem item) => item.isNeverLate && daysUntil(item.dueDate, now: today) < 0
       ? DateTime(today.year, today.month, today.day)
       : item.dueDate;
   return items
@@ -223,21 +263,23 @@ ReminderUrgency reminderUrgency(DateTime dueDate, {DateTime? now}) {
 
 /// When it is due, as shown under a reminder: "35 jours de retard", "Demain à
 /// 8 h 30", "Dans 4 jours", and the date itself once it is more than a month away.
-String dueLabel(DueItem item, {DateTime? now}) => item.source == ReminderSource.stock
-    ? _leftLabel(daysUntil(item.dueDate, now: now))
-    : withTime(
-        switch (daysUntil(item.dueDate, now: now)) {
-          < 0 when item.routine != null => 'Prévu ${fromNowLabel(item.dueDate, now: now)}',
-          -1 when item.dose != null => 'Hier',
-          -1 => '1 jour de retard',
-          < 0 && final days => '${-days} jours de retard',
-          0 => "Aujourd'hui",
-          1 => 'Demain',
-          <= 30 && final days => 'Dans $days jours',
-          _ => shortDate(item.dueDate),
-        },
-        item.time,
-      );
+String dueLabel(DueItem item, {DateTime? now}) => switch (item.source) {
+  ReminderSource.stock => _leftLabel(daysUntil(item.dueDate, now: now)),
+  ReminderSource.food => bagLeftLabel(daysUntil(item.dueDate, now: now)),
+  _ => withTime(
+    switch (daysUntil(item.dueDate, now: now)) {
+      < 0 when item.routine != null => 'Prévu ${fromNowLabel(item.dueDate, now: now)}',
+      -1 when item.dose != null => 'Hier',
+      -1 => '1 jour de retard',
+      < 0 && final days => '${-days} jours de retard',
+      0 => "Aujourd'hui",
+      1 => 'Demain',
+      <= 30 && final days => 'Dans $days jours',
+      _ => shortDate(item.dueDate),
+    },
+    item.time,
+  ),
+};
 
 /// How long what is left will do, [days] before the first dose without any.
 String _leftLabel(int days) => switch (days) {
@@ -249,7 +291,7 @@ String _leftLabel(int days) => switch (days) {
 /// The same, short enough for a pill: "35 j de retard", "Prévu le 12 janv.".
 String shortDueLabel(DueItem item, {DateTime? now}) {
   final days = daysUntil(item.dueDate, now: now);
-  if (days < 0 && item.dose == null && item.routine == null) return '${-days} j de retard';
+  if (days < 0 && item.dose == null && !item.isNeverLate) return '${-days} j de retard';
   if (item.isAppointment && days > 1) return 'Prévu le ${dayMonth(item.dueDate)}';
   return dueLabel(item, now: now);
 }
@@ -319,7 +361,7 @@ bool settlesInOneTap(DueItem item) =>
 String doneLabel(DueItem item) => switch (item.source) {
   ReminderSource.vetVisit => 'Modifier',
   ReminderSource.weighing => 'Peser',
-  ReminderSource.stock => 'Racheté',
+  ReminderSource.stock || ReminderSource.food => 'Racheté',
   _ when item.dose != null => 'Donné',
   _ => 'Fait',
 };

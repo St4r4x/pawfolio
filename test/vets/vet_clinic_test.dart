@@ -56,6 +56,46 @@ void main() {
     expect(clinic.name, 'Vétérinaire');
   });
 
+  test('its site comes from any of the places it is written in', () {
+    String? websiteOf(Map<String, String> tags) => VetClinic.fromOverpassElement({
+      'type': 'node',
+      'id': 1,
+      'lat': 0.0,
+      'lon': 0.0,
+      'tags': tags,
+    }).website;
+    expect(websiteOf({'website': 'https://parc.fr/'}), 'https://parc.fr/');
+    expect(websiteOf({'contact:website': 'http://parc.fr'}), 'http://parc.fr');
+    expect(websiteOf({'url': 'www.parc.fr;https://autre.fr'}), 'https://www.parc.fr');
+    expect(websiteOf({}), isNull);
+  });
+
+  test('only what opens as a site is taken for one', () {
+    for (final (typed, link) in [
+      ('clinique-du-parc.fr', 'https://clinique-du-parc.fr'),
+      (' Clinique-du-Parc.FR/rdv ', 'https://clinique-du-parc.fr/rdv'),
+      ('https://www.doctolib.fr/veterinaire/lyon/a?b=1', 'https://www.doctolib.fr/veterinaire/lyon/a?b=1'),
+    ]) {
+      expect(websiteIn(typed), link, reason: typed);
+    }
+    for (final wrong in [
+      null,
+      '',
+      'parc',
+      'non',
+      'le site du parc',
+      'javascript:alert(1)',
+      'tel://0612345678',
+      'https://',
+      'https://moi:secret@parc.fr',
+      'contact@parc.fr',
+      'https://parc.fr/${'a' * 500}',
+    ]) {
+      expect(websiteIn(wrong), isNull, reason: '$wrong');
+    }
+    expect(websiteLabel('https://www.parc.fr/rdv'), 'parc.fr');
+  });
+
   test('distanceMetersFrom computes the distance to a known point', () {
     // Eiffel Tower to Arc de Triomphe, ~3.2km apart.
     const clinic = VetClinic(id: 'node/1', name: 'Test', latitude: 48.8738, longitude: 2.2950);

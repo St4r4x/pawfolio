@@ -1,8 +1,9 @@
 import 'formatting.dart';
 import 'models/pet.dart';
 
-/// What goes on the poster of a pet that ran away. Strangers read it: its microchip number
-/// is not there on purpose, crooks use it to pass for the national register.
+/// What goes on the poster of a pet that ran away. Strangers read it: the numbers of its
+/// microchip and of its tattoo are not there on purpose, crooks use them to pass for the
+/// national register.
 class LostNotice {
   const LostNotice({
     required this.pet,
@@ -39,6 +40,13 @@ class LostNotice {
     '${_isFemale ? 'Perdue' : 'Perdu'} le ${weekdayDate(since)}',
     ?place,
   ].join('\n');
+
+  /// How a vet can tell whose it is. Null when nobody could.
+  String? get identification {
+    final identified = 'Identifié${_isFemale ? 'e' : ''}';
+    if (pet.microchip != null) return "$identified par une puce, qu'un vétérinaire peut lire";
+    return pet.tattoo == null ? null : '$identified par un tatouage';
+  }
 
   String get question => "Vous l'avez ${_isFemale ? 'vue' : 'vu'} ? Appelez le";
 }

@@ -15,6 +15,7 @@ import '../reminders.dart';
 import 'care_routines_provider.dart';
 import 'documents_provider.dart';
 import 'expenses_provider.dart';
+import 'food_bags_provider.dart';
 import 'heats_provider.dart';
 import 'journal_provider.dart';
 import 'moments_provider.dart';
@@ -48,11 +49,11 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
   final treatments = ref.watch(treatmentsProvider(petId).future);
   final vetVisits = ref.watch(vetVisitsProvider(petId).future);
   final weights = ref.watch(weightEntriesProvider(petId).future);
-  final journal = _unlessUnreachable(ref.watch(journalProvider(petId).future), const <JournalEntry>[]);
-  final expenses = _unlessUnreachable(ref.watch(expensesProvider(petId).future), const <Expense>[]);
-  final heats = _unlessUnreachable(ref.watch(heatsProvider(petId).future), const <Heat>[]);
-  final ration = _unlessUnreachable(ref.watch(rationProvider(petId).future), null);
-  final routines = _unlessUnreachable(
+  final journal = unlessUnreachable(ref.watch(journalProvider(petId).future), const <JournalEntry>[]);
+  final expenses = unlessUnreachable(ref.watch(expensesProvider(petId).future), const <Expense>[]);
+  final heats = unlessUnreachable(ref.watch(heatsProvider(petId).future), const <Heat>[]);
+  final ration = unlessUnreachable(ref.watch(rationProvider(petId).future), null);
+  final routines = unlessUnreachable(
     ref.watch(careRoutinesProvider(petId).future),
     const <CareRoutine>[],
   );
@@ -90,17 +91,6 @@ final petRecordsProvider = FutureProvider.family<PetRecords, String>((ref, petId
   );
 });
 
-/// [nothing] without an answer nor a copy: the app was just updated, and never had the time
-/// to keep one. The rest of the page did, and is worth showing.
-Future<T> _unlessUnreachable<T>(Future<T> records, T nothing) async {
-  try {
-    return await records;
-  } catch (error) {
-    if (!isUnreachable(error)) rethrow;
-    return nothing;
-  }
-}
-
 /// What [petRecordsProvider] has to say, for something that only needs it once.
 Future<PetRecords> readPetRecords(ProviderContainer container, String petId) async {
   // Nobody may be watching it, and it only goes on loading for someone.
@@ -123,6 +113,7 @@ void refreshPetRecords(WidgetRef ref, String petId) {
   ref.invalidate(heatsProvider(petId));
   ref.invalidate(rationProvider(petId));
   ref.invalidate(allCareRoutinesProvider);
+  ref.invalidate(foodBagsProvider);
   ref.invalidate(momentsProvider);
   ref.invalidate(documentsProvider(petId));
   ref.invalidate(upcomingRemindersProvider);

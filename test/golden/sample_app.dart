@@ -12,6 +12,7 @@ import 'package:pawfolio/google_accounts.dart';
 import 'package:pawfolio/models/care_routine.dart';
 import 'package:pawfolio/models/expense.dart';
 import 'package:pawfolio/models/favorite_vet.dart';
+import 'package:pawfolio/models/food_bag.dart';
 import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/moment.dart';
@@ -64,6 +65,7 @@ import 'package:pawfolio/screens/records/vaccinations_screen.dart';
 import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
+import 'package:pawfolio/screens/tag/tag_screen.dart';
 import 'package:pawfolio/screens/tips/tips_screen.dart';
 import 'package:pawfolio/screens/travel/travel_screen.dart';
 import 'package:pawfolio/screens/vets/vets_screen.dart';
@@ -109,6 +111,7 @@ final _pets = [
     species: 'cat',
     breed: 'Maine Coon',
     birthDate: DateTime(2020, 9, 20),
+    tattoo: '2ABC123',
   ),
   Pet(
     id: 'noisette',
@@ -308,6 +311,7 @@ final _vets = [
       address: '12 rue des Lilas, Lyon',
       phone: '04 72 00 00 00',
       onCallPhone: '06 00 00 00 00',
+      website: 'https://clinique-des-lilas.example',
       hours: 'Mo-Fr 08:30-19:00; Sa 09:00-12:00',
       latitude: 45.75,
       longitude: 4.85,
@@ -415,6 +419,10 @@ const _rations = [
   ),
 ];
 
+final _foodBags = [
+  FoodBag(petId: 'rex', bagGrams: 12000, leftGrams: 12000, countedOn: DateTime(2026, 12, 6)),
+];
+
 final _weights = [
   for (final (index, (date, weight)) in [
     (DateTime(2026, 12, 2), 32.4),
@@ -491,6 +499,10 @@ GoRouter _router(String location) => GoRouter(
     GoRoute(
       path: '/pets/:id/perdu',
       builder: (_, state) => LostPetScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/pets/:id/medaille',
+      builder: (_, state) => TagScreen(petId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/pets/:id/voyage',
@@ -624,6 +636,7 @@ Future<void> openSampleApp(
           expenses: _expenses,
           heats: _nalasHeats,
           rations: _rations,
+          foodBags: _foodBags,
           routines: _routines,
           moments: location == _meals ? _moments : const [],
           documents: _documents,
@@ -888,6 +901,8 @@ final sampleScreens = <String, (String, List<Finder>)>{
   ),
   'ration': ('/', [_rex, _records('Ration')]),
   'formulaire_ration': ('/', [_rex, _records('Ration'), find.text('Modifier')]),
+  'sac_de_croquettes': ('/', [_rex, _records('Ration'), find.text('Corriger')]),
+  'sac_rachete': ('/', [_rex, _records('Ration'), find.text('Racheté')]),
   'documents': ('/', [_rex, find.text('Documents')]),
   'options_document': (
     '/',
@@ -904,6 +919,7 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'aliments_lapin': ('/', [find.text('Peut-il en manger ?'), find.text('Lapin')]),
   'urgence': ('/', [find.text('Urgence')]),
   'urgence_animal': ('/', [find.text('Urgence'), find.widgetWithText(ChoiceChip, 'Mia')]),
+  'medaille': ('/', [_rex, find.text('QR code pour sa médaille')]),
   'perdu': ('/', [find.text('Urgence'), find.text('Rex est perdu')]),
   'affiche': (
     '/',

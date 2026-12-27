@@ -83,6 +83,7 @@ class ReminderScheduler {
     final prefs = await SharedPreferences.getInstance();
     final subjects = <String, Object?>{};
     final planned = <int, PendingNotificationRequest>{};
+    final now = this.now();
     if (seen) {
       await _plugin.cancelAll();
     } else {
@@ -90,10 +91,17 @@ class ReminderScheduler {
         planned[request.id] = request;
       }
       subjects.addAll(
-        await _clearSettled(items, jsonDecode(prefs.getString(_subjectsKey) ?? '{}') as Map),
+        await _clearSettled(
+          items,
+          jsonDecode(prefs.getString(_subjectsKey) ?? '{}') as Map,
+          aboutToShow: [
+            for (final id in planned.keys)
+              if (_hasCome(id, now)) id,
+          ],
+        ),
       );
+      planned.removeWhere((id, _) => _hasCome(id, now));
     }
-    final now = this.now();
     final canBeExact = await _android?.canScheduleExactNotifications() ?? false;
     final sameTime = <DateTime, int>{};
     final wanted = {
@@ -179,21 +187,28 @@ class ReminderScheduler {
   static int _idAt(DateTime at, int index) =>
       (at.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute) % (1 << 21) * 1000 + index;
 
-  /// Takes away the notifications that show and are about something done since. Returns what
-  /// the others are about, out of [subjects].
+  /// Whether the time of the planned notification [id] has come. Android may keep it for up to
+  /// an hour more, and a phone that was off for longer: past a day, it won't come.
+  static bool _hasCome(int id, DateTime now) =>
+      (now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute - id ~/ 1000) % (1 << 21) <
+      Duration.minutesPerDay;
+
+  /// Takes away the notifications that show, or are [aboutToShow], and are about something done
+  /// since. Returns what the others are about, out of [subjects].
   Future<Map<String, Object?>> _clearSettled(
     List<DueItem> items,
-    Map<dynamic, dynamic> subjects,
-  ) async {
+    Map<dynamic, dynamic> subjects, {
+    required List<int> aboutToShow,
+  }) async {
     final due = {for (final item in items) _subjectOf(item, item.dose)};
     final left = <String, Object?>{};
-    for (final shown in await _plugin.getActiveNotifications()) {
-      final about = subjects['${shown.id}'] as List?;
-      if (about == null) continue;
-      if (about.any(due.contains)) {
-        left['${shown.id}'] = about;
-      } else {
-        await _plugin.cancel(id: shown.id!);
+    final shown = [for (final shown in await _plugin.getActiveNotifications()) ?shown.id];
+    for (final id in {...shown, ...aboutToShow}) {
+      final about = subjects['$id'] as List?;
+      if (about != null && about.any(due.contains)) {
+        left['$id'] = about;
+      } else if (about != null || !shown.contains(id)) {
+        await _plugin.cancel(id: id);
       }
     }
     return left;

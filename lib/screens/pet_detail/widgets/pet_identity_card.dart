@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../models/pet.dart';
+import '../../../pet_tag.dart';
 import '../../../travel.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/record_tile.dart';
@@ -42,7 +43,13 @@ class PetIdentityCard extends StatelessWidget {
     );
 
     final sex = sexLabel(pet);
-    final Pet(:allergies, :conditions, :microchip) = pet;
+    final Pet(:allergies, :conditions, :microchip, :tattoo) = pet;
+    Future<void> copy(String number, String done) async {
+      final messenger = ScaffoldMessenger.of(context);
+      await Clipboard.setData(ClipboardData(text: number));
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+    }
+
     return TileCard(
       tiles: [
         if (pet.isInMemory)
@@ -65,17 +72,22 @@ class PetIdentityCard extends StatelessWidget {
             'Puce électronique',
             trailing: Icons.copy_outlined,
             trailingLabel: 'Copier',
-            onTap: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              await Clipboard.setData(ClipboardData(text: microchip));
-              messenger.showSnackBar(const SnackBar(content: Text('Numéro de puce copié')));
-            },
+            onTap: () => copy(microchip, 'Numéro de puce copié'),
           ),
-        if ((allergies ?? conditions ?? sex ?? microchip) == null && !pet.isInMemory)
+        if (tattoo != null)
+          tile(
+            Icons.fingerprint,
+            tattoo,
+            'Tatouage',
+            trailing: Icons.copy_outlined,
+            trailingLabel: 'Copier',
+            onTap: () => copy(tattoo, 'Numéro de tatouage copié'),
+          ),
+        if ((allergies ?? conditions ?? sex ?? microchip ?? tattoo) == null && !pet.isInMemory)
           tile(
             Icons.badge_outlined,
             "Compléter l'identité",
-            'Sexe, puce, allergies : ton véto les demande.',
+            'Sexe, puce ou tatouage, allergies : ton véto les demande.',
             trailing: Icons.add,
             onTap: () => showFormSheet(context, PetForm(existing: pet)),
           ),
@@ -97,6 +109,14 @@ class PetIdentityCard extends StatelessWidget {
             'Repas, traitements, véto en une fiche',
             trailing: Icons.chevron_right,
             onTap: () => showFormSheet(context, CareSheetForm(pet: pet)),
+          ),
+        if (canWearTag(pet))
+          tile(
+            Icons.qr_code_2,
+            'QR code pour sa médaille',
+            "Qui le trouve le scanne et t'appelle",
+            trailing: Icons.chevron_right,
+            onTap: () => context.push('/pets/${pet.id}/medaille'),
           ),
         if (canCheckTravel(pet))
           tile(

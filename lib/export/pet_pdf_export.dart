@@ -246,7 +246,7 @@ List<String> identityLines(Pet pet, {required DateTime now}) => [
   petDescription(pet, now: now),
   [?birthLabel(pet), ?sexLabel(pet)].join(' · '),
   ?deathLabel(pet),
-  if (pet.microchip case final microchip?) 'Puce ${microchipLabel(microchip)}',
+  ?identificationLabel(pet),
 ].where((line) => line.isNotEmpty).toList();
 
 /// Read by the engine, which knows every kind of picture the app can show, unlike the

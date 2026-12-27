@@ -115,6 +115,34 @@ void main() {
     ));
   });
 
+  test('a tattoo is enough at home, not to cross a border', () {
+    const tattooed = Pet(
+      id: 'p1',
+      ownerId: 'u1',
+      name: 'Rex',
+      species: 'dog',
+      tattoo: '2ABC123',
+    );
+    final home = steps(to: Destination.france, of: tattooed).first;
+    expect((home.need, home.status), (TravelNeed.microchip, TravelStatus.ready));
+    expect(home.details, 'Son tatouage, 2ABC123, suffit en France.');
+    for (final to in Destination.values.where((it) => it != Destination.france)) {
+      final abroad = steps(to: to, of: tattooed).first;
+      expect(abroad.status, TravelStatus.missing, reason: to.label);
+      expect(abroad.details, contains('juillet 2011'));
+    }
+    // With both, the chip is what counts.
+    const both = Pet(
+      id: 'p1',
+      ownerId: 'u1',
+      name: 'Rex',
+      species: 'dog',
+      microchip: '250269812345678',
+      tattoo: '2ABC123',
+    );
+    expect(steps(of: both).first.status, TravelStatus.ready);
+  });
+
   test('a passport is found whatever it is called exactly', () {
     expect(
       passportsIn([document('PASSEPORT Rex.pdf'), document('Ordonnance')]).single.name,

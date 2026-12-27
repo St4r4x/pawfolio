@@ -23,10 +23,10 @@ final favoriteVetsProvider = FutureProvider<List<FavoriteVet>>((ref) {
   return ref.watch(favoriteVetsRepositoryProvider).fetchAll();
 });
 
-/// Keeps the opening hours of the favorites among [found], to know them without a search nor
-/// a connection. They come for free with one: nobody has to think of it, nor to hear that it
+/// Keeps the opening hours of the favorites among [found], and the site of those that have
+/// none, to know them without a search nor a connection. They come for free with one: nobody has to think of it, nor to hear that it
 /// failed.
-Future<void> keepFavoriteHours(ProviderContainer container, List<VetClinic> found) async {
+Future<void> keepFavoriteDetails(ProviderContainer container, List<VetClinic> found) async {
   try {
     final favorites = {
       for (final vet in await container.read(favoriteVetsProvider.future)) vet.clinic.id: vet,
@@ -34,7 +34,12 @@ Future<void> keepFavoriteHours(ProviderContainer container, List<VetClinic> foun
     var kept = false;
     for (final clinic in found) {
       final favorite = favorites[clinic.id];
-      if (favorite == null || !clinic.saysWhen) continue;
+      if (favorite == null) continue;
+      if (favorite.clinic.website == null && clinic.website != null) {
+        await container.read(favoriteVetsRepositoryProvider).noteWebsite(clinic);
+        kept = true;
+      }
+      if (!clinic.saysWhen) continue;
       final isKnown =
           favorite.clinic.hours == clinic.hours &&
           favorite.clinic.takesEmergencies == clinic.takesEmergencies;
@@ -44,6 +49,6 @@ Future<void> keepFavoriteHours(ProviderContainer container, List<VetClinic> foun
     }
     if (kept) container.invalidate(favoriteVetsProvider);
   } catch (error) {
-    debugPrint('Could not keep the opening hours: $error');
+    debugPrint('Could not keep what was found about the favorites: $error');
   }
 }

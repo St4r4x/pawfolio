@@ -59,6 +59,7 @@ void main() {
       'sex': 'male',
       'neutered': false,
       'microchip': '250269812345678',
+      'tattoo': '2ABC123',
       'allergies': 'Poulet',
       'conditions': 'Diabète',
       'target_weight_min': 30,
@@ -68,7 +69,7 @@ void main() {
     expect(pet.targetWeight, (min: 30.0, max: 33.5));
 
     final sent = pet.toInsertJson(ownerId: 'u1');
-    for (final key in ['sex', 'neutered', 'microchip', 'allergies', 'conditions']) {
+    for (final key in ['sex', 'neutered', 'microchip', 'tattoo', 'allergies', 'conditions']) {
       expect(sent[key], row[key], reason: key);
     }
     // Sent as null, it would be erased each time the pet is edited.
@@ -87,6 +88,7 @@ void main() {
       'weigh_every': 'month',
       'weighing_from': '2026-12-01',
       'conditions': 'Diabète',
+      'tattoo': '2ABC123',
     });
     expect(pet.birthDateApproximate, isTrue);
     expect(pet.isInMemory, isTrue);
@@ -96,6 +98,7 @@ void main() {
     expect(changed.diedOn, pet.diedOn);
     expect(changed.weighing, pet.weighing);
     expect(changed.conditions, 'Diabète');
+    expect(changed.tattoo, '2ABC123');
     expect(changed.birthDateApproximate, isTrue);
 
     final sent = pet.toInsertJson(ownerId: 'u1');
@@ -155,6 +158,26 @@ void main() {
     expect(label('female', null), 'Femelle');
     expect(label(null, true), 'Stérilisé');
     expect(label(null, null), isNull);
+  });
+
+  test('what identifies it is said on one line', () {
+    String? label({String? microchip, String? tattoo}) => identificationLabel(
+      Pet(
+        id: 'p1',
+        ownerId: 'u1',
+        name: 'Rex',
+        species: 'dog',
+        microchip: microchip,
+        tattoo: tattoo,
+      ),
+    );
+    expect(label(), isNull);
+    expect(label(microchip: '250269812345678'), 'Puce 250 269 812 345 678');
+    expect(label(tattoo: '2ABC123'), 'Tatouage 2ABC123');
+    expect(
+      label(microchip: '250269812345678', tattoo: '2ABC123'),
+      'Puce 250 269 812 345 678 · Tatouage 2ABC123',
+    );
   });
 
   test('microchipLabel groups the digits by three', () {

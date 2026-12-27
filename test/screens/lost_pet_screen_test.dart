@@ -194,6 +194,20 @@ void main() {
     expect(find.textContaining('Une erreur'), findsOneWidget);
   });
 
+  testWidgets('gives the number of a tattoo to declare, not to strangers', (tester) async {
+    await open(
+      tester,
+      id: 'old',
+      pets: const [
+        Pet(id: 'old', ownerId: 'u1', name: 'Vieux', species: 'cat', tattoo: '2ABC123'),
+      ],
+    );
+    expect(find.textContaining('Son tatouage : 2ABC123'), findsOneWidget);
+    expect(find.textContaining("Son numéro de tatouage n'y est pas exprès"), findsOneWidget);
+    expect(onPoster('Identifié par un tatouage'), findsOneWidget);
+    expect(onPoster('2ABC123'), findsNothing);
+  });
+
   testWidgets('says whom to tell', (tester) async {
     await open(tester);
     expect(find.textContaining('Sa puce : 250 269 812 345 678'), findsOneWidget);

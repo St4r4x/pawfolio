@@ -21,6 +21,7 @@ const backupTables = {
   'expenses': ['id'],
   'heats': ['id'],
   'care_routines': ['id'],
+  'food_bags': ['pet_id'],
   'documents': ['id'],
 };
 
@@ -192,6 +193,8 @@ class _Plan {
       'pet_id': id,
       if (row.containsKey('vet_id')) 'vet_id': _vets[row['vet_id']],
       if (row['record_id'] case final record?) 'record_id': idOf(record),
+      // Those that share its food come from the same place as it does.
+      if (row['others'] case final List<dynamic> others) 'others': [...others.map(idOf)],
       // The database refuses someone it doesn't know, or no longer does.
       if (row.containsKey('done_by') && !people.contains(row['done_by'])) 'done_by': null,
     };

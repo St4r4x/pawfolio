@@ -38,6 +38,11 @@ weight, with a reminder when something is due. The app speaks French.
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/perdu_sombre.png"><img src="test/golden/goldens/perdu_clair.png" width="220" alt="Form that prepares a poster for a lost pet"></picture><br><sub>A poster when it is lost</sub></td>
   </tr>
   <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/sac_de_croquettes_sombre.png"><img src="test/golden/goldens/sac_de_croquettes_clair.png" width="220" alt="What a bag of dry food weighs and what is left of it, with how long it lasts"></picture><br><sub>How long the bag lasts</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/medaille_sombre.png"><img src="test/golden/goldens/medaille_clair.png" width="220" alt="Both sides of a tag: a name and a number, then a QR code to call it"></picture><br><sub>A tag that calls you</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/repas_sombre.png"><img src="test/golden/goldens/repas_clair.png" width="220" alt="Meals and walks of the week, with who took care of each"></picture><br><sub>Has it eaten?</sub></td>
+  </tr>
+  <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_fait_sombre.png"><img src="test/golden/goldens/geste_fait_clair.png" width="220" alt="A late reminder slid to the right, with Done behind it"></picture><br><sub>Slid: done</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_animal_sombre.png"><img src="test/golden/goldens/geste_animal_clair.png" width="220" alt="A pet held down: its next reminder, its weight, and what can be done"></picture><br><sub>Held down: more about it</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_supprimer_sombre.png"><img src="test/golden/goldens/geste_supprimer_clair.png" width="220" alt="A vaccine slid to the left, with Delete behind it"></picture><br><sub>Slid the other way: deleted</sub></td>
@@ -127,7 +132,8 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
 - **Has it eaten?**: one tap notes a meal or a walk, and everyone in the household sees when it
   was and who took care of it; a second meal too soon asks first
 - **Food**: how much to give a dog or a cat each day, from its age, its weight and what the bag
-  says, then adjusted as the scales tell
+  says, then adjusted as the scales tell; how long the bag will last, even shared, and a
+  reminder to buy another one
 - **Heats**: when they were, when a dog's next ones are due, and what to watch for after
 - **History**: everything done for a pet, by kind or by searching for a word
 - **Journal**: symptoms and observations between two visits, with photos, to send to
@@ -144,10 +150,12 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
 - **Ready to travel?**: what a dog or a cat lacks to go abroad, from its microchip, its
   rabies vaccine, and its passport, for each destination
 - **Vets**: search around you or an address, see who is open now, call, get directions,
-  and keep favorites, along with their opening hours
+  open their site, and keep favorites, along with their opening hours
 - **Emergency**: whom to call, from the usual vet to the poison centers, and what to
   tell them about the pet, its allergies and chronic conditions first
 - **Lost pet**: a poster with its photo to share as a picture, and whom to tell
+- **Tag**: a QR code for its collar, to print at the right size: whoever finds it scans it and
+  calls, without a connection nor the app
 - **Help**: a word to whoever looks after the app, and crashes that report themselves
   unless turned off
 - **May they eat it?**: common foods and plants, with an answer for each species and

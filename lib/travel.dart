@@ -96,13 +96,25 @@ List<TravelStep> travelSteps(
 }) {
   final abroad = destination != Destination.france;
   return [
-    switch (pet.microchip) {
-      final chip? => TravelStep(
+    switch (pet) {
+      Pet(microchip: final chip?) => TravelStep(
         TravelNeed.microchip,
         TravelStatus.ready,
         'N° ${microchipLabel(chip)}',
       ),
-      null => TravelStep(
+      Pet(:final tattoo?) when !abroad => TravelStep(
+        TravelNeed.microchip,
+        TravelStatus.ready,
+        'Son tatouage, $tattoo, suffit en France.',
+      ),
+      // Nobody knows here when it was done: only the oldest ones still count.
+      Pet(tattoo: _?) => const TravelStep(
+        TravelNeed.microchip,
+        TravelStatus.missing,
+        "Un tatouage ne suffit pas pour passer une frontière, sauf s'il date d'avant juillet 2011 "
+        'et se lit encore. Il lui faut une puce, posée avant le vaccin contre la rage.',
+      ),
+      _ => TravelStep(
         TravelNeed.microchip,
         TravelStatus.missing,
         abroad

@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-27
+
+### Added
+- The bag of dry food, on the ration's page: how many days it lasts, for one pet or for those
+  that share it, and a reminder to buy another one, a week then two days before it runs out.
+  "Racheté" adds the new bag to what is left, and its price to the expenses.
+- A photo can be cropped, when it is chosen or later.
+- "QR code pour sa médaille": whoever finds a dog or a cat scans its tag, and calls. It holds a
+  phone number and nothing else, so it needs neither a connection nor Pawfolio. A page prints
+  tags of four sizes, and the picture alone can be sent to be engraved.
+- The number of a tattoo, for those that have no microchip: on the pet's page, in the exports,
+  when it is lost, and before a trip.
+- The site of a vet, when OpenStreetMap knows it or typed by hand, often to book an appointment.
+
+### Fixed
+- On Android, a reminder due at nine could be lost when a dose came shortly after: the check made
+  before that dose cancelled what the phone was still holding back to spare the battery.
+
 ## [1.12.0] - 2026-12-27
 
 ### Added

@@ -23,6 +23,7 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
   late final _name = TextEditingController(text: widget.vet?.clinic.name);
   late final _phone = TextEditingController(text: widget.vet?.clinic.phone);
   late final _onCallPhone = TextEditingController(text: widget.vet?.clinic.onCallPhone);
+  late final _website = TextEditingController(text: widget.vet?.clinic.website);
   late final _address = TextEditingController(text: widget.vet?.clinic.address);
   late bool _isMain = widget.vet?.isMain ?? false;
 
@@ -31,6 +32,7 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
     _name.dispose();
     _phone.dispose();
     _onCallPhone.dispose();
+    _website.dispose();
     _address.dispose();
     super.dispose();
   }
@@ -45,6 +47,9 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
       if (phone.isNotEmpty && !RegExp(r'^\+?[\d\s.()-]{3,}$').hasMatch(phone)) {
         return 'Vérifie le numéro $name.';
       }
+    }
+    if (_website.text.trim().isNotEmpty && websiteIn(_website.text) == null) {
+      return "Vérifie l'adresse du site, par exemple clinique-du-parc.fr.";
     }
     return null;
   }
@@ -70,6 +75,7 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
           address: orNull(_address),
           phone: orNull(_phone),
           onCallPhone: orNull(_onCallPhone),
+          website: websiteIn(_website.text),
           hours: vet?.clinic.hours,
           takesEmergencies: vet?.clinic.takesEmergencies ?? false,
         );
@@ -101,6 +107,18 @@ class _FavoriteVetFormState extends State<FavoriteVetForm> {
               helperText: "Qui appeler quand c'est fermé : son répondeur le dit souvent. Tu le "
                   'retrouveras dans Urgence.',
               helperMaxLines: 3,
+            ),
+          ),
+        ),
+        LabeledField(
+          label: 'Site (facultatif)',
+          child: TextField(
+            controller: _website,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              hintText: 'clinique-du-parc.fr',
+              helperText: 'Ou sa page pour prendre rendez-vous en ligne.',
             ),
           ),
         ),

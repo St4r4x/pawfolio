@@ -39,8 +39,7 @@ Future<Uint8List> buildCareSheetPdf(CareSheet sheet, {required DateTime now}) as
         pw.Text(clean(pet.name), style: pw.TextStyle(font: title, fontSize: 28)),
         pw.Text(clean([petDescription(pet, now: now), ?sexLabel(pet)].join(' · ')), style: muted),
         // Asked for first when a pet has run away.
-        if (pet.microchip case final microchip?)
-          pw.Text('Puce ${microchipLabel(microchip)}', style: muted),
+        if (identificationLabel(pet) case final label?) pw.Text(label, style: muted),
         if (stayLabel(sheet.from, sheet.until) case final stay?) ...[
           pw.SizedBox(height: 6),
           pw.Text(stay, style: pw.TextStyle(font: bold)),
