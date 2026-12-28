@@ -57,10 +57,10 @@ Quelques précisions :
   chroniques), leurs consignes, leurs repas, leurs sorties et leurs prises des derniers jours, ce
   qui est prévu pendant la garde, ton prénom, le numéro que tu as écrit et ton vétérinaire. Pas
   leur historique, ni leurs documents, ni leurs dépenses. Ce lien est impossible à deviner, mais
-  toute personne qui l'aurait pourrait ouvrir la page et cocher. Il cesse de marcher à la fin de la
-  garde, ou dès que tu l'arrêtes. Le prénom et les dates sont effacés quand tu l'arrêtes, ou, une
-  fois la garde finie depuis un mois, quand tu en prépares une autre. Ce prénom reste à côté de ce
-  qui a été coché.
+  toute personne qui l'aurait pourrait ouvrir la page et cocher. Il cesse de marcher le lendemain du
+  dernier jour, en début d'après-midi, ou dès que tu l'arrêtes. Le prénom et les dates sont effacés
+  quand tu l'arrêtes, ou, une fois la garde finie depuis un mois, quand tu en prépares une autre. Ce
+  prénom reste à côté de ce qui a été coché.
 - **Repas et sorties** : l'application montre les sept derniers jours. Les plus anciens sont
   effacés dès que quelqu'un en note un autre pour le même animal, et ne vont pas dans une
   sauvegarde.
