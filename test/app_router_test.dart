@@ -7,16 +7,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pawfolio/app_router.dart';
 import 'package:pawfolio/models/pet.dart';
+import 'package:pawfolio/models/sitter_sheet.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
+import 'package:pawfolio/providers/sittings_provider.dart';
 import 'package:pawfolio/reminders.dart';
+import 'package:pawfolio/screens/emergency/poison_screen.dart';
+import 'package:pawfolio/screens/foods/foods_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/pet_detail/pet_detail_screen.dart';
 import 'package:pawfolio/screens/profile/profile_screen.dart';
 import 'package:pawfolio/screens/records/vaccinations_screen.dart';
+import 'package:pawfolio/screens/sitter/sitter_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'fake_records.dart';
+import 'fake_sittings.dart';
 import 'offline_session.dart';
 
 void main() {
@@ -31,6 +37,18 @@ void main() {
           (ref) async => const [Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog')],
         ),
         upcomingRemindersProvider.overrideWith((ref) async => <DueItem>[]),
+        sitterRepositoryProvider.overrideWithValue(
+          FakeSitter({
+            'abc': SitterSheet(
+              sitter: 'Léa',
+              from: DateTime(2020),
+              until: DateTime(2099),
+              pets: const [
+                PetInCare(pet: Pet(id: 'p1', ownerId: '', name: 'Rex', species: 'dog')),
+              ],
+            ),
+          }),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -87,6 +105,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PetDetailScreen), findsNothing);
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+    await close(tester);
+  });
+
+  testWidgets('a page opened from the link of a stay never leads to those of an account', (
+    tester,
+  ) async {
+    await open(tester, '/garde/abc/poison');
+    await tester.scrollUntilVisible(find.text('Peut-il en manger ?'), 100);
+    await tester.tap(find.text('Peut-il en manger ?'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FoodsScreen), findsOneWidget);
+
+    await tester.tap(find.text('Il en a déjà avalé ?'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PoisonScreen), findsOneWidget);
+
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(SitterScreen), findsOneWidget);
+    expect(find.byTooltip('Back'), findsNothing);
     await close(tester);
   });
 

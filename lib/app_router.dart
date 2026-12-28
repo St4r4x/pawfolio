@@ -41,6 +41,7 @@ import 'screens/records/weight_screen.dart';
 import 'screens/reminders/reminders_screen.dart';
 import 'screens/tips/tips_screen.dart';
 import 'screens/ration/ration_screen.dart';
+import 'screens/sitter/sitter_screen.dart';
 import 'screens/tag/tag_screen.dart';
 import 'screens/travel/travel_screen.dart';
 import 'screens/vets/vets_screen.dart';
@@ -148,6 +149,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      // Opened from a link, by someone who may have no account: nothing here belongs to the
+      // user who is signed in.
+      _overTabs(
+        '/garde/:lien',
+        (state) => SitterScreen(
+          secret: state.pathParameters['lien']!,
+          isPreview: state.uri.queryParameters.containsKey('apercu'),
+        ),
+        routes: [
+          _overTabs(
+            'aliments',
+            (state) => FoodsScreen(
+              species: state.uri.queryParameters['espece'],
+              swallowedPath: '/garde/${state.pathParameters['lien']}/poison',
+            ),
+          ),
+          _overTabs(
+            'poison',
+            (state) => PoisonScreen(foodsPath: '/garde/${state.pathParameters['lien']}/aliments'),
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

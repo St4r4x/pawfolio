@@ -115,9 +115,10 @@ class _CourseTileState extends ConsumerState<CourseTile> {
                         ),
                   ],
                 ),
-                if (names.isNotEmpty)
-                  for (final dose in today)
-                    if (course.tickOf(dose) case final tick?)
+                for (final dose in today)
+                  if (course.tickOf(dose) case final tick?)
+                    // Alone, there is no telling oneself apart from anyone.
+                    if (names.isNotEmpty || tick.sitter != null)
                       if (tickLabel(tick, names) case final label?)
                         Text('${timeLabel(dose.time)} : $label', style: small),
               ],

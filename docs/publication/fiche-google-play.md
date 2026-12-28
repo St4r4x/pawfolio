@@ -40,6 +40,7 @@ TON VÉTÉRINAIRE EN UN GESTE
 À PLUSIEURS
 • Partage le carnet avec ceux qui vivent avec tes animaux
 • A-t-il mangé, est-il sorti ? Un toucher, et tout le foyer sait à quelle heure et qui s'en est occupé
+• Fais-le garder : un lien suffit pour voir ses consignes et cocher ses repas, le temps de la garde
 
 LE VOIR GRANDIR
 • Un album, rangé par mois, avec son âge sur chaque photo
@@ -50,7 +51,7 @@ PEUT-IL EN MANGER ?
 
 ET AUSSI
 • Un conseil du jour sur les voyages, l'alimentation et le bien-être
-• Export de la fiche en PDF, pour un voyage ou une garde
+• Export de la fiche en PDF, pour un voyage ou ton vétérinaire
 • Une sauvegarde de tout ton carnet dans un fichier, à remettre quand tu veux
 • Mode sombre
 • Sans publicité

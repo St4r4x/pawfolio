@@ -20,6 +20,8 @@ import 'package:pawfolio/models/moment.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/ration.dart';
+import 'package:pawfolio/models/sitter_sheet.dart';
+import 'package:pawfolio/models/sitting.dart';
 import 'package:pawfolio/models/treatment.dart';
 import 'package:pawfolio/models/vaccination.dart';
 import 'package:pawfolio/models/vet_visit.dart';
@@ -39,6 +41,7 @@ import 'package:pawfolio/providers/outbox_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
+import 'package:pawfolio/providers/sittings_provider.dart';
 import 'package:pawfolio/providers/whats_new_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/change.dart';
@@ -72,6 +75,7 @@ import 'package:pawfolio/screens/records/vaccinations_screen.dart';
 import 'package:pawfolio/screens/records/vet_visits_screen.dart';
 import 'package:pawfolio/screens/records/weight_screen.dart';
 import 'package:pawfolio/screens/reminders/reminders_screen.dart';
+import 'package:pawfolio/screens/sitter/sitter_screen.dart';
 import 'package:pawfolio/screens/tag/tag_screen.dart';
 import 'package:pawfolio/screens/tips/tips_screen.dart';
 import 'package:pawfolio/screens/travel/travel_screen.dart';
@@ -88,6 +92,7 @@ import '../fake_account.dart';
 import '../fake_backup.dart';
 import '../fake_household.dart';
 import '../fake_records.dart';
+import '../fake_sittings.dart';
 import 'sample_photos.dart';
 
 // The whole app, with made-up pets, for the tests that look at real screens.
@@ -219,6 +224,7 @@ final _heart = Treatment(
     (day: inDays(0), number: 0): (
       by: 'u2',
       at: inDays(0).add(const Duration(hours: 8, minutes: 12)),
+      sitter: null,
     ),
   },
 );
@@ -478,6 +484,85 @@ final _moments = [
     Moment(id: 'm$index', petId: petId, kind: kind, at: at, by: by),
 ];
 
+/// The holidays, when Léa looks after two of them.
+final _stay = Sitting(
+  id: 's1',
+  secret: 'lea',
+  sitter: 'Léa',
+  from: DateTime(2026, 12, 24),
+  until: DateTime(2027, 1, 2),
+  petIds: const ['rex', 'mia'],
+  vetId: 'lilas',
+);
+
+/// What the link opens, on the third day.
+final _stayDay = DateTime(2026, 12, 26, 17, 40);
+
+SitterSheet _sheet({DateTime? from}) => SitterSheet(
+  sitter: _stay.sitter,
+  host: 'Camille',
+  from: from ?? _stay.from,
+  until: _stay.until,
+  vet: _vets.first,
+  pets: [
+    PetInCare(
+      pet: _pets[0],
+      mealsPerDay: 2,
+      moments: [
+        for (final (index, (kind, at)) in [
+          (MomentKind.walk, DateTime(2026, 12, 26, 13, 5)),
+          (MomentKind.walk, DateTime(2026, 12, 26, 8, 30)),
+          (MomentKind.meal, DateTime(2026, 12, 26, 8, 5)),
+          (MomentKind.meal, DateTime(2026, 12, 25, 19, 20)),
+        ].indexed)
+          Moment(id: 'g$index', petId: 'rex', kind: kind, at: at, by: 'me', sitter: _stay.sitter),
+      ],
+      treatments: [
+        Treatment(
+          id: 't2',
+          petId: 'rex',
+          type: 'other',
+          name: 'Cardalis',
+          dateGiven: DateTime(2026, 3, 2),
+          amount: '½ comprimé',
+          notes: 'Avec le repas',
+          doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
+          given: {
+            (day: DateTime(2026, 12, 26), number: 0): (
+              by: 'me',
+              at: DateTime(2026, 12, 26, 8, 12),
+              sitter: _stay.sitter,
+            ),
+          },
+        ),
+      ],
+      reminders: [
+        dueItem(
+          'Milbemax',
+          DateTime(2026, 12, 28),
+          petId: 'rex',
+          source: ReminderSource.treatment,
+        ),
+      ],
+    ),
+    PetInCare(
+      pet: _pets[1],
+      reminders: [
+        DueItem.routine(
+          CareRoutine(
+            id: 'c8',
+            petId: 'mia',
+            kind: CareKind.litter,
+            rhythm: CareKind.litter.usual,
+            dueFrom: DateTime(2026, 12, 26),
+          ),
+          petName: 'Mia',
+        ),
+      ],
+    ),
+  ],
+);
+
 const _rations = [
   Ration(
     petId: 'rex',
@@ -607,6 +692,13 @@ GoRouter _router(String location) => GoRouter(
     GoRoute(path: '/urgence', builder: (_, _) => const EmergencyScreen()),
     GoRoute(path: '/urgence/poison', builder: (_, _) => const PoisonScreen()),
     GoRoute(path: '/urgence/vetos', builder: (_, _) => const OtherVetsScreen()),
+    GoRoute(
+      path: '/garde/:lien',
+      builder: (_, state) => SitterScreen(
+        secret: state.pathParameters['lien']!,
+        isPreview: state.uri.queryParameters.containsKey('apercu'),
+      ),
+    ),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
     GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
@@ -697,7 +789,7 @@ Future<void> openSampleApp(
             if (location == _toCheck)
               twiceReport(
                 _doseNotedTwice,
-                (by: 'u2', at: DateTime(2026, 12, 23, 19, 12)),
+                (by: 'u2', at: DateTime(2026, 12, 23, 19, 12), sitter: null),
                 course: 'Cardalis',
                 petName: 'Rex',
                 names: const {'u2': 'Alix'},
@@ -709,6 +801,9 @@ Future<void> openSampleApp(
             (userId: 'u1', firstName: 'Camille'),
             (userId: 'u2', firstName: 'Alix'),
           ]),
+        ),
+        sitterRepositoryProvider.overrideWithValue(
+          FakeSitter({'lea': _sheet(), 'bientot': _sheet(from: DateTime(2026, 12, 28))}),
         ),
         accountRepositoryProvider.overrideWithValue(FakeAccount()),
         backupPlaceProvider.overrideWithValue(FakeBackupPlace()..chosen = _backup),
@@ -725,6 +820,7 @@ Future<void> openSampleApp(
           () => switch (location) {
             _birthday => inDays(0),
             _meals => DateTime(2026, 12, 24, 12, 30),
+            _ when location.startsWith('/garde/') => _stayDay,
             _ => DateTime(2026, 12, 24),
           },
         ),
@@ -742,6 +838,7 @@ Future<void> openSampleApp(
           moments: location == _meals ? _moments : const [],
           documents: _documents,
           favoriteVets: _vets,
+          sittings: location == _cared ? [_stay] : const [],
         )..documents.onPhone.addAll(_photos)).overrides,
       ],
       child: MaterialApp.router(
@@ -843,6 +940,9 @@ const _puppy = '/pets/pixel';
 const _puppyYear = '/pets/pixel/premiere-annee';
 const _kittenYear = '/pets/kiwi/premiere-annee';
 
+/// Rex, while someone looks after it.
+const _cared = '/pets/rex?garde';
+
 /// The home screen, at noon, in a household that notes its meals.
 const _meals = '/?repas';
 
@@ -928,6 +1028,8 @@ Gesture _scroll(double distance) => (tester) async {
 final heldScreens = <String, ((String, List<Finder>), Gesture)>{
   // Only moved a little, for no line to be cut by the bar at the bottom.
   'fiche_chiot': ((_puppy, []), _scroll(18)),
+  'garde_suite': (('/garde/lea', []), _scroll(700)),
+  'garde_aide': (('/garde/lea', []), _scroll(1500)),
   'geste_animal': (('/', []), _hold(_rex)),
   'geste_poids': (
     ('/', [_rex, find.text('Poids').first]),
@@ -1098,6 +1200,16 @@ final sampleScreens = <String, (String, List<Finder>)>{
   ),
   'export': ('/', [_rex, _petMenu, find.text('Autres formats')]),
   'fiche_garde': ('/', [_rex, find.text('Faire garder')]),
+  'fiche_garde_pdf': (
+    '/',
+    // Down to the end: the button would hide half of its vets.
+    [_rex, find.text('Faire garder'), find.text('Une fiche PDF'), find.text('Cabinet du Parc')],
+  ),
+  'fiche_garde_en_cours': (_cared, [find.text('Faire garder')]),
+  'garde': ('/garde/lea', []),
+  'garde_apercu': ('/garde/lea?apercu', []),
+  'garde_bientot': ('/garde/bientot', []),
+  'garde_finie': ('/garde/finie', []),
   'voyage': ('/', [_rex, find.text('Prêt à voyager\u00A0?')]),
   'vetos': ('/vets', []),
   'veto_principal': ('/vets', [find.text('Clinique des Lilas'), find.text('Modifier')]),

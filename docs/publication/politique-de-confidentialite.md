@@ -17,7 +17,8 @@ Pour toute question ou demande : [adresse email de contact].
 | Ton prénom, si tu le donnes | T'accueillir |
 | Ton nom, ton adresse et le lien de ta photo Google, si tu choisis « Continuer avec Google » | Te connecter et te proposer ton prénom |
 | La fiche de tes animaux : nom, espèce, race, date de naissance, sexe, puce, tatouage, allergies, maladies chroniques, photo | Tenir leur carnet |
-| Leurs repas, leurs habitudes et qui appeler, si tu prépares une fiche de garde | Remplir la fiche que tu envoies |
+| Leurs repas, leurs habitudes et qui appeler, si tu les fais garder | Remplir la fiche ou la page que tu envoies |
+| Le prénom de la personne qui les garde, et les dates | Lui ouvrir une page le temps de la garde, et te dire ce qu'elle a coché |
 | Leurs vaccins, traitements, visites, poids, silhouette, chaleurs, soins courants et rappels | Tenir leur carnet et te prévenir à temps |
 | Ce qu'ils mangent et leur activité, si tu calcules leur ration | Dire combien leur donner |
 | Ce qu'il reste de leur sac de croquettes, si tu le suis | Te prévenir quand en racheter |
@@ -51,6 +52,15 @@ des prises, des soins, des repas et des sorties que tu as notés, mais pas ton a
 
 Quelques précisions :
 
+- **Le lien pour la garde** : si tu en envoies un, il ouvre une page sans compte. Elle montre, pour
+  les animaux que tu as choisis, leur fiche (photo, race, âge, puce, tatouage, allergies, maladies
+  chroniques), leurs consignes, leurs repas, leurs sorties et leurs prises des derniers jours, ce
+  qui est prévu pendant la garde, ton prénom, le numéro que tu as écrit et ton vétérinaire. Pas
+  leur historique, ni leurs documents, ni leurs dépenses. Ce lien est impossible à deviner, mais
+  toute personne qui l'aurait pourrait ouvrir la page et cocher. Il cesse de marcher à la fin de la
+  garde, ou dès que tu l'arrêtes. Le prénom et les dates sont effacés quand tu l'arrêtes, ou, une
+  fois la garde finie depuis un mois, quand tu en prépares une autre. Ce prénom reste à côté de ce
+  qui a été coché.
 - **Repas et sorties** : l'application montre les sept derniers jours. Les plus anciens sont
   effacés dès que quelqu'un en note un autre pour le même animal, et ne vont pas dans une
   sauvegarde.

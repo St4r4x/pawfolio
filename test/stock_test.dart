@@ -100,7 +100,7 @@ void main() {
     });
 
     test('does not count again those given today', () {
-      final given = {(day: DateTime(2026, 12, 24), number: 0): (by: null, at: null)};
+      final given = {(day: DateTime(2026, 12, 24), number: 0): (by: null, at: null, sitter: null)};
       expect(missing(_course(stock: 5, given: given)), DateTime(2026, 12, 27, 8));
     });
 

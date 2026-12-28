@@ -13,6 +13,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   never late, since it may have been done before the pet came home.
 - For the vaccines of its first months, the form offers when the next dose is due at that age, to
   be confirmed by the vet, instead of repeating the interval of the last one.
+- "Faire garder" now sends a link to whoever looks after the pet, who opens it in any browser
+  without an account nor anything to install: what to do today, how each pet lives, and whom to
+  call. They tick the meals, the walks and the doses, and the household sees them under their name.
+  It works from the first day of the stay to the last, can be stopped at any time, and shows none of
+  the rest: neither the history, nor the documents, nor what anything cost. The sheet in PDF is still
+  there.
+
+### Changed
+- In a browser, a text to send, such as the code of a household, can be copied when there is
+  nothing to share it with.
 
 ## [1.15.0] - 2026-12-27
 

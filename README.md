@@ -14,7 +14,7 @@ weight, with a reminder when something is due. The app speaks French.
   </tr>
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/poids_sombre.png"><img src="test/golden/goldens/poids_clair.png" width="220" alt="Weight chart with the target range"></picture><br><sub>Weight against a target</sub></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/fiche_garde_sombre.png"><img src="test/golden/goldens/fiche_garde_clair.png" width="220" alt="Form that prepares a sheet for the pet-sitter"></picture><br><sub>A sheet for the pet-sitter</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/garde_sombre.png"><img src="test/golden/goldens/garde_clair.png" width="220" alt="What the link opens for the pet-sitter: the doses, meals and walks of the day, to tick"></picture><br><sub>What the pet-sitter opens</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/invitation_sombre.png"><img src="test/golden/goldens/invitation_clair.png" width="220" alt="Code to invite someone to the household"></picture><br><sub>Sharing with the household</sub></td>
   </tr>
   <tr>
@@ -155,8 +155,9 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
 - **At the vet's**: what to ask, written beforehand and shown on the day, then a reminder
   to note the advice and the price
 - **Tips**: one a day, about the species and the age of your pets
-- **Pet-sitter**: a PDF with meals, habits, treatments due during the stay, and
-  who to call
+- **Pet-sitter**: a link that opens in any browser, without an account: meals, habits, what is
+  due during the stay and whom to call. They tick the meals, walks and doses, and the household
+  sees who did; it stops working once the stay is over. Or the same as a PDF
 - **Offline**: the record and its documents stay readable without a connection, and what is
   noted then is sent once it is back
 - **Ready to travel?**: what a dog or a cat lacks to go abroad, from its microchip, its
@@ -299,6 +300,8 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/body_shape.dart` — what to look at and feel, with its sources
 - `lib/feeding.dart` — how much a dog or a cat should eat, with the sources of its figures
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
+- `lib/sittings.dart` + `lib/screens/sitter/` — the link for a pet-sitter, and the page it opens;
+  what it lets through is decided in the database, by the functions named `sitter_…`
 - `lib/backup/` + `Backups.kt` — the backup of an account: what is in the file, what of it is
   missing from an account, and where the user keeps it
 - `lib/reminders_widget.dart` + `RemindersWidget.kt` — the home screen widget

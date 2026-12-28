@@ -6,7 +6,9 @@ import 'record_tile.dart';
 
 /// The way to what pets may eat, from wherever it is asked.
 class FoodsTile extends StatelessWidget {
-  const FoodsTile({super.key});
+  const FoodsTile({this.path = '/aliments', super.key});
+
+  final String path;
 
   @override
   Widget build(BuildContext context) => TileCard(
@@ -16,7 +18,7 @@ class FoodsTile extends StatelessWidget {
         title: const Text('Peut-il en manger ?'),
         subtitle: const Text('Cherche un aliment ou une plante.'),
         trailing: const LineEnd.page(),
-        onTap: () => context.push('/aliments'),
+        onTap: () => context.push(path),
       ),
     ],
   );

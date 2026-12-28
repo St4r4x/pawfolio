@@ -80,7 +80,9 @@ toujours l'accord avant de toucher à la base.
   avec un rappel pour en racheter. **Fait**, aussi quand plusieurs animaux mangent dans le même
   sac. « Racheté » compte le prix dans les dépenses.
 - 🔴 🗄️ **Accès pour la personne qui le garde** : voir et cocher pendant les dates de la garde, puis
-  plus rien. Le foyer donne tout, sans date de fin.
+  plus rien. Le foyer donne tout, sans date de fin. **Fait** : un lien, sans compte ni application,
+  à renvoyer ou à arrêter depuis « Faire garder ». Ce qui se donne une seule fois, les rendez-vous
+  et les soins courants y sont écrits, sans pouvoir être cochés.
 
 ## Fiche d'un animal
 

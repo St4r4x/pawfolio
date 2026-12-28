@@ -18,42 +18,69 @@ import '../../widgets/confirm_dialog.dart';
 
 /// Notes that [pet] was just fed or taken out, and offers to take that back. When it seems to
 /// have eaten already, asks first: that is what this is for.
-Future<void> noteMoment(BuildContext context, Pet pet, MomentKind kind) async {
-  final messenger = ScaffoldMessenger.of(context);
+Future<void> noteMoment(BuildContext context, Pet pet, MomentKind kind) {
   final container = ProviderScope.containerOf(context, listen: false);
+  final now = container.read(clockProvider)();
+  return confirmAndNote(
+    context,
+    pet,
+    kind,
+    warning: () => _warningFor(container, pet, now),
+    note: () async {
+      final moment = Moment(
+        id: const Uuid().v4(),
+        petId: pet.id,
+        kind: kind,
+        at: now,
+        by: await readCurrentUserId(container),
+      );
+      await container.read(momentsRepositoryProvider).create(moment);
+      return moment.id;
+    },
+    takeBack: (id) => container.read(momentsRepositoryProvider).delete(id),
+    refresh: () => container.invalidate(momentsProvider),
+  );
+}
+
+/// The same, whichever way it is noted. [warning] says why another meal may be one too many,
+/// and [note] returns the id to [takeBack], or null when it could not be: it then said why.
+Future<void> confirmAndNote(
+  BuildContext context,
+  Pet pet,
+  MomentKind kind, {
+  required Future<String?> Function() warning,
+  required Future<String?> Function() note,
+  required Future<void> Function(String id) takeBack,
+  required VoidCallback refresh,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
   void say(Object error) =>
       messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
 
-  final Moment moment;
+  final String id;
   try {
-    final now = container.read(clockProvider)();
     if (kind == MomentKind.meal) {
-      final warning = await _warningFor(container, pet, now);
-      if (warning != null) {
+      final why = await warning();
+      if (why != null) {
         if (!context.mounted) return;
         final again = await confirm(
           context,
           title: '${pet.name} a déjà mangé ?',
-          message: '$warning Noter un autre repas ?',
+          message: '$why Noter un autre repas ?',
           action: 'Noter quand même',
           destructive: false,
         );
         if (!again) return;
       }
     }
-    moment = Moment(
-      id: const Uuid().v4(),
-      petId: pet.id,
-      kind: kind,
-      at: now,
-      by: await readCurrentUserId(container),
-    );
-    await container.read(momentsRepositoryProvider).create(moment);
+    final noted = await note();
+    if (noted == null) return;
+    id = noted;
   } catch (error) {
     say(error);
     return;
   }
-  container.invalidate(momentsProvider);
+  refresh();
   unawaited(HapticFeedback.mediumImpact());
   messenger
     ..clearSnackBars()
@@ -70,8 +97,8 @@ Future<void> noteMoment(BuildContext context, Pet pet, MomentKind kind) async {
           label: 'Annuler',
           onPressed: () async {
             try {
-              await container.read(momentsRepositoryProvider).delete(moment.id);
-              container.invalidate(momentsProvider);
+              await takeBack(id);
+              refresh();
             } catch (error) {
               say(error);
             }

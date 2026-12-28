@@ -21,8 +21,7 @@ extension MomentsOfPet on List<Moment> {
       where((moment) => moment.kind == kind && daysUntil(moment.at, now: now) == 0).length;
 }
 
-/// "à 7 h 40, par Alix", or "hier à 19 h 30". [names] is what to call each person by id:
-/// someone who left the household has no name any more.
+/// "à 7 h 40, par Alix", or "hier à 19 h 30". [names] is what to call each person by id.
 String momentLabel(Moment moment, Map<String, String> names, {DateTime? now}) {
   // In one piece: it lands at the end of a line more often than not.
   final time = timeLabel(TimeOfDay.fromDateTime(moment.at)).replaceAll(' ', '\u00a0');
@@ -31,7 +30,7 @@ String momentLabel(Moment moment, Map<String, String> names, {DateTime? now}) {
     -1 => 'hier à $time',
     _ => '${weekdayNames[moment.at.weekday - 1]} à $time',
   };
-  return [when, if (names[moment.by] case final name?) 'par $name'].join(', ');
+  return [when, if (moment.notedBy(names) case final name?) 'par $name'].join(', ');
 }
 
 /// Why another meal may be one too many: the last one was a short while ago, or the pet has

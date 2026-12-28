@@ -82,6 +82,18 @@ void main() {
     );
   });
 
+  test('the link of a stay opens for anyone', () {
+    for (final loggedIn in [true, false]) {
+      for (final location in ['/garde/abc', '/garde/abc/poison']) {
+        expect(
+          authRedirect(loggedIn: loggedIn, location: location, needsOnboarding: true),
+          isNull,
+        );
+      }
+    }
+    expect(authRedirect(loggedIn: false, location: '/garder'), '/login');
+  });
+
   test('does not loop when the recovery flag outlives the session', () {
     // Simulates go_router repeatedly following redirect() until it settles,
     // the same way it would after a background token refresh signs the user

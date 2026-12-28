@@ -33,5 +33,8 @@ class Browser {
   final bool isOnHomeScreen;
 }
 
+/// Where the web version is, for the links that the Android app sends.
+final webVersion = Uri.parse('https://st4r4x.github.io/pawfolio/');
+
 /// Null in the Android app.
 final browserProvider = Provider<Browser?>((ref) => kIsWeb ? Browser.current() : null);

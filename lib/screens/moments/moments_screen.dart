@@ -152,7 +152,7 @@ class _Days extends StatelessWidget {
                   child: RecordTile(
                     icon: momentIcon(moment.kind),
                     title: moment.kind.label,
-                    details: [if (names[moment.by] case final name?) 'Par $name'],
+                    details: [if (moment.notedBy(names) case final name?) 'Par $name'],
                     date: timeLabel(TimeOfDay.fromDateTime(moment.at)),
                     onEdit: () => editRecord(context, moment),
                   ),

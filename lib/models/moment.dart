@@ -19,6 +19,7 @@ class Moment {
     required this.kind,
     required this.at,
     this.by,
+    this.sitter,
   });
 
   final String id;
@@ -29,7 +30,16 @@ class Moment {
   /// The id of whoever noted it. Null once they have deleted their account.
   final String? by;
 
-  Moment movedTo(DateTime at) => Moment(id: id, petId: petId, kind: kind, at: at, by: by);
+  /// What whoever looks after the pet for a while is called, when it was them: they have no
+  /// account.
+  final String? sitter;
+
+  Moment movedTo(DateTime at) =>
+      Moment(id: id, petId: petId, kind: kind, at: at, by: by, sitter: sitter);
+
+  /// What to call whoever noted it, with the [names] of the household by id. Someone who left
+  /// has none any more.
+  String? notedBy(Map<String, String> names) => names[by] ?? sitter;
 
   static Moment? fromJson(Map<String, dynamic> json) =>
       switch (MomentKind.values.asNameMap()[json['kind']]) {
@@ -41,6 +51,7 @@ class Moment {
           kind: kind,
           at: DateTime.parse(json['happened_at'] as String).toLocal(),
           by: json['noted_by'] as String?,
+          sitter: json['sitter'] as String?,
         ),
       };
 
@@ -50,5 +61,6 @@ class Moment {
     'kind': kind.name,
     'happened_at': at.toUtc().toIso8601String(),
     'noted_by': by,
+    'sitter': sitter,
   };
 }
