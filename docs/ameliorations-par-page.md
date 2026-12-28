@@ -53,7 +53,7 @@ toujours l'accord avant de toucher à la base.
   savoir le remettre. **Fait** : Profil, « Mes données ». Remettre n'ajoute que ce qui manque, y
   compris dans un autre compte.
 - 🟡 **La version web sur un ordinateur.** Elle s'étire sur toute la largeur. Limiter la largeur, et
-  passer les onglets sur le côté.
+  passer les onglets sur le côté. **Fait** pour la largeur, avec le point design.
 - 🟢 **Toutes les lignes du journal ont la même icône.** Une par symptôme se repère plus vite.
   **Fait.**
 
@@ -85,21 +85,25 @@ toujours l'accord avant de toucher à la base.
 - 🟢 🗄️ Le numéro de tatouage, pour ceux qui n'ont pas de puce. **Fait.**
 - 🟢 Recadrer la photo : seul le centre se voit, ce qui peut couper la tête. **Fait**, aussi pour une photo
   déjà là.
-- 🟡 🗄️ Album : une photo de temps en temps, pour le voir grandir.
+- 🟡 🗄️ Album : une photo de temps en temps, pour le voir grandir. **Fait** : chaque photo se range
+  au jour où elle a été prise, et la première est mise à côté de la dernière.
 - 🟢 QR code pour sa médaille, avec le numéro à appeler. Se lit sans Pawfolio ni réseau. **Fait** :
   une page à imprimer à la bonne taille, ou l'image seule à faire graver.
-- 🟡 « Son année » : une image à partager, avec son poids, ses rendez-vous et ses photos.
+- 🟡 « Son année » : une image à partager, avec son poids, ses rendez-vous et ses photos. **Fait**,
+  sans rien sur ses maladies ni sur ce qu'il a coûté.
 
 ## Journal et poids
 
 - ⭐ 🟡 🗄️ **Une courte vidéo** dans le journal : une boiterie, une toux ou une convulsion se
   montrent mieux qu'elles ne s'écrivent. À limiter en durée : le stockage gratuit est petit.
-- 🟡 Sa silhouette : trop maigre, bien, trop rond, avec des dessins. La balance seule ne le dit pas,
-  et la ration en dépend.
+- 🟡 🗄️ Sa silhouette : trop maigre, bien, trop rond, avec des dessins. La balance seule ne le dit pas,
+  et la ration en dépend. **Fait** pour les chiens, les chats et les lapins. Les conseils de la
+  ration en tiennent compte, pas son calcul : un régime se décide avec le véto.
 
 ## Dépenses et vétérinaires
 
 - 🟢 🗄️ « Remboursé par l'assurance », sur une dépense, avec ce qui reste à charge dans l'année.
+  **Fait**, aussi sur un rendez-vous, un vaccin ou un traitement.
 - 🟢 Le site d'un véto quand OpenStreetMap le connaît, souvent pour prendre rendez-vous en ligne.
   **Fait**, et il peut s'écrire à la main.
 

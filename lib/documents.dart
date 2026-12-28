@@ -48,6 +48,8 @@ class PickedDocument {
   final DocumentType type;
   final Uint8List bytes;
 
+  PickedDocument named(String name) => PickedDocument(name: name, type: type, bytes: bytes);
+
   bool get isImage => type != DocumentType.pdf;
 }
 

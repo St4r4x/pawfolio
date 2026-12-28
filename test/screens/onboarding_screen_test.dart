@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
+import 'package:pawfolio/body_shape.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/account_provider.dart';
 import 'package:pawfolio/providers/current_user_id_provider.dart';
@@ -43,6 +44,9 @@ class _FakePetsRepository implements PetsRepository {
 
   @override
   Future<void> setWeighing(String petId, WeighingPlan? plan) async {}
+
+  @override
+  Future<void> setBodyCheck(String petId, BodyCheck? check) async {}
 
   @override
   Future<void> postponeWeighing(String petId, DateTime until) async {}

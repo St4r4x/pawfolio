@@ -399,7 +399,16 @@ void main() {
     });
 
     testWidgets('without any today, the page says when the next one is', (tester) async {
-      records.treatments.rows.add(course(from: -1, everyDays: 2));
+      records.treatments.rows.add(
+        course(
+          from: -1,
+          everyDays: 2,
+          // Yesterday evening's could still be given during the night.
+          given: {
+            for (final number in [0, 1]) (day: inDays(-1), number: number): (by: null, at: null),
+          },
+        ),
+      );
       await pump(tester, const TreatmentsScreen(petId: 'p1'));
       expect(find.text("Donné aujourd'hui"), findsNothing);
       expect(find.text('Prochaine prise : ${weekdayDate(inDays(1))} à 8 h'), findsOneWidget);

@@ -112,6 +112,7 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final total = totalOf([for (final it in spending) it.price]);
+    final reimbursed = totalOf([for (final it in spending) it.reimbursed]);
     final kinds = byKind(spending);
     return Card(
       child: Padding(
@@ -121,6 +122,11 @@ class _Total extends StatelessWidget {
           children: [
             Text('En $year', style: text.bodySmall),
             Text(priceLabel(total), style: text.headlineMedium),
+            if (reimbursed > 0)
+              Text(
+                "${refundLabel(reimbursed)} par l'assurance, "
+                '${priceLabel(totalOf([total, -reimbursed]))} à ta charge',
+              ),
             if (kinds.length > 1)
               for (final (kind, price) in kinds) _Share(kind, price, of: total),
           ],
@@ -189,7 +195,7 @@ class _SpendingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (:kind, :date, :title, :price, :record) = spending;
+    final (:kind, :date, :title, :price, :reimbursed, :record) = spending;
     return RecordTile(
       icon: switch (kind) {
         ExpenseKind.visit => Icons.medical_services_outlined,
@@ -204,7 +210,7 @@ class _SpendingTile extends StatelessWidget {
         ExpenseKind.other => Icons.receipt_long_outlined,
       },
       title: title,
-      details: [if (title != kind.label && kind != ExpenseKind.other) kind.label, dayMonth(date)],
+      details: [if (title != kind.label && kind != ExpenseKind.other) kind.label, dayMonth(date), if (reimbursed > 0) refundLabel(reimbursed)],
       date: priceLabel(price),
       onEdit: () => editRecord(context, record),
     );

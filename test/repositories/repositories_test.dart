@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
@@ -372,6 +373,47 @@ void main() {
     expect(requests[3], allOf(contains('u1/p1/a.pdf'), contains('u1/p1/b.jpg')));
   });
 
+  test('only a photo of the album says when it was taken', () async {
+    final bodies = <Object?>[];
+    final client = SupabaseClient(
+      'http://localhost',
+      'key',
+      httpClient: MockClient((request) async {
+        if (request.url.path.startsWith('/storage')) {
+          return Response('{"Id":"1","Key":"1"}', 200, request: request);
+        }
+        if (request.method == 'GET') {
+          return Response('{"owner_id":"u1"}', 200, request: request);
+        }
+        bodies.add(jsonDecode(request.body));
+        return Response('', 204, request: request);
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = DocumentsRepository(client, _NoFiles());
+    final file = PickedDocument.check('Photo', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]));
+
+    await repository.add(file, petId: 'p1');
+    await repository.add(file, petId: 'p1', takenOn: DateTime(2026, 7, 14));
+    await repository.describe(
+      PetDocument(
+        id: 'd1',
+        petId: 'p1',
+        name: 'Photo',
+        path: 'u1/p1/1.jpg',
+        mimeType: 'image/jpeg',
+        createdAt: DateTime(2026, 12, 24),
+        takenOn: DateTime(2026, 7, 14),
+      ),
+      takenOn: DateTime(2026, 7, 13),
+      caption: 'À la mer',
+    );
+
+    expect(bodies[0], isNot(contains('taken_on')));
+    expect(bodies[1], containsPair('taken_on', '2026-07-14'));
+    expect(bodies[2], {'name': 'À la mer', 'taken_on': '2026-07-13'});
+  });
+
   test('"Fait" and "Reporter" match what the database expects', () async {
     final requests = <String>[];
     final bodies = <Object?>[];
@@ -425,6 +467,7 @@ void main() {
           'stock': null,
           'stock_per_dose': 1,
           'price': null,
+          'reimbursed': null,
         },
       },
       {'snoozed_until': '2026-12-25'},

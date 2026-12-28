@@ -145,6 +145,7 @@ void main() {
       'spent_on': '2026-12-18',
       'kind': 'food',
       'price': 64.9,
+      'reimbursed': null,
       'label': 'Croquettes 12 kg',
     });
     expect(Expense.fromJson(json).toInsertJson(), json);

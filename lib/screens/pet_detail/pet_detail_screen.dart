@@ -20,6 +20,7 @@ import '../../widgets/skeleton.dart';
 import '../records/add_sheet.dart';
 import 'widgets/daily_card.dart';
 import 'widgets/export_sheet.dart';
+import 'widgets/pet_album.dart';
 import 'widgets/pet_history.dart';
 import 'widgets/pet_identity_card.dart';
 import 'widgets/pet_tiles.dart';
@@ -29,7 +30,7 @@ Pet? _findPet(List<Pet>? pets, String petId) =>
     pets?.where((pet) => pet.id == petId).firstOrNull;
 
 /// A pet's page: where each part of its health stands, then what comes back every day, what
-/// it is, what is needed now and then, and the last things done.
+/// it is, its last photos, what is needed now and then, and the last things done.
 class PetDetailScreen extends ConsumerWidget {
   const PetDetailScreen({required this.petId, super.key});
 
@@ -90,6 +91,7 @@ class PetDetailScreen extends ConsumerWidget {
                       PetTiles(pet: pet, records: records),
                       DailyCard(pet: pet, records: records),
                       PetIdentityCard(pet: pet),
+                      PetAlbum(pet: pet, records: records),
                       PetTools(pet: pet, records: records),
                       LatestHistory(pet: pet, records: records),
                     ],

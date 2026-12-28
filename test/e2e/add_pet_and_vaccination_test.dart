@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pawfolio/body_shape.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
@@ -41,6 +42,9 @@ class FakePetsRepository implements PetsRepository {
   Future<void> setWeighing(String petId, WeighingPlan? plan) async {}
 
   @override
+  Future<void> setBodyCheck(String petId, BodyCheck? check) async {}
+
+  @override
   Future<void> postponeWeighing(String petId, DateTime until) async {}
 
   @override
@@ -57,7 +61,7 @@ void main() {
   testWidgets('add a pet, then add a vaccination, and see it on its page', (tester) async {
     // Tall enough for the whole page.
     tester.view
-      ..physicalSize = const Size(400, 1600)
+      ..physicalSize = const Size(400, 2000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(

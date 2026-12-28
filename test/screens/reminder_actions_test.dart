@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pawfolio/body_shape.dart';
 import 'package:pawfolio/formatting.dart';
 import 'package:pawfolio/models/pet.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -30,6 +31,9 @@ class _FakePets extends Fake implements PetsRepository {
 
   @override
   Future<void> setWeighing(String petId, WeighingPlan? plan) async => plans.add(plan);
+
+  @override
+  Future<void> setBodyCheck(String petId, BodyCheck? check) async {}
 }
 
 final _monthly = (every: WeighingRhythm.month, from: inDays(-40));

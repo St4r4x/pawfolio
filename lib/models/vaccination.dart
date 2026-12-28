@@ -11,6 +11,7 @@ class Vaccination {
     this.notes,
     this.vetId,
     this.price,
+    this.reimbursed,
   });
 
   final String id;
@@ -29,6 +30,9 @@ class Vaccination {
   /// In euros.
   final double? price;
 
+  /// How much of [price] the insurance gave back.
+  final double? reimbursed;
+
   factory Vaccination.fromJson(Map<String, dynamic> json) => Vaccination(
         id: json['id'] as String,
         petId: json['pet_id'] as String,
@@ -39,6 +43,7 @@ class Vaccination {
         notes: json['notes'] as String?,
         vetId: json['vet_id'] as String?,
         price: (json['price'] as num?)?.toDouble(),
+        reimbursed: (json['reimbursed'] as num?)?.toDouble(),
       );
 
   // Optional values are always sent, even null: toInsertJson is reused for
@@ -53,5 +58,6 @@ class Vaccination {
         'notes': notes,
         'vet_id': vetId,
         'price': price,
+        'reimbursed': reimbursed,
       };
 }

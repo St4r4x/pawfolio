@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../body_shape.dart';
 import '../../../formatting.dart';
 import '../../../models/pet.dart';
 import '../../../models/weight_entry.dart';
@@ -12,6 +13,7 @@ import '../../../weights.dart';
 import '../../../widgets/app_form_sheet.dart';
 import '../../../widgets/choice_chips.dart';
 import '../../../widgets/status_pill.dart';
+import '../body_shape_form.dart';
 import '../target_weight_form.dart';
 import '../weighing_form.dart';
 
@@ -169,6 +171,19 @@ class _WeightSummaryState extends State<WeightSummary> {
                 TargetWeightForm(petId: widget.petId, unit: unit, existing: target),
               ),
             ),
+            if (pet != null && hasBodyShape(pet)) ...[
+              const Divider(indent: 16, endIndent: 16),
+              ListTile(
+                title: const Text('Silhouette'),
+                subtitle: Text(
+                  switch (pet.bodyCheck) {
+                    null => 'Trop maigre, bien, trop rond ? Vérifie avec tes mains.',
+                    final check => checkLabel(check),
+                  },
+                ),
+                onTap: () => showFormSheet(context, BodyShapeForm(pet: pet)),
+              ),
+            ],
             const Divider(indent: 16, endIndent: 16),
             ListTile(
               title: const Text('Rappel de pesée'),

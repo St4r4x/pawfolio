@@ -52,6 +52,11 @@ weight, with a reminder when something is due. The app speaks French.
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/repas_sombre.png"><img src="test/golden/goldens/repas_clair.png" width="220" alt="Meals and walks of a dog, day by day"></picture><br><sub>Meals and walks</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/soins_sombre.png"><img src="test/golden/goldens/soins_clair.png" width="220" alt="Everyday care: brushing, teeth, nails, each with its next day"></picture><br><sub>Everyday care</sub></td>
   </tr>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/album_sombre.png"><img src="test/golden/goldens/album_clair.png" width="220" alt="A dog's album: its first photo next to its last, then month by month"></picture><br><sub>Growing up</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/son_annee_sombre.png"><img src="test/golden/goldens/son_annee_clair.png" width="220" alt="The picture of a year: four photos, how much it grew, its appointments"></picture><br><sub>Its year, to share</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/silhouette_sombre.png"><img src="test/golden/goldens/silhouette_clair.png" width="220" alt="Three drawings of a dog from above: too thin, well, too round"></picture><br><sub>Too thin, or too round?</sub></td>
+  </tr>
 </table>
 
 The pictures are those the tests compare the app with, so they are always up to
@@ -126,7 +131,12 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
   readers offer the same actions, and nothing needs a gesture. On Android, the app's icon,
   held down, leads to the emergency page, a weighing, or a new record
 - **Stock**: what is left of a treatment, and a reminder before it runs out
-- **Expenses**: what a pet costs each year, and what for
+- **Expenses**: what a pet costs each year, what for, and what is left to pay once the
+  insurance has given some of it back
+- **Body shape**: too thin, well or too round, for a dog, a cat or a rabbit, from drawings and
+  what to feel under the hands
+- **Album**: a photo from time to time, on the day it was taken, the first one next to the last;
+  and a picture of the year to share
 - **Everyday care**: nails, brushing, teeth, ears, a bath, the litter box, as often as you
   choose; one tap says it is done, and none of it is ever shown as late
 - **Has it eaten?**: one tap notes a meal or a walk, and everyone in the household sees when it
@@ -281,6 +291,9 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/repositories/outbox.dart` + `change.dart` — what is noted without a connection, until it
   is sent; `pending_rows.dart` shows it in the meantime
 - `lib/travel.dart` — what each destination asks for, with its official sources
+- `lib/album.dart` + `lib/pet_year.dart` — the photos in order, and what the picture of a year
+  tells
+- `lib/body_shape.dart` — what to look at and feel, with its sources
 - `lib/feeding.dart` — how much a dog or a cat should eat, with the sources of its figures
 - `lib/care_sheet.dart` + `lib/export/` — the pet-sitter's sheet, and exports
 - `lib/backup/` + `Backups.kt` — the backup of an account: what is in the file, what of it is

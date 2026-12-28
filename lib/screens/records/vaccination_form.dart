@@ -50,6 +50,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
   late final _name = TextEditingController(text: (widget.existing ?? widget.renews)?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late final _price = PriceField.controllerFor(widget.existing?.price);
+  late final _refund = PriceField.controllerFor(widget.existing?.reimbursed);
   late final _vet = switch (widget.existing) {
     Vaccination(:final vetId) => VetChoice.of(vetId),
     // The same as last time, most often.
@@ -92,6 +93,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
     _name.dispose();
     _notes.dispose();
     _price.dispose();
+    _refund.dispose();
     super.dispose();
   }
 
@@ -108,6 +110,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
       notes: notesOrNull(_notes),
       vetId: _vet.idAmong(container.read(favoriteVetsProvider).value),
       price: parsePrice(_price.text),
+      reimbursed: PriceField.refundOf(_price, _refund),
     );
     // Documents first: if one can't be sent, nothing is saved, and trying again
     // picks up where it stopped.
@@ -130,7 +133,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
       petId: widget.petId,
       validate: () => _name.text.trim().isEmpty
           ? 'Indique le nom du vaccin.'
-          : PriceField.problemWith(_price),
+          : PriceField.problemWith(_price, refund: _refund),
       onSave: _save,
       deletion: existing == null ? null : recordDeletion(existing),
       fields: [
@@ -166,7 +169,7 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
           summary: 'prix, notes, documents',
           isOpen: existing != null,
           children: [
-            PriceField(_price),
+            PriceField(_price, refund: existing == null ? null : _refund),
             NotesField(controller: _notes, hint: 'Lot, réaction…'),
             DocumentsField(_documents),
           ],

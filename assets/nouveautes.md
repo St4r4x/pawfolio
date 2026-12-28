@@ -1,3 +1,10 @@
+# 1.15.0
+- **Son album** : ajoute une photo de temps en temps, elle se range au jour où elle a été prise. La première s'affiche à côté de la dernière.
+- **Son année** : une image à partager, avec ses photos, comme il a grandi et ses rendez-vous. C'est dans l'album.
+- **Sa silhouette** : trop maigre, bien ou trop rond ? Trois dessins t'aident à le savoir, sur la page « Poids ».
+- **Remboursé par l'assurance** : note-le sur une dépense, un rendez-vous, un vaccin ou un traitement. « Dépenses » dit ce qui reste à ta charge.
+- **Retour** : sur le web, une page ouverte par son adresse a de nouveau sa flèche.
+
 # 1.14.0
 - **Des pages plus courtes** : la fiche de ton animal tient en quatre parties, sa santé, son quotidien, son identité et le pratique.
 - **Urgence** : un seul numéro à appeler, le bon selon l'heure. Ce qu'il faut dire au téléphone est juste en dessous.

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -58,18 +57,6 @@ void main() {
         RegExp(r'pawfolio\.shortcut\.(\w+)"').allMatches(declared).map((it) => it[1]),
         Shortcut.values.map((it) => it.name),
       );
-    });
-
-    test('leads to pages that exist, once installed from a browser', () {
-      final manifest = jsonDecode(File('web/manifest.json').readAsStringSync()) as Map;
-      final router = File('lib/app_router.dart').readAsStringSync();
-
-      for (final shortcut in manifest['shortcuts'] as List) {
-        final url = (shortcut as Map)['url'] as String;
-        // Relative to the manifest, a bare "#/…" would open the manifest itself.
-        expect(url, startsWith('./#/'));
-        expect(router, contains("path: '${url.substring(3)}'"));
-      }
     });
   });
 

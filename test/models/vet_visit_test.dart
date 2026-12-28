@@ -62,9 +62,11 @@ void main() {
       'visit_date': '2024-04-10',
       'reason': 'Bilan',
       'price': 45,
+      'reimbursed': 30,
     });
-    expect(visit.price, 45.0);
+    expect((visit.price, visit.reimbursed), (45.0, 30.0));
     expect(visit.toInsertJson(), containsPair('price', 45.0));
+    expect(visit.toInsertJson(), containsPair('reimbursed', 30.0));
   });
 
   test('toInsertJson sends null notes, so that clearing them persists', () {

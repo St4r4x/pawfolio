@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -71,6 +72,35 @@ void main() {
         const Rect.fromLTWH(0, 0, 40, 40),
       );
       expect(kept.getPixel(20, 20), _isAbout((255, 255, 255)));
+    });
+  });
+
+  group('a photo made smaller', () {
+    Future<Uint8List> shrink(WidgetTester tester, Uint8List photo, int longest) async =>
+        (await tester.runAsync(() => shrunkPhoto(photo, longest)))!;
+
+    testWidgets('keeps its shape', (tester) async {
+      final small = img.decodeJpg(await shrink(tester, _flag(), 300))!;
+      expect((small.width, small.height), (300, 100));
+      for (final (x, color) in [(50, _red), (150, _green), (250, _blue)]) {
+        expect(small.getPixel(x, 50), _isAbout(color));
+      }
+    });
+
+    testWidgets('comes out the right way up', (tester) async {
+      // 40 by 24, to be turned upright.
+      final photo = File('test/fixtures/photo_with_location.jpg').readAsBytesSync();
+      final small = img.decodeJpg(await shrink(tester, photo, 20))!;
+      expect((small.width, small.height), (12, 20));
+    });
+
+    testWidgets('is left alone when it is small enough, or when nothing can read it', (
+      tester,
+    ) async {
+      final photo = _flag(side: 100);
+      expect(await shrink(tester, photo, 300), same(photo));
+      final unknown = Uint8List.fromList([1, 2, 3]);
+      expect(await shrink(tester, unknown, 300), same(unknown));
     });
   });
 

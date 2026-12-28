@@ -12,13 +12,14 @@ import 'package:pawfolio/repositories/kept_files.dart';
 import 'package:pawfolio/repositories/kept_files_io.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
-PetDocument _document(String path, {int day = 1}) => PetDocument(
+PetDocument _document(String path, {int day = 1, DateTime? takenOn}) => PetDocument(
   id: path,
   petId: 'p1',
   name: path,
   path: path,
   mimeType: 'application/pdf',
   createdAt: DateTime(2026, 12, day),
+  takenOn: takenOn,
 );
 
 /// A phone with no room left.
@@ -166,6 +167,18 @@ void main() {
 
       expect(asked, ['GET c.pdf', 'GET a.pdf']);
       expect(await phone.list(), {'u1/p1/a.pdf', 'u1/p1/b.pdf', 'u1/p1/c.pdf'});
+    });
+
+    test('comes before the photos of an album', () async {
+      final taken = DateTime(2026, 12);
+      await repository().keepAll([
+        _document('u1/p1/a.jpg', day: 9, takenOn: taken),
+        _document('u1/p1/b.pdf', day: 2),
+        _document('u1/p1/c.jpg', day: 8, takenOn: taken),
+        _document('u1/p1/d.pdf', day: 3),
+      ]);
+
+      expect(asked, ['GET d.pdf', 'GET b.pdf', 'GET a.jpg', 'GET c.jpg']);
     });
 
     test('that is refused does not hold back the others, unlike a lost connection', () async {

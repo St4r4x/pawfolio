@@ -30,6 +30,8 @@ Map<String, dynamic> _petJson(PetExportData data) {
       'conditions': ?pet.conditions,
       if (pet.targetWeight case final target?)
         'targetWeightKg': {'min': target.min, 'max': target.max},
+      if (pet.bodyCheck case final check?)
+        'bodyShape': {'shape': check.shape.name, 'date': dateOnly(check.on)},
       'weighEvery': ?pet.weighing?.every.name,
       if (data.ration case final ration?)
         'ration': {
@@ -54,6 +56,7 @@ Map<String, dynamic> _petJson(PetExportData data) {
           if (v.nextDueDate != null) 'nextDueDate': dateOnly(v.nextDueDate!),
           'vet': ?data.vetNames[v.vetId],
           'price': ?v.price,
+          'reimbursed': ?v.reimbursed,
           if (v.notes != null) 'notes': v.notes,
         },
     ],
@@ -70,6 +73,7 @@ Map<String, dynamic> _petJson(PetExportData data) {
           if (t.lastDay != null) 'lastDay': dateOnly(t.lastDay!),
           'stock': ?t.stock,
           'price': ?t.price,
+          'reimbursed': ?t.reimbursed,
           if (t.nextDueDate != null) 'nextDueDate': dateOnly(t.nextDueDate!),
           if (t.notes != null) 'notes': t.notes,
         },
@@ -85,6 +89,7 @@ Map<String, dynamic> _petJson(PetExportData data) {
           if (v.time != null) 'visitTime': timeOnly(v.time!),
           'vet': ?data.vetNames[v.vetId],
           'price': ?v.price,
+          'reimbursed': ?v.reimbursed,
           if (v.notes != null) 'notes': v.notes,
         },
     ],
@@ -122,6 +127,7 @@ Map<String, dynamic> _petJson(PetExportData data) {
           'date': dateOnly(e.date),
           'label': ?e.label,
           'price': e.price,
+          'reimbursed': ?e.reimbursed,
         },
     ],
   };

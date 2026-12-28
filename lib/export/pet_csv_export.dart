@@ -20,7 +20,7 @@ String buildPetExportCsv(PetExportData data) {
         '',
         [
           ?data.vetNames[v.vetId],
-          if (v.price case final price?) priceLabel(price),
+          if (v.price case final price?) paidLabel(price, v.reimbursed),
           ?v.notes,
         ].join(' · '),
       ],
@@ -43,7 +43,7 @@ String buildPetExportCsv(PetExportData data) {
         e.label ?? e.kind.label,
         dateOnly(e.date),
         '',
-        [if (e.label != null) e.kind.label, priceLabel(e.price)].join(' · '),
+        [if (e.label != null) e.kind.label, paidLabel(e.price, e.reimbursed)].join(' · '),
       ],
   ];
   return Csv().encode(rows);

@@ -113,8 +113,8 @@ class DocumentPreview extends ConsumerWidget {
   }
 }
 
-/// Asks where a new document comes from.
-Future<DocumentOrigin?> showDocumentOriginSheet(BuildContext context) =>
+/// Asks where a new document comes from, or a new photo when it can't be [orPdf].
+Future<DocumentOrigin?> showDocumentOriginSheet(BuildContext context, {bool orPdf = true}) =>
     showModalBottomSheet<DocumentOrigin>(
       context: context,
       useRootNavigator: true,
@@ -125,7 +125,7 @@ Future<DocumentOrigin?> showDocumentOriginSheet(BuildContext context) =>
             for (final (origin, icon, label) in [
               (DocumentOrigin.camera, Icons.camera_alt_outlined, 'Prendre une photo'),
               (DocumentOrigin.gallery, Icons.photo_library_outlined, 'Choisir des photos'),
-              (DocumentOrigin.pdf, Icons.picture_as_pdf_outlined, 'Choisir un PDF'),
+              if (orPdf) (DocumentOrigin.pdf, Icons.picture_as_pdf_outlined, 'Choisir un PDF'),
             ])
               ListTile(
                 leading: Icon(icon),
@@ -193,21 +193,28 @@ class _PhotoPageState extends ConsumerState<_PhotoPage> {
     body: SizedBox.expand(
       child: InteractiveViewer(
         maxScale: 6,
-        child: Image(
-          image: DocumentImage(
-            widget.document.path,
-            ref.watch(documentsRepositoryProvider).download,
-          ),
-          semanticLabel: widget.document.name,
-          frameBuilder: (_, photo, frame, _) =>
-              frame == null ? const Center(child: CircularProgressIndicator()) : photo,
-          errorBuilder: (_, error, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(errorMessage(error), textAlign: TextAlign.center),
-            ),
-          ),
-        ),
+        child: DocumentPhoto(widget.document),
+      ),
+    ),
+  );
+}
+
+/// A photo in full, with what went wrong when it can't be shown.
+class DocumentPhoto extends ConsumerWidget {
+  const DocumentPhoto(this.document, {super.key});
+
+  final PetDocument document;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Image(
+    image: DocumentImage(document.path, ref.watch(documentsRepositoryProvider).download),
+    semanticLabel: document.name,
+    frameBuilder: (_, photo, frame, _) =>
+        frame == null ? const Center(child: CircularProgressIndicator()) : photo,
+    errorBuilder: (_, error, _) => Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(errorMessage(error), textAlign: TextAlign.center),
       ),
     ),
   );

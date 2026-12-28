@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../album.dart';
 import '../../error_message.dart';
 import '../../formatting.dart';
 import '../../models/pet_document.dart';
@@ -105,7 +106,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
           if (_busy) const LinearProgressIndicator(semanticsLabel: 'En cours'),
           Expanded(
             child: AsyncBody(
-              value: ref.watch(documentsProvider(widget.petId)),
+              value: ref.watch(documentsProvider(widget.petId)).whenData(papersIn),
               onRetry: () => ref.invalidate(documentsProvider(widget.petId)),
               empty: const EmptyState(
                 illustration: Icon(Icons.folder_open_outlined, size: 64),

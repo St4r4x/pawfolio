@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-27
+
+### Added
+- "Album": a photo from time to time, each on the day it was taken, with a few words when there is
+  something to remember. The first one stands next to the last. The date is read from the photo
+  itself; where it was taken is still removed before it is sent.
+- "Son année": a picture to share, with up to four photos of the year, how much the pet grew, its
+  appointments and its vaccines. Nothing about its illnesses or what it cost.
+- "Silhouette", on the page about the weight of a dog, a cat or a rabbit: too thin, well or too
+  round, from three drawings and what to feel under the hands. When it is one of the other two, the
+  pet's page shows it and the ration's page says what to ask the vet. The calculation of the ration
+  doesn't change.
+- "Remboursé par l'assurance", on anything that has a price, once the money is back. "Dépenses"
+  says what is left to pay for the year.
+
+### Fixed
+- In a browser, a page opened from its address had no way back.
+- A page of a pet's record that is still empty can be pulled down too, to see what someone else
+  has just added.
+
 ## [1.14.0] - 2026-12-27
 
 ### Changed

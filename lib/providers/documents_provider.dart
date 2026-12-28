@@ -1,4 +1,5 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,6 +10,7 @@ import '../export/open_file.dart';
 import '../export/share_file.dart';
 import '../formatting.dart';
 import '../models/pet_document.dart';
+import '../photo_crop.dart';
 import '../photo_details.dart';
 import '../repositories/documents_repository.dart';
 import '../repositories/kept_files.dart';
@@ -117,3 +119,48 @@ Future<List<PickedDocument>> _pickDocuments(DocumentOrigin origin) async {
 /// Small print has to stay readable.
 const _photoSize = 2400.0;
 const _photoQuality = 85;
+
+/// A photo chosen for an album, not sent yet, and the day it was taken as far as the phone
+/// knows.
+typedef PickedPhoto = ({PickedDocument file, DateTime takenOn});
+
+/// Lets the user take a photo or choose some. Returns none when they cancel.
+typedef AlbumPicker = Future<List<PickedPhoto>> Function(DocumentOrigin origin);
+
+final albumPickerProvider = Provider<AlbumPicker>((ref) => _pickPhotos);
+
+Future<List<PickedPhoto>> _pickPhotos(DocumentOrigin origin) async {
+  // A browser that makes a photo smaller loses its date on the way: there, it is done below.
+  const size = kIsWeb ? null : _albumSize;
+  const quality = kIsWeb ? null : _photoQuality;
+  final picker = ImagePicker();
+  final files = switch (origin) {
+    DocumentOrigin.camera => [
+      ?await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: quality,
+        maxWidth: size,
+        maxHeight: size,
+      ),
+    ],
+    _ => await picker.pickMultiImage(imageQuality: quality, maxWidth: size, maxHeight: size),
+  };
+  final photos = <PickedPhoto>[];
+  // One after the other: together, they could fill the memory.
+  for (final file in files) {
+    final bytes = await file.readAsBytes();
+    final takenOn = dayOfPhoto(bytes, modified: await file.lastModified(), now: DateTime.now());
+    photos.add((
+      file: PickedDocument.check(
+        PetDocument.nameOfPhoto(takenOn),
+        withoutPhotoDetails(await shrunkPhoto(bytes, _albumSize.round())),
+      ),
+      takenOn: takenOn,
+    ));
+  }
+  return photos;
+}
+
+/// A phone's screen, and a little more to look closer. Many of them have to fit where the
+/// documents are kept.
+const _albumSize = 1600.0;

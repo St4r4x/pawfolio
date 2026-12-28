@@ -58,7 +58,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
         title: vaccination.name,
         details: [
           'Vaccin',
-          if (vaccination.price case final price?) priceLabel(price),
+          if (vaccination.price case final price?) paidLabel(price, vaccination.reimbursed),
           ?vaccination.notes,
           ?documentCount(DocumentSource.vaccination, vaccination.id),
         ],
@@ -74,7 +74,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
           treatmentTypeLabels[treatment.type] ?? 'Traitement',
           ?treatment.amount,
           if (treatment.isCourse) treatment.periodLabel,
-          if (treatment.price case final price?) priceLabel(price),
+          if (treatment.price case final price?) paidLabel(price, treatment.reimbursed),
           ?treatment.notes,
           ?documentCount(DocumentSource.treatment, treatment.id),
         ],
@@ -88,7 +88,7 @@ List<_Entry> _pastEntries(Pet pet, PetRecords records) {
         title: visit.reason,
         details: [
           'Rendez-vous',
-          if (visit.price case final price?) priceLabel(price),
+          if (visit.price case final price?) paidLabel(price, visit.reimbursed),
           ?visit.notes,
           ?documentCount(DocumentSource.vetVisit, visit.id),
         ],

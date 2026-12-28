@@ -1,3 +1,4 @@
+import '../body_shape.dart';
 import '../date_only.dart';
 import '../formatting.dart';
 import '../weights.dart';
@@ -26,6 +27,7 @@ class Pet {
     this.allergies,
     this.conditions,
     this.targetWeight,
+    this.bodyCheck,
     this.weighing,
     this.care = (meals: null, habits: null, contact: null),
   });
@@ -64,6 +66,10 @@ class Pet {
 
   /// Changed on its own, with [PetsRepository.setTargetWeight].
   final WeightRange? targetWeight;
+
+  /// Whether it is too thin or too round, and when that was last checked. Changed with
+  /// [PetsRepository.setBodyCheck].
+  final BodyCheck? bodyCheck;
 
   /// When to be reminded to weigh it. Changed with [PetsRepository.setWeighing].
   final WeighingPlan? weighing;
@@ -107,6 +113,10 @@ class Pet {
           (final num min, final num max) => (min: min.toDouble(), max: max.toDouble()),
           _ => null,
         },
+        bodyCheck: switch ((BodyShape.fromJson(json['body_shape']), json['body_shape_on'])) {
+          (final shape?, final String on) => (shape: shape, on: DateTime.parse(on)),
+          _ => null,
+        },
         weighing: switch ((WeighingRhythm.fromJson(json['weigh_every']), json['weighing_from'])) {
           (final every?, final String from) => (every: every, from: DateTime.parse(from)),
           _ => null,
@@ -135,6 +145,7 @@ class Pet {
         allergies: allergies,
         conditions: conditions,
         targetWeight: targetWeight,
+        bodyCheck: bodyCheck,
         weighing: weighing,
         care: care,
       );

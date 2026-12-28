@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../body_shape.dart';
 import '../../error_message.dart';
 import '../../feeding.dart';
 import '../../formatting.dart';
@@ -18,6 +19,7 @@ import '../../widgets/load_error.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/record_tile.dart';
 import '../home/widgets/pet_form.dart';
+import '../records/target_weight_form.dart';
 import '../records/weight_form.dart';
 import 'bag_card.dart';
 import 'ration_form.dart';
@@ -214,6 +216,7 @@ class _Advice extends ConsumerWidget {
     const kg = WeightUnit.kilograms;
     final fed = fedWeight(pet, weight.weightKg, now: now);
     void weigh() => showFormSheet(context, WeightForm(petId: pet.id));
+    void target() => showFormSheet(context, TargetWeightForm(petId: pet.id, unit: kg));
     void describe() => showFormSheet(context, PetForm(existing: pet));
     final tiles = [
       if (daily.dry == 0 && ration.food == PetFood.both)
@@ -248,6 +251,22 @@ class _Advice extends ConsumerWidget {
           '${kg.label(fed)}, le bas de son poids cible. Une perte de poids qui dure se montre au '
           'véto.',
         ),
+      // Next to a target, the scales say it better.
+      if (pet.bodyCheck case final check? when pet.targetWeight == null)
+        if (check.shape == BodyShape.thin)
+          _Note(
+            Icons.flag_outlined,
+            'Trop maigre le ${shortDate(check.on)} : montre ${pet.name} à ton véto avant '
+            "d'augmenter beaucoup sa ration. Une maigreur peut cacher autre chose.",
+          )
+        else if (check.shape == BodyShape.round)
+          _Note(
+            Icons.flag_outlined,
+            'Trop rond le ${shortDate(check.on)} : cette ration est celle de son poids '
+            "d'aujourd'hui. Demande à ton véto combien ${pet.name} devrait peser, et note-le : "
+            'la ration suivra.',
+            action: ('Noter son poids cible', target),
+          ),
       if (daily.isAverage)
         _Note(
           Icons.receipt_long_outlined,

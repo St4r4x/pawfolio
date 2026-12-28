@@ -11,6 +11,7 @@ import 'auth_redirect.dart';
 import 'motion.dart';
 import 'providers/account_provider.dart';
 import 'providers/password_recovery_provider.dart';
+import 'screens/album/album_screen.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
@@ -42,6 +43,7 @@ import 'screens/ration/ration_screen.dart';
 import 'screens/tag/tag_screen.dart';
 import 'screens/travel/travel_screen.dart';
 import 'screens/vets/vets_screen.dart';
+import 'screens/year/year_screen.dart';
 import 'widgets/ready_sheet.dart';
 import 'widgets/page_column.dart';
 
@@ -58,11 +60,25 @@ final _petScreens = <String, Widget Function(String petId)>{
   'depenses': (petId) => ExpensesScreen(petId: petId),
   'ration': (petId) => RationScreen(petId: petId),
   'documents': (petId) => DocumentsScreen(petId: petId),
+  'album': (petId) => AlbumScreen(petId: petId),
   'historique': (petId) => HistoryScreen(petId: petId),
   'perdu': (petId) => LostPetScreen(petId: petId),
   'voyage': (petId) => TravelScreen(petId: petId),
   'medaille': (petId) => TagScreen(petId: petId),
 };
+
+/// A page of its own, over the tabs. Under the one it is reached from: opened straight from its
+/// address, in a browser, it then has somewhere to go back to.
+GoRoute _overTabs(
+  String path,
+  Widget Function(GoRouterState state) screen, {
+  List<RouteBase> routes = const [],
+}) => GoRoute(
+  path: path,
+  parentNavigatorKey: rootNavigatorKey,
+  pageBuilder: (context, state) => _page(context, state, screen(state)),
+  routes: routes,
+);
 
 /// A page that slides in over the tabs, or appears at once when animations are
 /// turned off. On a computer, it is no wider than they are.
@@ -140,6 +156,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/',
                 builder: (context, state) => const ShortcutListener(child: HomeScreen()),
+                routes: [
+                  _overTabs('conseils', (_) => const TipsScreen()),
+                  _overTabs(
+                    'aliments',
+                    (state) => FoodsScreen(species: state.uri.queryParameters['espece']),
+                  ),
+                  _overTabs(
+                    'urgence',
+                    (_) => const EmergencyScreen(),
+                    routes: [
+                      _overTabs('poison', (_) => const PoisonScreen()),
+                      _overTabs('vetos', (_) => const OtherVetsScreen()),
+                    ],
+                  ),
+                  _overTabs(
+                    'pets/:id',
+                    (state) => PetDetailScreen(petId: state.pathParameters['id']!),
+                    routes: [
+                      _overTabs(
+                        'annee',
+                        (state) => YearScreen(
+                          petId: state.pathParameters['id']!,
+                          year: int.tryParse(state.uri.queryParameters['de'] ?? ''),
+                        ),
+                      ),
+                      for (final MapEntry(key: path, value: screen) in _petScreens.entries)
+                        _overTabs(path, (state) => screen(state.pathParameters['id']!)),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -164,51 +210,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/profile',
                 builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  for (final MapEntry(key: path, value: screen) in profileScreens.entries)
+                    _overTabs(path, (_) => screen()),
+                ],
               ),
             ],
           ),
         ],
       ),
-      for (final MapEntry(key: path, value: screen) in profileScreens.entries)
-        GoRoute(
-          path: '/profile/$path',
-          pageBuilder: (context, state) => _page(context, state, screen()),
-        ),
-      GoRoute(
-        path: '/conseils',
-        pageBuilder: (context, state) => _page(context, state, const TipsScreen()),
-      ),
-      GoRoute(
-        path: '/aliments',
-        pageBuilder: (context, state) => _page(
-          context,
-          state,
-          FoodsScreen(species: state.uri.queryParameters['espece']),
-        ),
-      ),
-      GoRoute(
-        path: '/urgence',
-        pageBuilder: (context, state) => _page(context, state, const EmergencyScreen()),
-      ),
-      GoRoute(
-        path: '/urgence/poison',
-        pageBuilder: (context, state) => _page(context, state, const PoisonScreen()),
-      ),
-      GoRoute(
-        path: '/urgence/vetos',
-        pageBuilder: (context, state) => _page(context, state, const OtherVetsScreen()),
-      ),
-      GoRoute(
-        path: '/pets/:id',
-        pageBuilder: (context, state) =>
-            _page(context, state, PetDetailScreen(petId: state.pathParameters['id']!)),
-      ),
-      for (final MapEntry(key: path, value: screen) in _petScreens.entries)
-        GoRoute(
-          path: '/pets/:id/$path',
-          pageBuilder: (context, state) =>
-              _page(context, state, screen(state.pathParameters['id']!)),
-        ),
     ],
   );
 });

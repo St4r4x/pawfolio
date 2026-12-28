@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../doses.dart';
+import '../../../body_shape.dart';
 import '../../../formatting.dart';
 import '../../../models/pet.dart';
 import '../../../models/weight_entry.dart';
@@ -61,6 +62,11 @@ class PetTiles extends StatelessWidget {
         )
         .firstOrNull;
 
+    final tooThinOrRound = switch (pet.bodyCheck?.shape) {
+      BodyShape.ideal => null,
+      final shape => shape,
+    };
+
     return _TileGrid(
       tiles: [
         _Tile(
@@ -93,6 +99,10 @@ class PetTiles extends StatelessWidget {
             _ when weighing != null => StatusPill(
               urgency: weighing.status,
               label: shortDueLabel(weighing),
+            ),
+            (_, null) when tooThinOrRound != null => StatusPill(
+              urgency: ReminderUrgency.soon,
+              label: tooThinOrRound.label,
             ),
             ([], _) => _nothingYet,
             ([final last, ...], final target?) => switch (targetStatus(last.weightKg, target, unit: unit)) {
