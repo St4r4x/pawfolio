@@ -50,6 +50,7 @@ import 'package:pawfolio/screens/auth/signup_screen.dart';
 import 'package:pawfolio/screens/emergency/emergency_screen.dart';
 import 'package:pawfolio/screens/emergency/other_vets_screen.dart';
 import 'package:pawfolio/screens/emergency/poison_screen.dart';
+import 'package:pawfolio/screens/first_year/first_year_screen.dart';
 import 'package:pawfolio/screens/foods/foods_screen.dart';
 import 'package:pawfolio/screens/home/home_screen.dart';
 import 'package:pawfolio/screens/lost/lost_pet_screen.dart';
@@ -293,6 +294,44 @@ const _nala = Pet(
   neutered: false,
 );
 
+/// Eleven weeks old.
+final _pixel = Pet(
+  id: 'pixel',
+  ownerId: 'u1',
+  name: 'Pixel',
+  species: 'dog',
+  breed: 'Golden Retriever',
+  birthDate: DateTime(2026, 10, 8),
+  sex: 'male',
+  microchip: '250269812345679',
+);
+
+/// Five months old, and little is known about its first ones.
+final _kiwi = Pet(
+  id: 'kiwi',
+  ownerId: 'u1',
+  name: 'Kiwi',
+  species: 'cat',
+  birthDate: DateTime(2026, 7, 10),
+  birthDateApproximate: true,
+  sex: 'female',
+);
+
+final _pixelsShot = Vaccination(
+  id: 'v3',
+  petId: 'pixel',
+  name: 'CHPPiL',
+  dateAdministered: DateTime(2026, 12, 3),
+);
+
+final _pixelsDewormer = Treatment(
+  id: 't4',
+  petId: 'pixel',
+  type: 'dewormer',
+  name: 'Milbemax chiot',
+  dateGiven: DateTime(2026, 12, 3),
+);
+
 final _nalasHeats = [
   Heat(
     id: 'h3',
@@ -515,6 +554,10 @@ GoRouter _router(String location) => GoRouter(
       ),
     ),
     GoRoute(
+      path: '/pets/:id/premiere-annee',
+      builder: (_, state) => FirstYearScreen(petId: state.pathParameters['id']!),
+    ),
+    GoRoute(
       path: '/pets/:id/journal',
       builder: (_, state) => JournalScreen(petId: state.pathParameters['id']!),
     ),
@@ -631,6 +674,8 @@ Future<void> openSampleApp(
           (ref) async => switch (location) {
             _birthday => [_miaTurningSix],
             _heats => const [_nala],
+            _puppy || _puppyYear => [_pixel],
+            _kittenYear => [_kiwi],
             _ => _pets,
           },
         ),
@@ -684,8 +729,8 @@ Future<void> openSampleApp(
           },
         ),
         ...(FakeRecords(
-          vaccinations: _vaccinations,
-          treatments: _treatments,
+          vaccinations: [..._vaccinations, _pixelsShot],
+          treatments: [..._treatments, _pixelsDewormer],
           vetVisits: location == _appointments ? _aroundToday : _visits,
           weights: _weights,
           journal: _journal,
@@ -793,6 +838,11 @@ final _someDays = find.widgetWithText(ChoiceChip, 'Certains jours');
 /// The heats of a dog, the only pet that time.
 const _heats = '/pets/nala/chaleurs';
 
+/// A puppy, the only pet that time.
+const _puppy = '/pets/pixel';
+const _puppyYear = '/pets/pixel/premiere-annee';
+const _kittenYear = '/pets/kiwi/premiere-annee';
+
 /// The home screen, at noon, in a household that notes its meals.
 const _meals = '/?repas';
 
@@ -868,8 +918,16 @@ Gesture _slide(Finder target, double distance) => (tester) async {
   await tester.pumpAndSettle();
 };
 
+/// Moves the page up by [distance].
+Gesture _scroll(double distance) => (tester) async {
+  tester.state<ScrollableState>(_page).position.jumpTo(distance);
+  await _settle(tester);
+};
+
 /// What shows once something is held down: where it is, and what to tap from there.
 final heldScreens = <String, ((String, List<Finder>), Gesture)>{
+  // Only moved a little, for no line to be cut by the bar at the bottom.
+  'fiche_chiot': ((_puppy, []), _scroll(18)),
   'geste_animal': (('/', []), _hold(_rex)),
   'geste_poids': (
     ('/', [_rex, find.text('Poids').first]),
@@ -1031,6 +1089,9 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'son_annee': (_album, [find.text('Rex en 2026')]),
   // The photos to choose from.
   'son_annee_photos': (_album, [find.text('Rex en 2026'), _photoOf('Photo du 5 avr. 2026')]),
+  'premiere_annee': (_puppyYear, []),
+  'premiere_annee_suite': (_puppyYear, [find.text("Sa visite d'un an")]),
+  'premiere_annee_chaton': (_kittenYear, []),
   'options_document': (
     '/',
     [_rex, find.text('Documents'), find.byTooltip('Options de Ordonnance.pdf')],

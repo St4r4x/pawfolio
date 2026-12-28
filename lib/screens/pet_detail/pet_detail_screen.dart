@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../first_year.dart';
 import '../../models/pet.dart';
 import '../../motion.dart';
 import '../../providers/clock_provider.dart';
@@ -20,6 +21,7 @@ import '../../widgets/skeleton.dart';
 import '../records/add_sheet.dart';
 import 'widgets/daily_card.dart';
 import 'widgets/export_sheet.dart';
+import 'widgets/first_year_card.dart';
 import 'widgets/pet_album.dart';
 import 'widgets/pet_history.dart';
 import 'widgets/pet_identity_card.dart';
@@ -89,6 +91,8 @@ class PetDetailScreen extends ConsumerWidget {
                     ],
                     data: (records) => [
                       PetTiles(pet: pet, records: records),
+                      if (isInFirstYear(pet, now: ref.watch(clockProvider)()))
+                        FirstYearCard(pet: pet, records: records),
                       DailyCard(pet: pet, records: records),
                       PetIdentityCard(pet: pet),
                       PetAlbum(pet: pet, records: records),

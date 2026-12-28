@@ -170,6 +170,7 @@ class NoticeLine extends StatelessWidget {
 }
 
 enum _Due {
+  advised(null),
   oneMonth(1),
   threeMonths(3),
   oneYear(12),
@@ -206,8 +207,13 @@ class DueDateField extends StatelessWidget {
     required this.dueDate,
     required this.onChanged,
     this.startsOver = false,
+    this.advice,
     super.key,
   });
+
+  /// A better day than the usual intervals, and why. Only offered: someone else, a vet most
+  /// often, has the last word.
+  final ({DateTime date, String why})? advice;
 
   /// Whether this is when to start a treatment over several days again. It announces
   /// its own doses in the meantime: "pas de rappel" would be wrong.
@@ -219,6 +225,8 @@ class DueDateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dueDate = this.dueDate;
+    final due = _Due.of(dueDate, from);
+    final advised = advice?.date;
     return LabeledField(
       label: startsOver ? 'À refaire' : 'Prochain rappel',
       child: Column(
@@ -226,17 +234,24 @@ class DueDateField extends StatelessWidget {
         children: [
           ChoiceChips<_Due>(
             options: {
+              // Once is enough, for a day that one of the others says too.
+              if (advised != null && _Due.of(advised, from) == _Due.other)
+                _Due.advised: 'Vers le ${dayMonth(advised)}',
               _Due.oneMonth: '1 mois',
               _Due.threeMonths: '3 mois',
               _Due.oneYear: '1 an',
               _Due.other: 'Autre date',
               _Due.none: startsOver ? 'Non' : 'Aucun',
             },
-            value: _Due.of(dueDate, from),
+            value: due == _Due.other && DateUtils.isSameDay(dueDate, advised)
+                ? _Due.advised
+                : due,
             onChanged: (due) async {
               switch (due) {
                 case _Due.none:
                   onChanged(null);
+                case _Due.advised:
+                  onChanged(advised);
                 case _Due.other:
                   final picked = await pickDate(context, dueDate);
                   if (picked != null) onChanged(picked);
@@ -249,6 +264,7 @@ class DueDateField extends StatelessWidget {
             NoticeLine('Le ${shortDate(dueDate)}')
           else if (!startsOver)
             const NoticeLine('Pas de rappel', icon: Icons.notifications_off_outlined),
+          if (advice != null) NoticeLine(advice!.why, icon: Icons.info_outline),
         ],
       ),
     );

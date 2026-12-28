@@ -19,6 +19,7 @@ import 'screens/auth/signup_screen.dart';
 import 'screens/emergency/emergency_screen.dart';
 import 'screens/emergency/other_vets_screen.dart';
 import 'screens/emergency/poison_screen.dart';
+import 'screens/first_year/first_year_screen.dart';
 import 'screens/foods/foods_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/home/widgets/shortcut_listener.dart';
@@ -61,6 +62,7 @@ final _petScreens = <String, Widget Function(String petId)>{
   'ration': (petId) => RationScreen(petId: petId),
   'documents': (petId) => DocumentsScreen(petId: petId),
   'album': (petId) => AlbumScreen(petId: petId),
+  'premiere-annee': (petId) => FirstYearScreen(petId: petId),
   'historique': (petId) => HistoryScreen(petId: petId),
   'perdu': (petId) => LostPetScreen(petId: petId),
   'voyage': (petId) => TravelScreen(petId: petId),

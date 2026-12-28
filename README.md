@@ -40,7 +40,7 @@ weight, with a reminder when something is due. The app speaks French.
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/sac_de_croquettes_sombre.png"><img src="test/golden/goldens/sac_de_croquettes_clair.png" width="220" alt="What a bag of dry food weighs and what is left of it, with how long it lasts"></picture><br><sub>How long the bag lasts</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/medaille_sombre.png"><img src="test/golden/goldens/medaille_clair.png" width="220" alt="Both sides of a tag: a name and a number, then a QR code to call it"></picture><br><sub>A tag that calls you</sub></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/repas_sombre.png"><img src="test/golden/goldens/repas_clair.png" width="220" alt="Meals and walks of the week, with who took care of each"></picture><br><sub>Has it eaten?</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/premiere_annee_sombre.png"><img src="test/golden/goldens/premiere_annee_clair.png" width="220" alt="The first year of a puppy: its next vaccine, what to do now, what comes later"></picture><br><sub>A puppy's first year</sub></td>
   </tr>
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/geste_fait_sombre.png"><img src="test/golden/goldens/geste_fait_clair.png" width="220" alt="A late reminder slid to the right, with Done behind it"></picture><br><sub>Slid: done</sub></td>
@@ -135,6 +135,8 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
   insurance has given some of it back
 - **Body shape**: too thin, well or too round, for a dog, a cat or a rabbit, from drawings and
   what to feel under the hands
+- **First year**: what a puppy or a kitten needs and when, from its vaccines to its adult teeth,
+  and when its next dose is due, to be confirmed by the vet
 - **Album**: a photo from time to time, on the day it was taken, the first one next to the last;
   and a picture of the year to share
 - **Everyday care**: nails, brushing, teeth, ears, a bath, the litter box, as often as you
@@ -291,6 +293,7 @@ Optional build settings, passed with `--dart-define` (see `lib/app_config.dart`)
 - `lib/repositories/outbox.dart` + `change.dart` — what is noted without a connection, until it
   is sent; `pending_rows.dart` shows it in the meantime
 - `lib/travel.dart` — what each destination asks for, with its official sources
+- `lib/first_year.dart` — what a puppy or a kitten needs, at what age, with its sources
 - `lib/album.dart` + `lib/pet_year.dart` — the photos in order, and what the picture of a year
   tells
 - `lib/body_shape.dart` — what to look at and feel, with its sources

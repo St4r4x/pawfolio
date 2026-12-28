@@ -28,10 +28,14 @@ import '../../widgets/vet_field.dart';
 import 'record_deletion.dart';
 
 class VetVisitForm extends ConsumerStatefulWidget {
-  const VetVisitForm({required this.petId, this.existing, super.key});
+  const VetVisitForm({required this.petId, this.existing, this.reason, super.key})
+    : assert(existing == null || reason == null);
 
   final String petId;
   final VetVisit? existing;
+
+  /// What a new one is for, when that is known already.
+  final String? reason;
 
   @override
   ConsumerState<VetVisitForm> createState() => _VetVisitFormState();
@@ -45,7 +49,7 @@ class _VetVisitFormState extends ConsumerState<VetVisitForm> {
     petId: widget.petId,
     record: (source: DocumentSource.vetVisit, id: _id),
   );
-  late final _reason = TextEditingController(text: widget.existing?.reason);
+  late final _reason = TextEditingController(text: widget.existing?.reason ?? widget.reason);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late final _price = PriceField.controllerFor(widget.existing?.price);
   late final _refund = PriceField.controllerFor(widget.existing?.reimbursed);

@@ -65,7 +65,11 @@ toujours l'accord avant de toucher à la base.
 - 🟢 « Ne plus me le rappeler » dans le menu d'un rappel. Il faut ouvrir le vaccin ou le traitement
   et choisir « Aucun ». **Fait**, avec « Annuler ».
 - 🟡 Première année d'un chiot ou d'un chaton : proposer les dates de ses vaccins, à confirmer avec
-  le véto. Demande des sources à relire une fois par an.
+  le véto. Demande des sources à relire une fois par an. **Fait** : une page dit quoi faire et à
+  quel âge (vaccins, vermifuge, identification, dents, stérilisation, visite d'un an), et le
+  formulaire d'un vaccin propose la date de la dose suivante. Ce qui n'est pas noté est « à
+  vérifier », jamais en retard. Les âges sont à comparer une fois par an avec leurs sources
+  (`lib/first_year.dart`).
 
 ## Au quotidien, à plusieurs
 
