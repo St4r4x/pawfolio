@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-28
+
 ### Added
 - "Sa première année", on the page of a puppy or a kitten until it is a year old: what to do and
   at what age, from its vaccines and dewormers to its identification, its adult teeth, neutering
@@ -15,10 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   be confirmed by the vet, instead of repeating the interval of the last one.
 - "Faire garder" now sends a link to whoever looks after the pet, who opens it in any browser
   without an account nor anything to install: what to do today, how each pet lives, and whom to
-  call. They tick the meals, the walks and the doses, and the household sees them under their name.
-  It works from the first day of the stay to the last, can be stopped at any time, and shows none of
-  the rest: neither the history, nor the documents, nor what anything cost. The sheet in PDF is still
-  there.
+  call. They tick the meals, the walks and the doses during the stay, and the household sees them
+  under their name. The link stops working once the stay is over, or at any time before, and shows
+  none of the rest: neither the history, nor the documents, nor what anything cost. The sheet in
+  PDF is still there.
 
 ### Changed
 - In a browser, a text to send, such as the code of a household, can be copied when there is

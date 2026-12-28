@@ -1,3 +1,9 @@
+# 1.16.0
+- **Le faire garder** : envoie un lien à la personne qui s'en occupe. Elle voit ses consignes et qui appeler, sans rien installer.
+- **Pendant la garde** : elle coche repas, sorties et prises, et tu vois l'heure et son prénom. Au retour, le lien ne marche plus.
+- **Sa première année** : pour un chiot ou un chaton, quoi faire et à quel âge. Vaccins, vermifuges, dents, stérilisation, tout est sur sa fiche.
+- **Prochaine dose** : pour ses premiers vaccins, Pawfolio propose la date de la suivante, à confirmer avec ton véto.
+
 # 1.15.0
 - **Son album** : ajoute une photo de temps en temps, elle se range au jour où elle a été prise. La première s'affiche à côté de la dernière.
 - **Son année** : une image à partager, avec ses photos, comme il a grandi et ses rendez-vous. C'est dans l'album.
