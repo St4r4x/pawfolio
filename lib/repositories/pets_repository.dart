@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../body_shape.dart';
 import '../date_only.dart';
 import '../models/pet.dart';
+import '../models/pet_document.dart';
 import '../pet_photos.dart';
 import '../weights.dart';
 import 'change.dart';
@@ -104,7 +105,13 @@ class SupabasePetsRepository implements PetsRepository {
     final documents = await _client.from('documents').select('path').eq('pet_id', pet.id);
     await _client.from('pets').delete().eq('id', pet.id);
     await _deleteFiles(petPhotosBucket, [?petPhotoPath(pet.photoUrl)]);
-    await _deleteFiles(petDocumentsBucket, [for (final row in documents) row['path'] as String]);
+    await _deleteFiles(petDocumentsBucket, [
+      for (final row in documents)
+        for (final path in [row['path'] as String]) ...[
+          path,
+          if (path.endsWith('.mp4')) PetDocument.pictureOfVideo(path),
+        ],
+    ]);
   }
 
   Future<void> _deleteFiles(String bucket, List<String> paths) async {

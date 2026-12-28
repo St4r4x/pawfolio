@@ -65,10 +65,10 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
   final doc = pw.Document(title: '${pet.name}, carnet de santé', producer: 'Pawfolio');
   // Sharp enough once printed, 3 cm wide.
   final photo = await _readPhoto(data.photo, width: 400);
-  final journalPhotos = <(JournalEntry, pw.ImageProvider)>[
+  final journalPhotos = <(JournalEntry, pw.ImageProvider, bool)>[
     for (final entry in journal)
-      for (final photo in data.journalPhotos[entry.id] ?? const <Uint8List>[])
-        if (await _readPhoto(photo, width: 700) case final picture?) (entry, picture),
+      for (final (:bytes, :isVideo) in data.journalPhotos[entry.id] ?? const <JournalPicture>[])
+        if (await _readPhoto(bytes, width: 700) case final picture?) (entry, picture, isVideo),
   ];
   final nothing = [
     vaccinations,
@@ -188,7 +188,7 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
             spacing: 12,
             runSpacing: 12,
             children: [
-              for (final (entry, picture) in journalPhotos)
+              for (final (entry, picture, isVideo) in journalPhotos)
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
@@ -203,7 +203,10 @@ Future<Uint8List> buildPetExportPdf(PetExportData data, {required DateTime now})
                     ),
                     pw.SizedBox(height: 4),
                     pw.Text(
-                      clean('${entry.symptom.label}, ${dayMonth(entry.date)}'),
+                      clean(
+                        '${entry.symptom.label}, ${dayMonth(entry.date)}'
+                        '${isVideo ? ' (vidéo)' : ''}',
+                      ),
                       style: muted,
                     ),
                   ],

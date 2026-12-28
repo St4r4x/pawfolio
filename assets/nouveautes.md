@@ -1,3 +1,8 @@
+# 1.17.0
+- **Une courte vidéo dans le journal** : une boiterie, une toux ou une convulsion se montrent mieux qu'elles ne s'écrivent. Pawfolio te dit comment filmer.
+- **30 secondes au plus** : si ta vidéo est plus longue, choisis le passage à garder. Elle est allégée sur ton téléphone, et le lieu où tu l'as filmée est retiré.
+- **Au ralenti** : regarde-la deux ou quatre fois plus lentement, ou partage-la avec ton véto.
+
 # 1.16.0
 - **Le faire garder** : envoie un lien à la personne qui s'en occupe. Elle voit ses consignes et qui appeler, sans rien installer.
 - **Pendant la garde** : elle coche repas, sorties et prises, et tu vois l'heure et son prénom. Au retour, le lien ne marche plus.

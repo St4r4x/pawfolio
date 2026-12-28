@@ -23,7 +23,7 @@ Pour toute question ou demande : [adresse email de contact].
 | Ce qu'ils mangent et leur activité, si tu calcules leur ration | Dire combien leur donner |
 | Ce qu'il reste de leur sac de croquettes, si tu le suis | Te prévenir quand en racheter |
 | Ce qu'ils te coûtent, si tu notes des prix, et ce que l'assurance te rembourse | Te donner un total par an |
-| Leur journal : symptômes et observations, avec tes notes et tes photos | Les montrer à ton vétérinaire |
+| Leur journal : symptômes et observations, avec tes notes, tes photos et tes courtes vidéos | Les montrer à ton vétérinaire |
 | Qui a noté une prise de médicament, et quand | Éviter de la donner deux fois dans un foyer |
 | Qui a fait un soin courant la dernière fois | Savoir quand il est à refaire |
 | Leurs repas et leurs sorties, si tu les notes : l'heure, et qui s'en est occupé | Éviter de les nourrir deux fois dans un foyer |
@@ -68,6 +68,9 @@ Quelques précisions :
   part, mais toute personne qui l'aurait pourrait voir la photo.
 - **Photos envoyées** : le lieu et l'appareil de prise de vue sont retirés avant l'envoi. Pour
   l'album, seule la date de la photo est lue et gardée.
+- **Vidéos envoyées** : elles sont coupées et allégées sur ton appareil, sans passer par un autre
+  service, et le lieu où elles ont été filmées est retiré avant l'envoi. Le son est gardé : une
+  toux s'entend.
 - **Rappels dans ton calendrier** (version web) : si tu les actives, un fichier contient le nom de
   tes animaux, leurs soins et leurs rendez-vous à venir. Il s'ouvre avec un lien impossible à
   deviner, mais toute personne à qui tu le donnerais pourrait le lire. « Arrêter » efface le
@@ -85,9 +88,9 @@ Une copie du carnet et de ses documents reste aussi sur ton téléphone, pour le
 réseau, et ce que tu notes sans réseau y attend d'être envoyé. Si tu ajoutes le widget, tes
 prochains rappels s'affichent sur l'écran d'accueil du téléphone. Tout est effacé quand tu te déconnectes ou supprimes ton compte.
 
-« Sauvegarder », dans Profil, « Mes données », met tout ton carnet, photos et documents compris,
-dans un fichier. Il ne va que là où tu le ranges, et l'application n'en garde pas de copie. Ce
-fichier n'est pas chiffré : qui l'a peut le lire.
+« Sauvegarder », dans Profil, « Mes données », met tout ton carnet, photos, vidéos et documents
+compris, dans un fichier. Il ne va que là où tu le ranges, et l'application n'en garde pas de
+copie. Ce fichier n'est pas chiffré : qui l'a peut le lire.
 
 ## Ta position
 

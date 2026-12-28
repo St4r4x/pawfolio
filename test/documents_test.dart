@@ -68,11 +68,31 @@ void main() {
       'created_at': '2026-12-24T10:00:00Z',
     };
     final document = PetDocument.fromJson(row);
-    expect(document.isImage, isTrue);
+    expect(document.kind, DocumentKind.photo);
+    expect(document.picture, 'u1/p1/d1.jpg');
     expect(document.record, (source: DocumentSource.vetVisit, id: 'r1'));
     expect(
       PetDocument.fromJson({...row, 'source': null, 'record_id': null}).record,
       isNull,
     );
+
+    final video = PetDocument.fromJson({
+      ...row,
+      'name': 'Vidéo du 24 déc. 2026',
+      'path': 'u1/p1/d1.mp4',
+      'mime_type': 'video/mp4',
+    });
+    expect(video.kind, DocumentKind.video);
+    expect(video.picture, 'u1/p1/d1.jpg');
+    // Without the full stop of a date passing for the start of an extension.
+    expect(video.fileName, 'Vidéo du 24 déc. 2026.mp4');
+
+    final pdf = PetDocument.fromJson({
+      ...row,
+      'path': 'u1/p1/d1.pdf',
+      'mime_type': 'application/pdf',
+    });
+    expect(pdf.kind, DocumentKind.pdf);
+    expect(pdf.picture, isNull);
   });
 }

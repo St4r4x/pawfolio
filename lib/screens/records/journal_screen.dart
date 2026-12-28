@@ -43,7 +43,7 @@ class JournalScreen extends ConsumerWidget {
           title: 'Rien de noté',
           subtitle:
               'Un vomissement, une patte qui boite, moins faim que d\'habitude : note-le ici, avec '
-              'une photo, pour le montrer à ton véto.',
+              'une photo ou une courte vidéo, pour le montrer à ton véto.',
         ),
         builder: (entries) {
           final byMonth = <String, List<JournalEntry>>{};
@@ -167,7 +167,8 @@ class _ForTheVetState extends ConsumerState<_ForTheVet> {
   }
 }
 
-/// One entry, in full: the notes are what the vet reads, and the photos what they look at.
+/// One entry, in full: the notes are what the vet reads, and the photos and videos what they
+/// look at.
 class _EntryTile extends StatelessWidget {
   const _EntryTile(this.entry, {required this.documents});
 
@@ -196,15 +197,15 @@ class _EntryTile extends StatelessWidget {
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final document in documents) _Photo(document)],
+            children: [for (final document in documents) _Picture(document)],
           ),
         ),
     ],
   );
 }
 
-class _Photo extends StatelessWidget {
-  const _Photo(this.document);
+class _Picture extends StatelessWidget {
+  const _Picture(this.document);
 
   final PetDocument document;
 

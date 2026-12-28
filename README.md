@@ -20,7 +20,7 @@ weight, with a reminder when something is due. The app speaks French.
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/vetos_sombre.png"><img src="test/golden/goldens/vetos_clair.png" width="220" alt="Search for vets, and favorite ones"></picture><br><sub>Vets nearby, and favorites</sub></td>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/conseils_sombre.png"><img src="test/golden/goldens/conseils_clair.png" width="220" alt="Tips about travel, food and well-being"></picture><br><sub>Tips</sub></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/journal_sombre.png"><img src="test/golden/goldens/journal_clair.png" width="220" alt="Journal: symptoms noted between two visits, with a photo"></picture><br><sub>Symptoms, for the vet</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/journal_sombre.png"><img src="test/golden/goldens/journal_clair.png" width="220" alt="Journal: symptoms noted between two visits, with a photo and a video"></picture><br><sub>Symptoms, for the vet</sub></td>
   </tr>
   <tr>
     <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="test/golden/goldens/urgence_sombre.png"><img src="test/golden/goldens/urgence_clair.png" width="220" alt="Emergency page: the number to call now, in red, then what to say"></picture><br><sub>Emergency: whom to call</sub></td>
@@ -148,8 +148,8 @@ Avant iOS 16.4, les rappels arrivent dans le calendrier de l'iPhone, avec une al
   reminder to buy another one
 - **Heats**: when they were, when a dog's next ones are due, and what to watch for after
 - **History**: everything done for a pet, by kind or by searching for a word
-- **Journal**: symptoms and observations between two visits, with photos, to send to
-  the vet
+- **Journal**: symptoms and observations between two visits, with photos and short
+  videos that can be slowed down, to send to the vet
 - **Household**: people who live with the same pets share their records, with a
   one-time code, and see who gave each dose
 - **At the vet's**: what to ask, written beforehand and shown on the day, then a reminder

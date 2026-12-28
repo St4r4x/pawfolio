@@ -5,9 +5,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../backup/backup.dart';
 import '../backup/backup_archive.dart';
+import '../documents.dart';
 import '../export/share_file.dart' show safeFileName;
 import '../models/pet_document.dart';
 import '../pet_photos.dart';
+import '../videos.dart';
 import 'documents_repository.dart';
 import 'household_repository.dart';
 import 'offline_copies.dart';
@@ -25,10 +27,11 @@ const _page = 500;
 
 /// Takes everything out of an account, and puts it back.
 class BackupRepository {
-  BackupRepository(this._client, this._documents);
+  BackupRepository(this._client, this._documents, this._videos);
 
   final SupabaseClient _client;
   final DocumentsRepository _documents;
+  final VideoTools _videos;
 
   StorageFileApi _bucket(String name) => _client.storage.from(name);
 
@@ -192,10 +195,24 @@ class BackupRepository {
     final (:file, :row) = document;
     // In the folder of the pet's owner, as DocumentsRepository does.
     final path = '${pet.ownerId}/${pet.id}/${row['id']}${_extensionOf(row['path'] as String)}';
-    await _send(petDocumentsBucket, path, reader.read(file), row['mime_type'] as String);
+    final bytes = reader.read(file);
+    final mimeType = row['mime_type'] as String;
+    await _send(petDocumentsBucket, path, bytes, mimeType);
+    if (DocumentKind.of(mimeType) == DocumentKind.video) await _sendPicture(path, bytes);
     await _add('documents', [
       {...row, 'path': path},
     ]);
+  }
+
+  /// The picture of the [video] at [path], which the backup doesn't have. Without it, an icon
+  /// is shown in its place.
+  Future<void> _sendPicture(String path, Uint8List video) async {
+    try {
+      final picture = await _videos.pictureOf(video);
+      await _send(petDocumentsBucket, PetDocument.pictureOfVideo(path), picture, 'image/jpeg');
+    } catch (error) {
+      debugPrint('Could not draw a video: $error');
+    }
   }
 
   /// Over what an interrupted attempt may have left there.

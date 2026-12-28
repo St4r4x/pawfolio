@@ -229,6 +229,8 @@ ThemeData _buildTheme(_Palette p) {
     fontFamily: 'Manrope',
     scaffoldBackgroundColor: colors.surface,
     extensions: [p.status],
+    // What is left of it would hardly be seen otherwise.
+    sliderTheme: SliderThemeData(inactiveTrackColor: p.edge),
     dividerTheme: DividerThemeData(color: p.border, thickness: 1, space: 1),
     appBarTheme: AppBarTheme(
       backgroundColor: colors.surface,

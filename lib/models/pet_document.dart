@@ -1,3 +1,4 @@
+import '../documents.dart';
 import '../formatting.dart';
 
 /// What a document can come with, by its name in the database.
@@ -16,7 +17,7 @@ enum DocumentSource {
 }
 
 /// A prescription, test result or any other paper, as a photo or a PDF. Also a photo of the
-/// pet's album: see album.dart, which tells one from the other.
+/// pet's album, see album.dart, and a photo or a video that came with its journal.
 class PetDocument {
   const PetDocument({
     required this.id,
@@ -55,7 +56,17 @@ class PetDocument {
     _ => null,
   };
 
-  bool get isImage => mimeType.startsWith('image/');
+  DocumentKind get kind => DocumentKind.of(mimeType);
+
+  /// Where the picture of it is: the file itself for a photo, and a small one next to it for
+  /// a video. That one may be missing.
+  String? get picture => switch (kind) {
+    DocumentKind.photo => path,
+    DocumentKind.video => pictureOfVideo(path),
+    DocumentKind.pdf => null,
+  };
+
+  static String pictureOfVideo(String path) => '${path.substring(0, path.lastIndexOf('.'))}.jpg';
 
   /// What to call the file outside the app. Whoever receives it can't open it without its
   /// extension, which a renamed document or a photo doesn't have.

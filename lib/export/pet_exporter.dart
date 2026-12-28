@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../documents.dart';
 import '../models/journal_entry.dart';
 import '../models/pet.dart';
 import '../models/pet_document.dart';
@@ -123,9 +124,9 @@ Future<Map<String, String>> _loadVetNames(Ref ref) async {
 /// Enough to show what it looks like, in a file that can still be sent by email.
 const _journalPhotos = 6;
 
-/// The photos of the latest entries of the [journal]. Those that can't be loaded are left
-/// out: what was written matters more.
-Future<Map<String, List<Uint8List>>> _loadJournalPhotos(
+/// The photos of the latest entries of the [journal], and a picture of each video. Those that
+/// can't be loaded are left out: what was written matters more.
+Future<Map<String, List<JournalPicture>>> _loadJournalPhotos(
   Ref ref,
   String petId,
   List<JournalEntry> journal,
@@ -136,23 +137,24 @@ Future<Map<String, List<Uint8List>>> _loadJournalPhotos(
     final latest = [
       for (final entry in journal)
         for (final document in documents)
-          if (document.isImage && document.record == (source: DocumentSource.journal, id: entry.id))
-            (entry.id, document.path),
+          if (document.record == (source: DocumentSource.journal, id: entry.id))
+            if (document.picture case final picture?)
+              (entry.id, picture, document.kind == DocumentKind.video),
     ].take(_journalPhotos);
     final loaded = await Future.wait([
-      for (final (entryId, path) in latest)
+      for (final (entryId, path, isVideo) in latest)
         repository
             .download(path)
             .timeout(const Duration(seconds: 15))
-            .then<(String, Uint8List?)>(
-              (photo) => (entryId, photo),
+            .then<(String, JournalPicture?)>(
+              (picture) => (entryId, (bytes: picture, isVideo: isVideo)),
               onError: (Object error) {
                 debugPrint('Could not load a photo of the journal: $error');
                 return (entryId, null);
               },
             ),
     ]);
-    final photos = <String, List<Uint8List>>{};
+    final photos = <String, List<JournalPicture>>{};
     for (final (entryId, photo) in loaded) {
       if (photo != null) photos.putIfAbsent(entryId, () => []).add(photo);
     }

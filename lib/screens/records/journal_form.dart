@@ -119,7 +119,12 @@ class _JournalFormState extends ConsumerState<JournalForm> {
             _timeChosen = true;
           }),
         ),
-        DocumentsField(_photos, label: 'Photos'),
+        DocumentsField(
+          _photos,
+          label: 'Photos et vidéos',
+          takesVideos: true,
+          hint: _symptom?.filming,
+        ),
       ],
     );
   }

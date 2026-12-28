@@ -12,12 +12,17 @@ import 'package:pawfolio/repositories/kept_files.dart';
 import 'package:pawfolio/repositories/kept_files_io.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
-PetDocument _document(String path, {int day = 1, DateTime? takenOn}) => PetDocument(
+PetDocument _document(
+  String path, {
+  int day = 1,
+  DateTime? takenOn,
+  String mimeType = 'application/pdf',
+}) => PetDocument(
   id: path,
   petId: 'p1',
   name: path,
   path: path,
-  mimeType: 'application/pdf',
+  mimeType: mimeType,
   createdAt: DateTime(2026, 12, day),
   takenOn: takenOn,
 );
@@ -80,10 +85,14 @@ void main() {
 
   group('a document', () {
     late List<String> asked;
+
+    /// The files each request to delete some was about.
+    late List<List<String>> deleted;
     late Future<Response> Function(Request request) server;
 
     setUp(() {
       asked = [];
+      deleted = [];
       server = (request) async => Response(request.url.pathSegments.last, 200);
     });
 
@@ -93,6 +102,10 @@ void main() {
         'key',
         httpClient: MockClient((request) {
           asked.add('${request.method} ${request.url.pathSegments.last}');
+          if (request.method == 'DELETE' && request.url.path.startsWith('/storage')) {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            deleted.add([...body['prefixes'] as List]..sort());
+          }
           return server(request);
         }),
       );
@@ -179,6 +192,70 @@ void main() {
       ]);
 
       expect(asked, ['GET d.pdf', 'GET b.pdf', 'GET a.jpg', 'GET c.jpg']);
+    });
+
+    test('that is a video is only kept once watched, unlike the picture of it', () async {
+      final video = _document('u1/p1/a.mp4', mimeType: 'video/mp4');
+      await repository().keepAll([video]);
+      expect(asked, ['GET a.jpg']);
+      expect(await phone.list(), {'u1/p1/a.jpg'});
+
+      expect(await repository().locate('u1/p1/a.mp4'), endsWith('a.mp4'));
+      await repository().keepAll([video]);
+      expect(asked, ['GET a.jpg', 'GET a.mp4']);
+      expect(await phone.list(), {'u1/p1/a.jpg', 'u1/p1/a.mp4'});
+      await repository().keepAll([]);
+      expect(await phone.list(), isEmpty);
+    });
+
+    group('that is a video', () {
+      late List<String> refused;
+
+      setUp(() {
+        refused = [];
+        server = (request) async => switch (request.url.path) {
+          final path when refused.any(path.endsWith) => Response(
+            '{"message":"refused"}',
+            400,
+            request: request,
+          ),
+          '/rest/v1/pets' => Response('{"owner_id":"u2"}', 200, request: request),
+          final path when path.startsWith('/rest') => Response('', 201, request: request),
+          _ when request.method == 'DELETE' => Response('[]', 200, request: request),
+          _ => Response('{"Key":"k","Id":"i"}', 200, request: request),
+        };
+      });
+
+      final video = PickedDocument(
+        name: 'Vidéo du 24 déc. 2026',
+        type: DocumentType.mp4,
+        bytes: utf8.encode('video'),
+        picture: utf8.encode('picture'),
+      );
+
+      String ends(String request) => request.replaceAll(RegExp(r'[\w-]{36}'), 'id');
+
+      test('is sent with its picture, and deleted with it', () async {
+        final documents = repository();
+        await documents.add(video, petId: 'p1');
+        expect(asked.map(ends), ['GET pets', 'POST id.mp4', 'POST id.jpg', 'POST documents']);
+        final files = await phone.list();
+        expect(files, hasLength(2));
+
+        final path = files.firstWhere((path) => path.endsWith('.mp4'));
+        expect(files, contains(PetDocument.pictureOfVideo(path)));
+        await documents.delete(_document(path, mimeType: 'video/mp4'));
+        expect(await phone.list(), isEmpty);
+        expect(deleted.single, files.toList()..sort());
+      });
+
+      test('leaves nothing behind when it could not be sent', () async {
+        refused = ['.jpg'];
+        await expectLater(repository().add(video, petId: 'p1'), throwsA(isA<Exception>()));
+        expect(asked, isNot(contains('POST documents')));
+        expect(deleted.single, hasLength(2));
+        expect(await phone.list(), isEmpty);
+      });
     });
 
     test('that is refused does not hold back the others, unlike a lost connection', () async {

@@ -124,6 +124,7 @@ void main() {
 
   test('the photos of the journal are on it, those that can be read', () async {
     final photo = File('test/golden/goldens/accueil_clair.png').readAsBytesSync();
+    final picture = (bytes: photo, isVideo: false);
     final bytes = await buildPetExportPdf(
       PetExportData(
         pet: const Pet(id: 'p1', ownerId: 'u1', name: 'Rex', species: 'dog'),
@@ -142,16 +143,16 @@ void main() {
             ),
         ],
         journalPhotos: {
-          'j0': [photo, Uint8List.fromList([1, 2, 3])],
-          'j1': [photo, photo, photo],
-          'gone': [photo],
+          'j0': [picture, (bytes: Uint8List.fromList([1, 2, 3]), isVideo: false)],
+          'j1': [picture, picture, (bytes: photo, isVideo: true)],
+          'gone': [picture],
         },
       ),
       now: DateTime(2026, 12, 25),
     );
     if (Platform.environment['PDF_OUT'] case final path?) File(path).writeAsBytesSync(bytes);
-    final picture = RegExp(r'/Subtype\s*/Image\b');
-    expect(picture.allMatches(String.fromCharCodes(bytes)), hasLength(greaterThanOrEqualTo(4)));
+    final image = RegExp(r'/Subtype\s*/Image\b');
+    expect(image.allMatches(String.fromCharCodes(bytes)), hasLength(greaterThanOrEqualTo(4)));
   });
 
   test('a long record runs over several pages, and a broken photo is left out', () async {

@@ -28,6 +28,7 @@ void main() {
       'canvaskit/skwasm.wasm',
       'canvaskit/chromium/canvaskit.wasm',
       'canvaskit/webparagraph/canvaskit.wasm',
+      'videos/videos.js',
     ]) {
       File('${build.path}/$path')
         ..createSync(recursive: true)

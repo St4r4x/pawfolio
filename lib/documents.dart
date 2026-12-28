@@ -3,16 +3,34 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+/// What a file is to whoever looks at it.
+enum DocumentKind {
+  photo,
+  video,
+  pdf;
+
+  static DocumentKind of(String mimeType) => switch (mimeType.split('/').first) {
+    'image' => photo,
+    'video' => video,
+    _ => pdf,
+  };
+}
+
 /// The files the documents bucket accepts, see supabase/migrations.
 enum DocumentType {
   jpeg('image/jpeg', 'jpg'),
   png('image/png', 'png'),
-  pdf('application/pdf', 'pdf');
+  pdf('application/pdf', 'pdf'),
+
+  /// Never told from a file that is chosen: a video is made ready first, see videos.dart.
+  mp4('video/mp4', 'mp4');
 
   const DocumentType(this.mimeType, this.extension);
 
   final String mimeType;
   final String extension;
+
+  DocumentKind get kind => DocumentKind.of(mimeType);
 
   /// Told from the content: Android often gives no type for a photo, and a file
   /// can be named anything. Null when it is none of these.
@@ -32,7 +50,12 @@ const maxDocumentBytes = 10 * 1024 * 1024;
 
 /// A file chosen on the phone, not sent yet.
 class PickedDocument {
-  const PickedDocument({required this.name, required this.type, required this.bytes});
+  const PickedDocument({
+    required this.name,
+    required this.type,
+    required this.bytes,
+    this.picture,
+  });
 
   /// Throws a [RejectedDocument] when the file can't be sent.
   factory PickedDocument.check(String name, Uint8List bytes) {
@@ -48,9 +71,13 @@ class PickedDocument {
   final DocumentType type;
   final Uint8List bytes;
 
-  PickedDocument named(String name) => PickedDocument(name: name, type: type, bytes: bytes);
+  /// What a video looks like, as a JPEG. Null when it couldn't be drawn.
+  final Uint8List? picture;
 
-  bool get isImage => type != DocumentType.pdf;
+  PickedDocument named(String name) =>
+      PickedDocument(name: name, type: type, bytes: bytes, picture: picture);
+
+  DocumentKind get kind => type.kind;
 }
 
 /// Why a file was refused, in words meant for the user.
