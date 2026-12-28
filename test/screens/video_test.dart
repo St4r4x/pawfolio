@@ -10,6 +10,7 @@ import 'package:pawfolio/providers/documents_provider.dart';
 import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/videos_provider.dart';
 import 'package:pawfolio/screens/records/journal_screen.dart';
+import 'package:pawfolio/widgets/video_stage.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import '../fake_records.dart';
@@ -35,6 +36,11 @@ final _video = PetDocument(
 );
 
 void main() {
+  test('a time is told to the nearest second', () {
+    expect(videoTime(const Duration(milliseconds: 29994)), '0:30');
+    expect(videoTime(const Duration(minutes: 1, seconds: 12)), '1:12');
+  });
+
   late FakeRecords records;
   late FakeVideos phone;
   late FakePlayer player;

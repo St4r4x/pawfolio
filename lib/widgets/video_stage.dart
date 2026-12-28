@@ -136,6 +136,8 @@ class PlayMark extends StatelessWidget {
   );
 }
 
-/// "0:07", as phones write it.
-String videoTime(Duration time) =>
-    '${time.inMinutes}:${(time.inSeconds % 60).toString().padLeft(2, '0')}';
+/// "0:07", as phones write it. To the nearest second: half a minute lasts 29.99 once cut.
+String videoTime(Duration time) {
+  final seconds = (time.inMilliseconds / 1000).round();
+  return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+}

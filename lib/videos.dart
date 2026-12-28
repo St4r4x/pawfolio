@@ -14,7 +14,7 @@ const longestVideo = Duration(seconds: 30);
 /// What its shorter side is brought down to, in pixels: enough to see how a paw is put down.
 const videoSide = 540;
 
-/// Bits per second. Half a minute weighs under 6 MB, sound included.
+/// Bits per second. Half a minute weighs about 6 MB, sound included.
 const videoBitRate = 1500000;
 
 /// The shorter side of the picture shown in its place.
