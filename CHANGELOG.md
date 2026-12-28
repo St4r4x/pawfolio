@@ -4,7 +4,7 @@ All notable changes to Pawfolio are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.17.0] - 2026-12-28
 
 ### Added
 - A short video in the journal, filmed or chosen: a limp, a cough or a seizure shows better than
