@@ -31,8 +31,13 @@ abstract interface class VideoTools {
   /// Fails when the phone can't read it.
   Future<Duration> lengthOf(String path);
 
-  /// The [longestVideo] that follow [from], light enough to be sent.
-  Future<Uint8List> shrink(String path, {required Duration from});
+  /// The [longestVideo] that follow [from], light enough to be sent. [onProgress] is told how
+  /// much is done, from 0 to 1.
+  Future<Uint8List> shrink(
+    String path, {
+    required Duration from,
+    required ValueSetter<double> onProgress,
+  });
 
   /// A JPEG of [video].
   Future<Uint8List> pictureOf(Uint8List video);
@@ -54,9 +59,12 @@ Future<PickedDocument> readyVideo(
   String path, {
   required Duration length,
   Duration from = Duration.zero,
+  required ValueSetter<double> onProgress,
 }) async {
   try {
-    final video = withoutVideoDetails(await _light(tools, path, length: length, from: from));
+    final video = withoutVideoDetails(
+      await _light(tools, path, length: length, from: from, onProgress: onProgress),
+    );
     if (video.length > maxDocumentBytes) throw _tooHeavy;
     Uint8List? picture;
     try {
@@ -80,9 +88,10 @@ Future<Uint8List> _light(
   String path, {
   required Duration length,
   required Duration from,
+  required ValueSetter<double> onProgress,
 }) async {
   try {
-    return await tools.shrink(path, from: from);
+    return await tools.shrink(path, from: from, onProgress: onProgress);
   } catch (error) {
     // An old browser, or a phone without what it takes. As it is, a short one may still do.
     debugPrint('Could not make a video lighter: $error');

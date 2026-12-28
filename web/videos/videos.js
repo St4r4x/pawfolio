@@ -26,8 +26,9 @@ export async function lengthOf(address) {
 }
 
 // The passage that starts at `from` and lasts `length`, in seconds, no larger than `side` on
-// its shorter side. Fails when this browser can't.
-export async function shrink(address, from, length, side, bitrate) {
+// its shorter side. `onProgress` is told how much is done, from 0 to 1. Fails when this browser
+// can't.
+export async function shrink(address, from, length, side, bitrate, onProgress) {
   const input = read(await (await fetch(address)).blob());
   try {
     const track = await input.getPrimaryVideoTrack();
@@ -67,6 +68,7 @@ export async function shrink(address, from, length, side, bitrate) {
     if (!conversion.isValid || !conversion.utilizedTracks.includes(track)) {
       throw new Error(`Can't convert it: ${conversion.discardedTracks.map((t) => t.reason)}`);
     }
+    conversion.onProgress = (done) => onProgress(done);
     await conversion.execute();
     return output.target.buffer;
   } finally {

@@ -23,6 +23,7 @@ import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.InAppMp4Muxer
+import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import io.flutter.plugin.common.BinaryMessenger
@@ -36,13 +37,17 @@ import kotlin.math.min
 
 private const val SOUND_BIT_RATE = 64_000
 
+/** Between two looks at how much of a video is done, in milliseconds. */
+private const val PROGRESS_DELAY = 250L
+
 /** Makes a video light enough to be sent. The other side is lib/videos_io.dart. */
 @OptIn(UnstableApi::class)
 class Videos(private val context: Context, messenger: BinaryMessenger) {
     private val main = Handler(Looper.getMainLooper())
+    private val channel = MethodChannel(messenger, "pawfolio/videos")
 
     init {
-        MethodChannel(messenger, "pawfolio/videos").setMethodCallHandler { call, result ->
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "length" -> aside(result) {
                     read({ setDataSource(call.arguments as String) }) {
@@ -122,6 +127,7 @@ class Videos(private val context: Context, messenger: BinaryMessenger) {
     }
 
     private fun export(video: EditedMediaItem, call: MethodCall, result: MethodChannel.Result) {
+        val to = call.argument<String>("to")!!
         val encoders = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(
                 VideoEncoderSettings.Builder().setBitrate(call.argument<Int>("bitRate")!!).build(),
@@ -131,7 +137,7 @@ class Videos(private val context: Context, messenger: BinaryMessenger) {
             )
             .build()
         val sequence = EditedMediaItemSequence.Builder(video).build()
-        Transformer.Builder(context)
+        val transformer = Transformer.Builder(context)
             // What any phone and any browser can play.
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -150,12 +156,29 @@ class Videos(private val context: Context, messenger: BinaryMessenger) {
                 ) = result.error("video", "${error.errorCodeName}: ${error.cause}", null)
             })
             .build()
-            .start(
-                Composition.Builder(sequence)
-                    .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
-                    .build(),
-                call.argument<String>("to")!!,
-            )
+        transformer.start(
+            Composition.Builder(sequence)
+                .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+                .build(),
+            to,
+        )
+        follow(transformer, to)
+    }
+
+    /** Tells how much of the video written [to] a file is done, until it is over. */
+    private fun follow(transformer: Transformer, to: String) {
+        val done = ProgressHolder()
+        val look = object : Runnable {
+            override fun run() {
+                val state = transformer.getProgress(done)
+                if (state == Transformer.PROGRESS_STATE_NOT_STARTED) return
+                if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
+                    channel.invokeMethod("progress", mapOf("to" to to, "percent" to done.progress))
+                }
+                main.postDelayed(this, PROGRESS_DELAY)
+            }
+        }
+        main.postDelayed(look, PROGRESS_DELAY)
     }
 
     /** A JPEG, [side] wide on its shorter side. Not of the very start, often blurred or black. */

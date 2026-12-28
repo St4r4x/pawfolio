@@ -130,6 +130,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Préparation de la vidéo…'), findsOneWidget);
+      expect(find.text('42\u00A0%'), findsOneWidget);
 
       await tester.tap(find.text('Enregistrer'));
       await tester.pump(const Duration(seconds: 1));

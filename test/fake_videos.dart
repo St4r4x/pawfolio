@@ -27,8 +27,15 @@ class FakeVideos implements VideoTools {
       lengths[path] ?? (throw const FormatException('Not a video'));
 
   @override
-  Future<Uint8List> shrink(String path, {required Duration from}) async {
-    await shrinking?.future;
+  Future<Uint8List> shrink(
+    String path, {
+    required Duration from,
+    required ValueSetter<double> onProgress,
+  }) async {
+    if (shrinking case final shrinking?) {
+      onProgress(0.427);
+      await shrinking.future;
+    }
     if (shrinkFailure case final failure?) throw failure;
     shrunk.add((path, from));
     return mp4;

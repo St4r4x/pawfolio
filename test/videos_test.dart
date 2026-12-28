@@ -19,7 +19,13 @@ void main() {
   });
 
   Future<PickedDocument> ready({int seconds = 20, Duration from = Duration.zero}) =>
-      readyVideo(phone, video.path, length: Duration(seconds: seconds), from: from);
+      readyVideo(
+        phone,
+        video.path,
+        length: Duration(seconds: seconds),
+        from: from,
+        onProgress: (_) {},
+      );
 
   Matcher isRefused = throwsA(
     isA<RejectedDocument>().having((error) => error.message, 'message', contains('allégée')),
@@ -44,7 +50,7 @@ void main() {
     phone.shrinkFailure = UnsupportedError('too old');
     expect((await ready()).bytes, mp4);
     // Phones stop filming a little late.
-    expect((await readyVideo(phone, video.path, length: const Duration(milliseconds: 30400))).bytes, mp4);
+    expect((await ready(seconds: 31)).bytes, mp4);
     expect(phone.forgotten, hasLength(2));
 
     await expectLater(ready(seconds: 40), isRefused);

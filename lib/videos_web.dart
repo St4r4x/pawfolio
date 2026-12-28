@@ -1,6 +1,6 @@
 import 'dart:js_interop';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart';
 import 'package:web/web.dart';
 
@@ -16,6 +16,7 @@ extension type _Module(JSObject _) implements JSObject {
     double length,
     int side,
     int bitRate,
+    JSFunction onProgress,
   );
 
   external JSPromise<JSArrayBuffer> pictureOf(JSUint8Array video, int side);
@@ -49,9 +50,20 @@ class PhoneVideos implements VideoTools {
   }
 
   @override
-  Future<Uint8List> shrink(String path, {required Duration from}) async {
+  Future<Uint8List> shrink(
+    String path, {
+    required Duration from,
+    required ValueSetter<double> onProgress,
+  }) async {
     final video = await (await _module)
-        .shrink(path, _seconds(from), _seconds(longestVideo), videoSide, videoBitRate)
+        .shrink(
+          path,
+          _seconds(from),
+          _seconds(longestVideo),
+          videoSide,
+          videoBitRate,
+          ((double done) => onProgress(done)).toJS,
+        )
         .toDart;
     return video.toDart.asUint8List();
   }

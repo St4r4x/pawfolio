@@ -1,5 +1,4 @@
-import 'dart:math';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,13 +24,18 @@ class DocumentsDraft {
   final _added = <PickedDocument>[];
   final _removed = <PetDocument>[];
 
-  /// The videos being made ready to be sent.
-  final _preparing = <Future<void>>[];
+  /// The videos being made ready to be sent, and how much of each is done, from 0 to 1.
+  final _preparing = <Future<void>, ValueListenable<double>>{};
 
-  /// Adds [video] once it is ready. The form can be saved in the meantime: that waits for it.
-  Future<void> _prepare(Future<PickedDocument> video) async {
-    final ready = video.then(_added.add);
-    _preparing.add(ready);
+  /// Adds the video that [prepare] makes ready. The form can be saved in the meantime: that
+  /// waits for it.
+  Future<void> _prepare(
+    Future<PickedDocument> Function(ValueSetter<double> onProgress) prepare,
+  ) async {
+    final progress = ValueNotifier(0.0);
+    // One percent at a time: a browser draws the page and prepares the video in turns.
+    final ready = prepare((done) => progress.value = (done * 100).floor() / 100).then(_added.add);
+    _preparing[ready] = progress;
     try {
       await ready;
     } finally {
@@ -42,7 +46,7 @@ class DocumentsDraft {
   /// Each change is forgotten once made, so saving again after a failure only
   /// does what is left.
   Future<void> save(ProviderContainer container) async {
-    await Future.wait(_preparing);
+    await Future.wait(_preparing.keys);
     if (_added.isEmpty && _removed.isEmpty) return;
     // Unlike the rest of the form, files can't be kept for later. Known in a moment here,
     // when sending one would first be tried again and again.
@@ -133,7 +137,11 @@ class _DocumentsFieldState extends ConsumerState<DocumentsField> {
       from = await choosePassage(context, path: path, length: length);
     }
     if (from == null || !mounted) return tools.forget(path);
-    final ready = widget.draft._prepare(readyVideo(tools, path, length: length, from: from));
+    final start = from;
+    final ready = widget.draft._prepare(
+      (onProgress) =>
+          readyVideo(tools, path, length: length, from: start, onProgress: onProgress),
+    );
     setState(() {});
     try {
       await ready;
@@ -148,7 +156,6 @@ class _DocumentsFieldState extends ConsumerState<DocumentsField> {
   @override
   Widget build(BuildContext context) {
     final draft = widget.draft;
-    final preparing = max(draft._preparing.length, _isOpening ? 1 : 0);
     final documents = ref.watch(documentsProvider(draft.petId));
     final tiles = [
       for (final document in documents.value ?? const <PetDocument>[])
@@ -166,7 +173,8 @@ class _DocumentsFieldState extends ConsumerState<DocumentsField> {
           name: picked.name,
           onRemove: () => setState(() => draft._added.remove(picked)),
         ),
-      for (var count = 0; count < preparing; count++) const _PreparingTile(),
+      for (final progress in draft._preparing.values) _PreparingTile(progress),
+      if (_isOpening) const _PreparingTile(null),
     ];
     return LabeledField(
       label: widget.label,
@@ -194,18 +202,42 @@ class _DocumentsFieldState extends ConsumerState<DocumentsField> {
 }
 
 /// Where a video will be once it is light enough to be sent.
+///
+/// Its circle doesn't turn without end: that would have a browser draw the whole page again and
+/// again, leaving so little time for the video that it took seven times longer.
 class _PreparingTile extends StatelessWidget {
-  const _PreparingTile();
+  const _PreparingTile(this.progress);
+
+  /// Null for the moment it takes to open the video.
+  final ValueListenable<double>? progress;
 
   @override
-  Widget build(BuildContext context) => const ListTile(
+  Widget build(BuildContext context) => switch (progress) {
+    null => _tile(context, null),
+    final progress => ValueListenableBuilder(
+      valueListenable: progress,
+      builder: (context, done, _) => _tile(context, done),
+    ),
+  };
+
+  Widget _tile(BuildContext context, double? done) => ListTile(
     contentPadding: EdgeInsets.zero,
     leading: SizedBox.square(
       dimension: 40,
       child: Center(
-        child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+        child: SizedBox.square(
+          dimension: 24,
+          child: ExcludeSemantics(
+            child: CircularProgressIndicator(
+              value: done,
+              strokeWidth: 3,
+              backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+        ),
       ),
     ),
-    title: Text('Préparation de la vidéo…'),
+    title: const Text('Préparation de la vidéo…'),
+    trailing: done == null ? null : Text('${(done * 100).round()}\u00A0%'),
   );
 }

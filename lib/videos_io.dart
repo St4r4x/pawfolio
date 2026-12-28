@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -17,9 +18,23 @@ class PhoneVideos implements VideoTools {
   Future<Duration> lengthOf(String path) async =>
       Duration(milliseconds: (await _channel.invokeMethod<int>('length', path))!);
 
+  /// Whom to tell how much is done, by the file being written.
+  final _followers = <Object?, ValueSetter<double>>{};
+
+  Future<void> _tell(MethodCall call) async {
+    final {'to': to, 'percent': int percent} = call.arguments as Map;
+    _followers[to]?.call(percent / 100);
+  }
+
   @override
-  Future<Uint8List> shrink(String path, {required Duration from}) async {
+  Future<Uint8List> shrink(
+    String path, {
+    required Duration from,
+    required ValueSetter<double> onProgress,
+  }) async {
     final to = File('${(await getTemporaryDirectory()).path}/${const Uuid().v4()}.mp4');
+    _channel.setMethodCallHandler(_tell);
+    _followers[to.path] = onProgress;
     try {
       await _channel.invokeMethod<void>('shrink', {
         'from': path,
@@ -31,6 +46,7 @@ class PhoneVideos implements VideoTools {
       });
       return await to.readAsBytes();
     } finally {
+      _followers.remove(to.path);
       if (await to.exists()) await to.delete();
     }
   }
