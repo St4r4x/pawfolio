@@ -71,4 +71,10 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Makes a video lighter before it is sent. To be kept at the version that video_player_android
+    // uses to play them: its parts only work together.
+    val media3 = "1.9.2"
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
+    implementation("androidx.media3:media3-common:$media3")
 }

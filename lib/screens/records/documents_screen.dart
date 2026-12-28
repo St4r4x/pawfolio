@@ -72,7 +72,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   Peek _peek(PetDocument document) => Peek(
     title: document.name,
     // Large enough to tell two prescriptions apart, without opening them.
-    picture: document.isImage ? DocumentPreview(document, size: 280) : null,
+    picture: document.picture == null ? null : DocumentPreview(document, size: 280),
     actions: [
       QuickAction(Icons.open_in_full, 'Ouvrir', () => _open(document)),
       QuickAction(Icons.ios_share, 'Partager', () => _share(document)),
@@ -128,7 +128,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                       child: Peekable(
                         peek: () => _peek(document),
                         child: DocumentTile(
-                          isImage: document.isImage,
+                          kind: document.kind,
                           preview: DocumentPreview(document),
                           name: document.name,
                           details: switch (_recordLabel(records, document.record)) {

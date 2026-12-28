@@ -45,6 +45,8 @@ bool _isNeeded(String path) =>
     !path.endsWith('.map') &&
     // Over a megabyte of licenses.
     path != 'assets/NOTICES' &&
+    // For a video that is about to be sent, which takes a connection.
+    !path.startsWith('videos/') &&
     // The only two engines that service_worker.js chooses from.
     (!path.startsWith('canvaskit/') ||
         RegExp(r'^canvaskit/(chromium/)?canvaskit\.(js|wasm)$').hasMatch(path));

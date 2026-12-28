@@ -9,20 +9,32 @@ enum Symptom {
   diarrhea('Diarrhée'),
   appetite("Perte d'appétit"),
   thirst('Soif inhabituelle'),
-  limping('Boiterie'),
+  limping('Boiterie', filming: 'Filme-le de côté au pas, puis quand il vient vers toi.'),
   itching('Démangeaisons'),
-  cough('Toux'),
+  cough('Toux', filming: 'Filme-le quand il tousse : le son aide aussi ton véto.'),
   tiredness('Fatigue'),
   wound('Blessure'),
   behavior('Comportement'),
-  seizure('Convulsion'),
+  seizure(
+    'Convulsion',
+    filming:
+        'Appelle ton véto. Si tu peux filmer sans danger, reste loin de sa gueule, et note '
+        'combien de temps ça dure.',
+  ),
 
   /// Anything else, told in the notes. Also what a later version of the app may add.
   other('Observation');
 
-  const Symptom(this.label);
+  const Symptom(this.label, {this.filming});
 
   final String label;
+
+  /// How to film it, for what a vet rarely sees for themselves: it stops on the way there.
+  ///
+  /// A limp: https://caninearthritis.co.uk ("Taking owner collected videos"). A seizure:
+  /// https://www.pdsa.org.uk ("First aid for seizures in pets") and https://www.akc.org ("Dog
+  /// seizures: what to do").
+  final String? filming;
 }
 
 /// Something that happened between two visits, to tell the vet about.

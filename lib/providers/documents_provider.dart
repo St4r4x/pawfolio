@@ -78,9 +78,19 @@ final documentSharerProvider = Provider<DocumentSharer>((ref) {
   );
 });
 
-enum DocumentOrigin { camera, gallery, pdf }
+enum DocumentOrigin {
+  camera,
+  gallery,
+  pdf,
 
-/// Lets the user choose files on their phone. Returns none when they cancel.
+  /// These two go through videoPickerProvider.
+  film,
+  video;
+
+  bool get isVideo => this == film || this == video;
+}
+
+/// Lets the user choose photos or PDF files on their phone. Returns none when they cancel.
 typedef DocumentPicker = Future<List<PickedDocument>> Function(DocumentOrigin origin);
 
 final documentPickerProvider = Provider<DocumentPicker>((ref) => _pickDocuments);
@@ -105,6 +115,7 @@ Future<List<PickedDocument>> _pickDocuments(DocumentOrigin origin) async {
         XTypeGroup(label: 'PDF', extensions: ['pdf'], mimeTypes: ['application/pdf']),
       ],
     ),
+    DocumentOrigin.film || DocumentOrigin.video => throw ArgumentError.value(origin),
   };
   return [
     for (final file in files)

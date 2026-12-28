@@ -26,7 +26,7 @@ UN CARNET COMPLET
 • Sa silhouette : trop maigre, bien ou trop rond, avec des dessins
 • Identité : race, sexe, puce ou tatouage, allergies, maladies chroniques
 • Ordonnances, analyses et passeport, en photo ou en PDF
-• Journal des symptômes, avec photos, à envoyer à ton vétérinaire
+• Journal des symptômes, avec photos et courtes vidéos, à montrer à ton vétérinaire
 • Sa ration de croquettes ou de pâtée, selon son âge et son poids
 • Combien de jours dure le sac de croquettes, avec un rappel pour en racheter
 • Ce qu'il coûte dans l'année, et ce qui reste à ta charge après l'assurance

@@ -125,7 +125,7 @@ void main() {
 
     await tap(tester, find.text('Boiterie'));
     await tester.enterText(find.byType(TextField), 'Patte avant gauche');
-    await tap(tester, find.text('Joindre une photo ou un PDF'));
+    await tap(tester, find.text('Ajouter une photo ou une vidéo'));
     await tap(tester, find.text('Choisir des photos'));
     await tap(tester, find.text('Enregistrer'));
 

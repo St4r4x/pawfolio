@@ -65,6 +65,7 @@ dependencies:
   archive: ^4.0.9
   image: ^4.9.2
   qr: ^3.0.2
+  video_player: ^2.14.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -78,6 +79,7 @@ dev_dependencies:
   crypto: ^3.0.0
   google_sign_in_platform_interface: ^3.1.0
   url_launcher_platform_interface: ^2.3.2
+  video_player_platform_interface: ^6.9.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

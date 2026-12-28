@@ -59,6 +59,7 @@ class MainActivity : FlutterActivity() {
             }
         }
         backups = Backups(this, flutterEngine.dartExecutor.binaryMessenger)
+        Videos(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         // The other side is lib/calendar.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pawfolio/calendar")
             .setMethodCallHandler { call, result ->

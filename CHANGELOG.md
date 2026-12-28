@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- A short video in the journal, filmed or chosen: a limp, a cough or a seizure shows better than
+  it is told, and rarely happens in front of the vet. The form says how to film each of them.
+  Half a minute at most: of a longer one, the passage to keep is chosen. It is made much lighter
+  on the phone before it is sent, and where it was filmed is removed.
+- It plays in the app, at half or a quarter of its speed for a step that goes by too fast, and can
+  be shared with the vet. A picture of it is in the PDF, and the video itself in the backup.
+
+### Changed
+- What is left of a slider can be seen, on the page that frames a photo too.
+
 ## [1.16.0] - 2026-12-28
 
 ### Added

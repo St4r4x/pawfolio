@@ -12,9 +12,14 @@ import 'current_user_id_provider.dart';
 import 'documents_provider.dart';
 import 'offline_provider.dart';
 import 'outbox_provider.dart';
+import 'videos_provider.dart';
 
 final backupRepositoryProvider = Provider(
-  (ref) => BackupRepository(Supabase.instance.client, ref.watch(documentsRepositoryProvider)),
+  (ref) => BackupRepository(
+    Supabase.instance.client,
+    ref.watch(documentsRepositoryProvider),
+    ref.watch(videoToolsProvider),
+  ),
 );
 
 final backupPlaceProvider = Provider((ref) => BackupPlace.ofThisPhone());

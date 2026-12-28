@@ -53,12 +53,11 @@ class DocumentsRepository {
     // the file stays with the pet when they part.
     final pet = await _client.from('pets').select('owner_id').eq('id', petId).single();
     final path = '${pet['owner_id']}/$petId/${const Uuid().v4()}.${file.type.extension}';
-    await _files.uploadBinary(
-      path,
-      file.bytes,
-      fileOptions: FileOptions(contentType: file.type.mimeType),
-    );
+    await _send(path, file.bytes, file.type.mimeType);
     try {
+      if (file.picture case final picture?) {
+        await _send(PetDocument.pictureOfVideo(path), picture, 'image/jpeg');
+      }
       await _client.from('documents').insert({
         'pet_id': petId,
         'source': record?.source.json,
@@ -71,11 +70,23 @@ class DocumentsRepository {
       });
     } catch (_) {
       // Nothing would ever show the file.
-      await _deleteFile(path);
+      await _deleteFiles(_filesOf(path, file.kind));
       rethrow;
     }
     await _onPhone(() => _phone.write(path, file.bytes));
+    if (file.picture case final picture?) {
+      await _onPhone(() => _phone.write(PetDocument.pictureOfVideo(path), picture));
+    }
   }
+
+  Future<void> _send(String path, Uint8List bytes, String mimeType) =>
+      _files.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mimeType));
+
+  /// The document at [path], and the picture that a video comes with.
+  static List<String> _filesOf(String path, DocumentKind kind) => [
+    path,
+    if (kind == DocumentKind.video) PetDocument.pictureOfVideo(path),
+  ];
 
   Future<void> rename(PetDocument document, String name) async {
     await _client.from('documents').update({'name': name}).eq('id', document.id);
@@ -94,8 +105,9 @@ class DocumentsRepository {
 
   Future<void> delete(PetDocument document) async {
     await _client.from('documents').delete().eq('id', document.id);
-    await _onPhone(() => _phone.remove([document.path]));
-    await _deleteFile(document.path);
+    final files = _filesOf(document.path, document.kind);
+    await _onPhone(() => _phone.remove(files));
+    await _deleteFiles(files);
   }
 
   /// A link to the file at [path], which soon stops working.
@@ -131,7 +143,7 @@ class DocumentsRepository {
     return _onPhone(() => _phone.locate(path));
   }
 
-  /// A prescription is of use without a connection, more than a photo.
+  /// A prescription is of use without a connection, more than a photo of the album.
   static int _byNeed(PetDocument a, PetDocument b) => switch ((a.takenOn, b.takenOn)) {
     (null, _?) => -1,
     (_?, null) => 1,
@@ -142,20 +154,19 @@ class DocumentsRepository {
   int _left = _allowance;
 
   /// Keeps [documents] on the phone, the papers before the album and the latest first, and
-  /// forgets all the others. What can't be downloaded this time will be the next.
+  /// forgets all the others. What can't be downloaded this time will be the next. A video,
+  /// much heavier, only comes once it is watched, and then stays: its picture does for the
+  /// lists.
   Future<void> keepAll(Iterable<PetDocument> documents) async {
     if (_isKeeping) return;
     _isKeeping = true;
     try {
       final there = await _onPhone(_phone.list);
       if (there == null) return;
-      final wanted = {
-        for (final document in [
-          ...documents,
-        ]..sort(_byNeed))
-          document.path,
-      };
-      await _onPhone(() => _phone.remove(there.difference(wanted)));
+      final sorted = [...documents]..sort(_byNeed);
+      final all = {for (final document in sorted) ..._filesOf(document.path, document.kind)};
+      final wanted = {for (final document in sorted) document.picture ?? document.path};
+      await _onPhone(() => _phone.remove(there.difference(all)));
       for (final path in wanted.difference(there)) {
         if (_left <= 0) return;
         try {
@@ -186,9 +197,9 @@ class DocumentsRepository {
 
   /// Failing to clean up is not worth reporting: the document is gone from the
   /// app, and its file is private.
-  Future<void> _deleteFile(String path) async {
+  Future<void> _deleteFiles(List<String> paths) async {
     try {
-      await _files.remove([path]);
+      await _files.remove(paths);
     } catch (error) {
       debugPrint('Could not delete a document file: $error');
     }

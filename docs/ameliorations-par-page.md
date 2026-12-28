@@ -102,6 +102,8 @@ toujours l'accord avant de toucher à la base.
 
 - ⭐ 🟡 🗄️ **Une courte vidéo** dans le journal : une boiterie, une toux ou une convulsion se
   montrent mieux qu'elles ne s'écrivent. À limiter en durée : le stockage gratuit est petit.
+  **Fait** : 30 secondes au plus, en choisissant le passage, allégées sur le téléphone avant
+  l'envoi à environ 6 Mo, et lues dans Pawfolio, au ralenti si besoin.
 - 🟡 🗄️ Sa silhouette : trop maigre, bien, trop rond, avec des dessins. La balance seule ne le dit pas,
   et la ration en dépend. **Fait** pour les chiens, les chats et les lapins. Les conseils de la
   ration en tiennent compte, pas son calcul : un régime se décide avec le véto.

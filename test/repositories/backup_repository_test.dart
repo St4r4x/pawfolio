@@ -15,6 +15,7 @@ import 'package:pawfolio/repositories/offline_copies.dart' show Rows;
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../fake_backup.dart';
+import '../fake_videos.dart';
 
 /// Keeps nothing.
 class _NoFiles extends Fake implements KeptFiles {
@@ -34,6 +35,7 @@ void main() {
 
   /// What was asked of the server, other than to read: "POST vet_visits".
   late List<String> writes;
+  late FakeVideos videos;
   late List<Request> requests;
 
   setUp(() {
@@ -42,6 +44,7 @@ void main() {
     };
     files = {'pet-photos/$me/1.jpg', 'pet-documents/$me/rex/a.pdf'};
     writes = [];
+    videos = FakeVideos();
     requests = [];
   });
 
@@ -80,7 +83,7 @@ void main() {
       'key',
       httpClient: MockClient((request) => answer(request)),
     );
-    return BackupRepository(client, DocumentsRepository(client, _NoFiles()));
+    return BackupRepository(client, DocumentsRepository(client, _NoFiles()), videos);
   }
 
   Future<(BackupReader, int, List<String>)> save() async {
@@ -154,8 +157,13 @@ void main() {
   });
 
   group('restoring', () {
-    Future<List<String>> restore(Map<String, Rows> current) async {
-      final backup = sampleBackup();
+    Future<List<String>> restore(Map<String, Rows> current, {Rows? documents}) async {
+      final sample = sampleBackup();
+      final backup = Backup(
+        madeOn: sample.madeOn,
+        tables: {...sample.tables, 'documents': ?documents},
+        files: sample.files,
+      );
       final reader = BackupReader(InputMemoryStream(await zipOf(backup)));
       final restoration = Restoration.plan(
         backup,
@@ -200,6 +208,27 @@ void main() {
       expect(patch.url.queryParameters, {'id': 'eq.t1'});
     });
 
+    test('draws a video again, whose picture is not in the backup', () async {
+      final documents = sampleBackup().tables['documents']!;
+      documents.single
+        ..['path'] = '$me/rex/a.mp4'
+        ..['mime_type'] = 'video/mp4';
+      List<String> files() => writes.where((write) => write.contains('pet-documents')).toList();
+
+      await restore({}, documents: documents);
+      expect(files(), [
+        'fichier pet-documents/$me/rex/d1.mp4',
+        'fichier pet-documents/$me/rex/d1.jpg',
+      ]);
+
+      // It does without.
+      writes.clear();
+      videos.pictureFailure = StateError('no picture');
+      await restore({}, documents: documents);
+      expect(files(), ['fichier pet-documents/$me/rex/d1.mp4']);
+      expect(writes.last, 'POST documents');
+    });
+
     test('never writes over what is there by now', () async {
       await restore({});
       final posts = requests.where((r) => r.method == 'POST' && r.url.path.startsWith('/rest'));
@@ -222,7 +251,7 @@ void main() {
       'key',
       httpClient: MockClient((_) async => throw const SocketException('down')),
     );
-    final repository = BackupRepository(client, DocumentsRepository(client, _NoFiles()));
+    final repository = BackupRepository(client, DocumentsRepository(client, _NoFiles()), videos);
     await expectLater(
       repository.save(
         BackupWriter(OutputMemoryStream(), madeOn: DateTime(2026)),

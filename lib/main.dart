@@ -42,6 +42,13 @@ Future<void> _start() async {
       ['Manrope'],
       await rootBundle.loadString('assets/fonts/OFL.txt'),
     );
+    if (kIsWeb) {
+      yield const LicenseEntryWithLineBreaks(
+        ['Mediabunny'],
+        'Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/\n\n'
+        'https://github.com/Vanilagy/mediabunny',
+      );
+    }
   });
   final container = await _connect();
   if (container.read(browserProvider) == null) {

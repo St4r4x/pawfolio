@@ -45,8 +45,8 @@ class PetExportData {
   final Ration? ration;
   final List<CareRoutine> routines;
 
-  /// The photos of the latest entries, by the id of the entry, for the PDF.
-  final Map<String, List<Uint8List>> journalPhotos;
+  /// What came with the latest entries, by the id of the entry, for the PDF.
+  final Map<String, List<JournalPicture>> journalPhotos;
 
   /// The name of each favorite vet, by id.
   final Map<String, String> vetNames;
@@ -83,3 +83,6 @@ List<String> treatmentFields(Treatment t) => [
 /// "2024-07-01", or "2024-07-01 08:30" when the time is known.
 String dateAndTime(DateTime date, TimeOfDay? time) =>
     [dateOnly(date), if (time != null) timeOnly(time)].join(' ');
+
+/// A photo, or what a video looks like.
+typedef JournalPicture = ({Uint8List bytes, bool isVideo});

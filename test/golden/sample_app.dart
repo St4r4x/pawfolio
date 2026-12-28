@@ -42,6 +42,7 @@ import 'package:pawfolio/providers/pets_provider.dart';
 import 'package:pawfolio/providers/reminders_provider.dart';
 import 'package:pawfolio/providers/reminders_widget_provider.dart';
 import 'package:pawfolio/providers/sittings_provider.dart';
+import 'package:pawfolio/providers/videos_provider.dart';
 import 'package:pawfolio/providers/whats_new_provider.dart';
 import 'package:pawfolio/reminders.dart';
 import 'package:pawfolio/repositories/change.dart';
@@ -84,8 +85,10 @@ import 'package:pawfolio/screens/year/year_screen.dart';
 import 'package:pawfolio/theme.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
 import 'package:pawfolio/weights.dart';
+import 'package:pawfolio/widgets/video_stage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import '../due_item.dart';
 import '../fake_account.dart';
@@ -93,6 +96,7 @@ import '../fake_backup.dart';
 import '../fake_household.dart';
 import '../fake_records.dart';
 import '../fake_sittings.dart';
+import '../fake_videos.dart';
 import 'sample_photos.dart';
 
 // The whole app, with made-up pets, for the tests that look at real screens.
@@ -384,6 +388,8 @@ final _vets = [
   ),
 ];
 
+const _videoPath = 'boiterie.mp4';
+
 final _documents = [
   for (final (name, mimeType, source, record) in [
     ('Radio patte avant', 'image/jpeg', DocumentSource.vetVisit, 'r1'),
@@ -391,12 +397,13 @@ final _documents = [
     ('Certificat antirabique.pdf', 'application/pdf', DocumentSource.vaccination, 'v1'),
     ('Passeport', 'image/jpeg', null, null),
     ('Patte avant gauche', 'image/jpeg', DocumentSource.journal, 'j1'),
+    ('Vidéo du 18 déc. 2026', 'video/mp4', DocumentSource.journal, 'j1'),
   ])
     PetDocument(
       id: name,
       petId: 'rex',
       name: name,
-      path: name,
+      path: mimeType == 'video/mp4' ? _videoPath : name,
       mimeType: mimeType,
       createdAt: DateTime(2026, 9, 3),
       record: source == null ? null : (source: source, id: record!),
@@ -722,8 +729,10 @@ Future<void> prepareSampleApp() async {
   );
 
   _backup = await zipOf(sampleBackup());
+  final photos = await drawSamplePhotos();
   _photos = {
-    for (final MapEntry(:key, :value) in (await drawSamplePhotos()).entries) 'album/$key': value,
+    for (final MapEntry(:key, :value) in photos.entries) 'album/$key': value,
+    PetDocument.pictureOfVideo(_videoPath): photos['foret']!,
   };
 
   // Loaded up front, the drawings are there from the first frame.
@@ -757,6 +766,10 @@ Future<void> openSampleApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   addTearDown(tester.view.reset);
 
+  VideoPlayerPlatform.instance = FakePlayer(
+    length: taps.contains(_longVideo) ? _long : const Duration(seconds: 12),
+    view: Image.memory(_photos[PetDocument.pictureOfVideo(_videoPath)]!, fit: BoxFit.cover),
+  );
   await tester.pumpWidget(
     ProviderScope(
       // Opened twice in a test, the app starts over.
@@ -806,6 +819,8 @@ Future<void> openSampleApp(
           FakeSitter({'lea': _sheet(), 'bientot': _sheet(from: DateTime(2026, 12, 28))}),
         ),
         accountRepositoryProvider.overrideWithValue(FakeAccount()),
+        videoToolsProvider.overrideWithValue(FakeVideos()..lengths['/cache/long.mp4'] = _long),
+        videoPickerProvider.overrideWithValue((_) async => '/cache/long.mp4'),
         backupPlaceProvider.overrideWithValue(FakeBackupPlace()..chosen = _backup),
         backupRepositoryProvider.overrideWithValue(FakeBackups()..loseRex()),
         // Never tapped: only there for its button.
@@ -912,6 +927,13 @@ Finder _records(String title) =>
     find.descendant(of: find.byType(DailyCard), matching: find.text(title));
 
 final _petMenu = find.byTooltip('Autres actions');
+
+/// The entry of its journal that has a video.
+final _limp = [_rex, _records('Journal'), find.text('Boiterie')];
+
+/// Leads to a video too long to be kept whole.
+final _longVideo = find.text('Choisir une vidéo');
+const _long = Duration(seconds: 72);
 
 /// The photos of Rex.
 const _album = '/pets/rex/album';
@@ -1146,10 +1168,9 @@ final sampleScreens = <String, (String, List<Finder>)>{
   'historique': (_history, []),
   'recherche': (_history, [find.byTooltip("Chercher dans l'historique")]),
   'journal': ('/', [_rex, _records('Journal')]),
-  'formulaire_journal': (
-    '/',
-    [_rex, _records('Journal'), find.text('Boiterie')],
-  ),
+  'formulaire_journal': ('/', _limp),
+  'video': ('/', [..._limp.take(2), find.byType(PlayMark)]),
+  'passage_video': ('/', [..._limp, find.text('Ajouter une photo ou une vidéo'), _longVideo]),
   'soins': ('/', [_rex, _records('Soins courants')]),
   'formulaire_soin': ('/', [_rex, _records('Soins courants'), find.text('Griffes')]),
   'nouveau_soin': (
