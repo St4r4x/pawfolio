@@ -4,6 +4,8 @@ String? authRedirect({
   bool isPasswordRecovery = false,
   bool needsOnboarding = false,
 }) {
+  // Whoever has the link of a stay may have no account, and has nothing to do with ours.
+  if (location.startsWith('/garde/')) return null;
   // Gated on loggedIn: the sticky recovery flag can outlive the session
   // (e.g. a failed background token refresh signs the user out), and
   // without this gate a signed-out recovery session would ping-pong

@@ -25,7 +25,7 @@ Treatment _course({
   lastDay: endless ? null : lastDay ?? DateTime(2026, 12, 30),
   everyDays: everyDays,
   weekdays: weekdays,
-  given: {for (final dose in given) dose: (by: null, at: null)},
+  given: {for (final dose in given) dose: (by: null, at: null, sitter: null)},
 );
 
 void main() {
@@ -89,7 +89,7 @@ void main() {
   test('says who ticked a dose, and when, as far as it is known', () {
     const names = {'u1': 'toi', 'u2': 'Alix'};
     final now = DateTime(2026, 12, 25, 9);
-    String? label(String? by, DateTime? at) => tickLabel((by: by, at: at), names, now: now);
+    String? label(String? by, DateTime? at) => tickLabel((by: by, at: at, sitter: null), names, now: now);
 
     expect(label('u2', DateTime(2026, 12, 25, 8, 12)), 'noté par Alix à 8 h 12');
     expect(label('u1', DateTime(2026, 12, 24, 20)), 'noté par toi hier à 20 h');
@@ -98,6 +98,11 @@ void main() {
     expect(label('u3', DateTime(2026, 12, 25, 8, 12)), 'noté à 8 h 12');
     expect(label('u2', null), 'noté par Alix');
     expect(label(null, null), isNull);
+    // Whoever looks after it for a while has no account.
+    expect(
+      tickLabel((by: null, at: DateTime(2026, 12, 25, 8), sitter: 'Léa'), const {}, now: now),
+      'noté par Léa à 8 h',
+    );
   });
 
   test('something given once has no doses', () {

@@ -24,6 +24,20 @@ void main() {
     expect(label(DateTime(2026, 12, 21, 19), by: 'u9'), 'lundi à 19\u00a0h');
   });
 
+  test('names whoever looked after it, who has no account', () {
+    final moment = Moment(
+      id: 'm1',
+      petId: 'p1',
+      kind: MomentKind.meal,
+      at: DateTime(2026, 12, 24, 8),
+      sitter: 'Léa',
+    );
+    expect(momentLabel(moment, names, now: now), 'à 8\u00a0h, par Léa');
+    expect(momentLabel(moment, const {}, now: now), 'à 8\u00a0h, par Léa');
+    expect(Moment.fromJson(moment.toJson())!.sitter, 'Léa');
+    expect(moment.movedTo(now).sitter, 'Léa');
+  });
+
   group('another meal', () {
     String? warning(List<DateTime> times, {int? meals}) => mealWarning(
       [for (final time in times) meal(time, by: 'u2')],

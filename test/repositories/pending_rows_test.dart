@@ -175,7 +175,7 @@ void main() {
     test('counts the doses ticked, and what is left of it', () {
       final given = shown('courses', [course('t1')], [give]);
       expect(Treatment.fromJson(given.single).given, {
-        (day: DateTime(2026, 12, 26), number: 0): (by: 'u1', at: give.at),
+        (day: DateTime(2026, 12, 26), number: 0): (by: 'u1', at: give.at, sitter: null),
       });
       expect(given.single['stock'], 4.5);
 

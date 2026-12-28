@@ -103,8 +103,9 @@ void main() {
       (day: DateTime(2026, 12, 24), number: 1): (
         by: 'u2',
         at: DateTime.utc(2026, 12, 24, 19, 12).toLocal(),
+        sitter: null,
       ),
-      (day: DateTime(2026, 12, 25), number: 0): (by: null, at: null),
+      (day: DateTime(2026, 12, 25), number: 0): (by: null, at: null, sitter: null),
     });
 
     final sent = treatment.toInsertJson();

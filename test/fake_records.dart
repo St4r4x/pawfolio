@@ -11,6 +11,7 @@ import 'package:pawfolio/models/food_bag.dart';
 import 'package:pawfolio/models/heat.dart';
 import 'package:pawfolio/models/moment.dart';
 import 'package:pawfolio/models/ration.dart';
+import 'package:pawfolio/models/sitting.dart';
 import 'package:pawfolio/models/journal_entry.dart';
 import 'package:pawfolio/models/pet_document.dart';
 import 'package:pawfolio/models/treatment.dart';
@@ -25,6 +26,7 @@ import 'package:pawfolio/providers/food_bags_provider.dart';
 import 'package:pawfolio/providers/heats_provider.dart';
 import 'package:pawfolio/providers/moments_provider.dart';
 import 'package:pawfolio/providers/rations_provider.dart';
+import 'package:pawfolio/providers/sittings_provider.dart';
 import 'package:pawfolio/providers/journal_provider.dart';
 import 'package:pawfolio/providers/treatments_provider.dart';
 import 'package:pawfolio/providers/vaccinations_provider.dart';
@@ -44,6 +46,8 @@ import 'package:pawfolio/repositories/vaccinations_repository.dart';
 import 'package:pawfolio/repositories/vet_visits_repository.dart';
 import 'package:pawfolio/repositories/weight_entries_repository.dart';
 import 'package:pawfolio/vets/vet_clinic.dart';
+
+import 'fake_sittings.dart';
 
 /// One in-memory table standing in for each of the four record repositories.
 class _Store<T> {
@@ -144,7 +148,7 @@ class FakeTreatments extends _Store<Treatment> implements TreatmentsRepository {
   @override
   Future<DoseTick?> give(String id, Dose dose) async {
     final before = tickedBefore;
-    await _tick(id, dose, before ?? (by: 'u1', at: DateTime.now()));
+    await _tick(id, dose, before ?? (by: 'u1', at: DateTime.now(), sitter: null));
     return before;
   }
 
@@ -513,6 +517,7 @@ class FakeRecords {
     List<Moment> moments = const [],
     List<PetDocument> documents = const [],
     List<FavoriteVet> favoriteVets = const [],
+    List<Sitting> sittings = const [],
   }) : vaccinations = FakeVaccinations(vaccinations),
        treatments = FakeTreatments(treatments),
        vetVisits = FakeVetVisits(vetVisits),
@@ -525,7 +530,8 @@ class FakeRecords {
        routines = FakeCareRoutines(routines),
        moments = FakeMoments(moments),
        documents = FakeDocuments(documents),
-       favoriteVets = FakeFavoriteVets(favoriteVets);
+       favoriteVets = FakeFavoriteVets(favoriteVets),
+       sittings = FakeSittings(sittings);
 
   final FakeVaccinations vaccinations;
   final FakeTreatments treatments;
@@ -540,6 +546,7 @@ class FakeRecords {
   final FakeMoments moments;
   final FakeDocuments documents;
   final FakeFavoriteVets favoriteVets;
+  final FakeSittings sittings;
 
   List<Override> get overrides => [
     vaccinationsRepositoryProvider.overrideWithValue(vaccinations),
@@ -555,5 +562,6 @@ class FakeRecords {
     momentsRepositoryProvider.overrideWithValue(moments),
     documentsRepositoryProvider.overrideWithValue(documents),
     favoriteVetsRepositoryProvider.overrideWithValue(favoriteVets),
+    sittingsRepositoryProvider.overrideWithValue(sittings),
   ];
 }

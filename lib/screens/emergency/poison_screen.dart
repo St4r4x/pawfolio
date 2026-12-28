@@ -8,7 +8,10 @@ import 'widgets/contact_card.dart';
 
 /// What to do, and whom to call, when a pet swallowed something it shouldn't have.
 class PoisonScreen extends ConsumerWidget {
-  const PoisonScreen({super.key});
+  const PoisonScreen({this.foodsPath = '/aliments', super.key});
+
+  /// The page about what pets may eat.
+  final String foodsPath;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,7 +52,7 @@ class PoisonScreen extends ConsumerWidget {
           ],
           Text("Dis ce qu'il a avalé, combien, et vers quelle heure.", style: small),
           const SizedBox(height: 20),
-          const FoodsTile(),
+          FoodsTile(path: foodsPath),
           const SizedBox(height: 20),
           const EmergencyNumbersNote(),
         ],

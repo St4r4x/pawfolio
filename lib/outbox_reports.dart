@@ -13,7 +13,7 @@ String twiceReport(
   required String? petName,
   required Map<String, String> names,
 }) {
-  final mine = tickLabel((by: 'me', at: change.at), const {'me': 'toi'})!;
+  final mine = tickLabel((by: 'me', at: change.at, sitter: null), const {'me': 'toi'})!;
   final theirs = tickLabel(other, names) ?? "noté par quelqu'un d'autre";
   return '${_forPet(course ?? 'Une prise', petName)} : $mine, et aussi $theirs. '
       'Si la dose a vraiment été donnée deux fois, appelle ton véto.';

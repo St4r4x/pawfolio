@@ -16,6 +16,7 @@ import 'moments_provider.dart';
 import 'outbox_provider.dart';
 import 'pets_provider.dart';
 import 'rations_provider.dart';
+import 'sittings_provider.dart';
 import 'treatments_provider.dart';
 import 'vaccinations_provider.dart';
 import 'vet_visits_provider.dart';
@@ -110,6 +111,9 @@ void refreshEverything(void Function(ProviderOrFamily provider) invalidate) {
     documentsProvider,
     favoriteVetsProvider,
     householdProvider,
+    sittingsProvider,
+    // For those who aren't signed in.
+    sitterSheetProvider,
   ]) {
     invalidate(provider);
   }

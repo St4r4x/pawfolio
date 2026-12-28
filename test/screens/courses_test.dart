@@ -405,7 +405,7 @@ void main() {
           everyDays: 2,
           // Yesterday evening's could still be given during the night.
           given: {
-            for (final number in [0, 1]) (day: inDays(-1), number: number): (by: null, at: null),
+            for (final number in [0, 1]) (day: inDays(-1), number: number): (by: null, at: null, sitter: null),
           },
         ),
       );
@@ -544,6 +544,7 @@ void main() {
         (day: inDays(0), number: 0): (
           by: 'u2',
           at: inDays(0).add(const Duration(hours: 8, minutes: 12)),
+          sitter: null,
         ),
       };
       records.treatments.rows.add(course(given: given));
@@ -559,11 +560,33 @@ void main() {
       expect(find.textContaining('20 h : noté par toi à '), findsOneWidget);
     });
 
+    testWidgets('says that whoever looks after it gave a dose, even to someone alone', (
+      tester,
+    ) async {
+      records.treatments.rows.add(
+        course(
+          given: {
+            (day: inDays(0), number: 0): (
+              by: null,
+              at: inDays(0).add(const Duration(hours: 8, minutes: 12)),
+              sitter: 'Léa',
+            ),
+          },
+        ),
+      );
+      await pump(tester, const TreatmentsScreen(petId: 'p1'));
+      expect(find.text('8 h : noté par Léa à 8 h 12'), findsOneWidget);
+    });
+
     testWidgets('says so when someone just gave it', (tester) async {
       household.people = [(userId: 'u1', firstName: 'Camille'), (userId: 'u2', firstName: 'Alix')];
       records.treatments
         ..rows.add(course())
-        ..tickedBefore = (by: 'u2', at: inDays(0).add(const Duration(hours: 8, minutes: 12)));
+        ..tickedBefore = (
+          by: 'u2',
+          at: inDays(0).add(const Duration(hours: 8, minutes: 12)),
+          sitter: null,
+        );
       await pump(tester, const TreatmentsScreen(petId: 'p1'));
       await tap(tester, '8 h');
       expect(
@@ -619,7 +642,11 @@ void main() {
     testWidgets('says who gave it first, with nothing to take back', (tester) async {
       records.treatments
         ..rows.add(course())
-        ..tickedBefore = (by: 'u2', at: inDays(0).add(const Duration(hours: 8, minutes: 12)));
+        ..tickedBefore = (
+          by: 'u2',
+          at: inDays(0).add(const Duration(hours: 8, minutes: 12)),
+          sitter: null,
+        );
       await pump(tester, const RemindersScreen());
       household.people = [(userId: 'u1', firstName: 'Camille'), (userId: 'u2', firstName: 'Alix')];
 

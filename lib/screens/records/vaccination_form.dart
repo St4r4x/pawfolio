@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/vaccines.dart';
+import '../../first_year.dart';
 import '../../formatting.dart';
+import '../../models/pet.dart';
 import '../../models/pet_document.dart';
 import '../../models/vaccination.dart';
 import '../../providers/favorite_vets_provider.dart';
@@ -59,14 +61,39 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
   late DateTime _date = widget.existing?.dateAdministered ?? DateTime.now();
   late DateTime? _dueDate = widget.existing?.nextDueDate ?? _renewedDueDate();
 
-  DateTime? _renewedDueDate() => switch (widget.renews) {
-    Vaccination(:final dateAdministered, :final nextDueDate?) => renewedDueDate(
-      given: dateAdministered,
-      due: nextDueDate,
-      doneOn: _date,
-    ),
-    _ => null,
+  DateTime? _renewedDueDate() {
+    final renews = widget.renews;
+    if (renews == null) return null;
+    final Vaccination(:dateAdministered, :nextDueDate) = renews;
+    if (_pet case final pet?) {
+      final due = dueAfterFirstShots(pet, renews, doneOn: _date);
+      if (due != null) return due;
+    }
+    return nextDueDate == null
+        ? null
+        : renewedDueDate(given: dateAdministered, due: nextDueDate, doneOn: _date);
+  }
+
+  Pet? get _pet => ref
+      .read(petsProvider)
+      .value
+      ?.where((pet) => pet.id == widget.petId)
+      .firstOrNull;
+
+  /// When the next dose is due after one given on [date] to a puppy or a kitten.
+  ({DateTime date, String why})? _adviceFor(DateTime date) => switch (_pet) {
+    final pet? => nextShotAdvice(pet, _name.text, date),
+    null => null,
   };
+
+  /// Its reminder moves with it, whether it follows the advice or a usual interval.
+  void _moveTo(DateTime date) => setState(() {
+    final followsAdvice = DateUtils.isSameDay(_dueDate, _adviceFor(_date)?.date);
+    _dueDate =
+        (_dueDate != null && followsAdvice ? _adviceFor(date)?.date : null) ??
+        shiftDueDate(_dueDate, from: _date, to: date);
+    _date = date;
+  });
 
   /// Most vaccines are among a few: one tap instead of a name to type. Only for
   /// a new one, the others have their name already.
@@ -154,15 +181,21 @@ class _VaccinationFormState extends ConsumerState<VaccinationForm> {
         DateField(
           label: 'Fait le',
           date: _date,
-          onChanged: (date) => setState(() {
-            _dueDate = shiftDueDate(_dueDate, from: _date, to: date);
-            _date = date;
-          }),
+          onChanged: _moveTo,
         ),
-        DueDateField(
-          from: _date,
-          dueDate: _dueDate,
-          onChanged: (date) => setState(() => _dueDate = date),
+        ListenableBuilder(
+          listenable: _name,
+          builder: (context, _) => DueDateField(
+            from: _date,
+            dueDate: _dueDate,
+            advice: switch (_adviceFor(_date)) {
+              final advice? when daysUntil(advice.date) >= 0 => advice,
+              // Nothing to be reminded of: it was years ago, or the doses are copied from its
+              // health book.
+              _ => null,
+            },
+            onChanged: (date) => setState(() => _dueDate = date),
+          ),
         ),
         VetField(_vet),
         MoreDetails(

@@ -6,7 +6,11 @@ import 'package:pawfolio/widgets/date_field.dart';
 void main() {
   final from = DateTime(2026, 12, 24);
 
-  Future<List<DateTime?>> pumpDueDate(WidgetTester tester, DateTime? dueDate) async {
+  Future<List<DateTime?>> pumpDueDate(
+    WidgetTester tester,
+    DateTime? dueDate, {
+    DateTime? advised,
+  }) async {
     final changes = <DateTime?>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -14,7 +18,12 @@ void main() {
         supportedLocales: const [Locale('fr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Scaffold(
-          body: DueDateField(from: from, dueDate: dueDate, onChanged: changes.add),
+          body: DueDateField(
+            from: from,
+            dueDate: dueDate,
+            onChanged: changes.add,
+            advice: advised == null ? null : (date: advised, why: 'À son âge…'),
+          ),
         ),
       ),
     );
@@ -50,6 +59,21 @@ void main() {
     expect(find.text('Le 2 mai 2027'), findsOneWidget);
   });
 
+  testWidgets('a better day than the usual intervals is offered first', (tester) async {
+    final changes = await pumpDueDate(tester, null, advised: DateTime(2027, 1, 21));
+    expect(find.text('À son âge…'), findsOneWidget);
+    expect(selected(tester), 'Aucun');
+    await tester.tap(find.text('Vers le 21 janv.'));
+    expect(changes, [DateTime(2027, 1, 21)]);
+
+    await pumpDueDate(tester, DateTime(2027, 1, 21), advised: DateTime(2027, 1, 21));
+    expect(selected(tester), 'Vers le 21 janv.');
+    // One chip for a day, whatever it is called.
+    await pumpDueDate(tester, DateTime(2027, 1, 24), advised: DateTime(2027, 1, 24));
+    expect(selected(tester), '1 mois');
+    expect(find.textContaining('Vers le'), findsNothing);
+  });
+
   testWidgets('any other date comes from a calendar in French', (tester) async {
     final changes = await pumpDueDate(tester, DateTime(2027, 5, 2));
 
@@ -79,6 +103,31 @@ void main() {
   });
 
   // Tests, like a phone in English, are set to 12 hours.
+  testWidgets('the keyboard stays away once a date is chosen', (tester) async {
+    DateTime? chosen;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const TextField(),
+              DateField(label: 'Départ', date: from, onChanged: (date) => chosen = date),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.showKeyboard(find.byType(TextField));
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(chosen, from);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
   testWidgets('hours are typed on 24 hours, whatever the phone is set to', (tester) async {
     TimeOfDay? time = const TimeOfDay(hour: 18, minute: 0);
     await tester.pumpWidget(

@@ -98,7 +98,7 @@ void main() {
       amount: '½ comprimé',
       doseTimes: const [TimeOfDay(hour: 8, minute: 0), TimeOfDay(hour: 20, minute: 0)],
       lastDay: lastDay,
-      given: {for (final dose in given) dose: (by: null, at: null)},
+      given: {for (final dose in given) dose: (by: null, at: null, sitter: null)},
     );
 
     test('comes back every day, from the next dose to the last day', () {

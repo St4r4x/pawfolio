@@ -65,7 +65,11 @@ toujours l'accord avant de toucher à la base.
 - 🟢 « Ne plus me le rappeler » dans le menu d'un rappel. Il faut ouvrir le vaccin ou le traitement
   et choisir « Aucun ». **Fait**, avec « Annuler ».
 - 🟡 Première année d'un chiot ou d'un chaton : proposer les dates de ses vaccins, à confirmer avec
-  le véto. Demande des sources à relire une fois par an.
+  le véto. Demande des sources à relire une fois par an. **Fait** : une page dit quoi faire et à
+  quel âge (vaccins, vermifuge, identification, dents, stérilisation, visite d'un an), et le
+  formulaire d'un vaccin propose la date de la dose suivante. Ce qui n'est pas noté est « à
+  vérifier », jamais en retard. Les âges sont à comparer une fois par an avec leurs sources
+  (`lib/first_year.dart`).
 
 ## Au quotidien, à plusieurs
 
@@ -76,7 +80,9 @@ toujours l'accord avant de toucher à la base.
   avec un rappel pour en racheter. **Fait**, aussi quand plusieurs animaux mangent dans le même
   sac. « Racheté » compte le prix dans les dépenses.
 - 🔴 🗄️ **Accès pour la personne qui le garde** : voir et cocher pendant les dates de la garde, puis
-  plus rien. Le foyer donne tout, sans date de fin.
+  plus rien. Le foyer donne tout, sans date de fin. **Fait** : un lien, sans compte ni application,
+  à renvoyer ou à arrêter depuis « Faire garder ». Ce qui se donne une seule fois, les rendez-vous
+  et les soins courants y sont écrits, sans pouvoir être cochés.
 
 ## Fiche d'un animal
 

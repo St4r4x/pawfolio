@@ -14,10 +14,14 @@ import '../../widgets/status_pill.dart';
 /// Whether a pet may eat something, by species. What is not known is said as such: silence
 /// would pass for a yes.
 class FoodsScreen extends ConsumerStatefulWidget {
-  const FoodsScreen({this.species, super.key});
+  const FoodsScreen({this.species, this.swallowedPath, super.key});
 
   /// The one asked about, when it is known. Any other can be chosen.
   final String? species;
+
+  /// Whom to call, for whoever has no account. Null for the household's own page, which knows
+  /// its vets.
+  final String? swallowedPath;
 
   @override
   ConsumerState<FoodsScreen> createState() => _FoodsScreenState();
@@ -27,7 +31,8 @@ class _FoodsScreenState extends ConsumerState<FoodsScreen> {
   static const _unknown = "Dans le doute, n'en donne pas et demande à ton véto.";
 
   final _query = TextEditingController();
-  late String? _species = foodSpecies.contains(widget.species) ? widget.species : null;
+  late final _known = foodSpecies.contains(widget.species) ? widget.species : null;
+  late String? _species = _known;
 
   @override
   void dispose() {
@@ -38,7 +43,9 @@ class _FoodsScreenState extends ConsumerState<FoodsScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final owned = livingSpecies(ref.watch(petsProvider).value ?? const []);
+    final owned = widget.swallowedPath == null
+        ? livingSpecies(ref.watch(petsProvider).value ?? const [])
+        : {?_known};
     // Those of the user first, but a neighbour's rabbit may come for the holidays.
     final species = [
       for (final mine in [true, false])
@@ -96,7 +103,7 @@ class _FoodsScreenState extends ConsumerState<FoodsScreen> {
                       title: const Text('Il en a déjà avalé ?'),
                       subtitle: const Text("N'attends pas les signes : appelle."),
                       trailing: const LineEnd.page(),
-                      onTap: () => context.push('/urgence'),
+                      onTap: () => context.push(widget.swallowedPath ?? '/urgence'),
                     ),
                   ],
                 ),

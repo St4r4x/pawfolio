@@ -19,6 +19,7 @@ import 'screens/auth/signup_screen.dart';
 import 'screens/emergency/emergency_screen.dart';
 import 'screens/emergency/other_vets_screen.dart';
 import 'screens/emergency/poison_screen.dart';
+import 'screens/first_year/first_year_screen.dart';
 import 'screens/foods/foods_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/home/widgets/shortcut_listener.dart';
@@ -40,6 +41,7 @@ import 'screens/records/weight_screen.dart';
 import 'screens/reminders/reminders_screen.dart';
 import 'screens/tips/tips_screen.dart';
 import 'screens/ration/ration_screen.dart';
+import 'screens/sitter/sitter_screen.dart';
 import 'screens/tag/tag_screen.dart';
 import 'screens/travel/travel_screen.dart';
 import 'screens/vets/vets_screen.dart';
@@ -61,6 +63,7 @@ final _petScreens = <String, Widget Function(String petId)>{
   'ration': (petId) => RationScreen(petId: petId),
   'documents': (petId) => DocumentsScreen(petId: petId),
   'album': (petId) => AlbumScreen(petId: petId),
+  'premiere-annee': (petId) => FirstYearScreen(petId: petId),
   'historique': (petId) => HistoryScreen(petId: petId),
   'perdu': (petId) => LostPetScreen(petId: petId),
   'voyage': (petId) => TravelScreen(petId: petId),
@@ -146,6 +149,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      // Opened from a link, by someone who may have no account: nothing here belongs to the
+      // user who is signed in.
+      _overTabs(
+        '/garde/:lien',
+        (state) => SitterScreen(
+          secret: state.pathParameters['lien']!,
+          isPreview: state.uri.queryParameters.containsKey('apercu'),
+        ),
+        routes: [
+          _overTabs(
+            'aliments',
+            (state) => FoodsScreen(
+              species: state.uri.queryParameters['espece'],
+              swallowedPath: '/garde/${state.pathParameters['lien']}/poison',
+            ),
+          ),
+          _overTabs(
+            'poison',
+            (state) => PoisonScreen(foodsPath: '/garde/${state.pathParameters['lien']}/aliments'),
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

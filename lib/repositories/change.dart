@@ -135,7 +135,7 @@ Future<Map<String, dynamic>?> sendChange(SupabaseClient client, Change change) a
       if (added.isNotEmpty) return null;
       return client
           .from(table)
-          .select('given_by, given_at')
+          .select('given_by, given_at, sitter')
           .match(match.cast<String, Object>())
           .maybeSingle();
   }

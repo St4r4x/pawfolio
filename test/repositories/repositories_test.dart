@@ -119,7 +119,7 @@ void main() {
     expect(
       requests.singleWhere((url) => url.path.endsWith('/treatments')).queryParametersAll,
       {
-        'select': ['*,treatment_doses(day,number,given_by,given_at)'],
+        'select': ['*,treatment_doses(day,number,given_by,given_at,sitter)'],
         'or': [
           '(dose_times.not.is.null,spaced_times.not.is.null)',
           '(last_day.is.null,last_day.gte.2024-06-11)',
@@ -230,6 +230,7 @@ void main() {
     expect(await repository.give('t1', dose), (
       by: 'u2',
       at: DateTime.utc(2026, 12, 24, 19, 12).toLocal(),
+      sitter: null,
     ));
     await repository.takeBack('t1', dose);
 
@@ -237,7 +238,7 @@ void main() {
     expect(requests, [
       startsWith('POST /rest/v1/treatment_doses?'),
       startsWith('POST /rest/v1/treatment_doses?'),
-      'GET /rest/v1/treatment_doses?select=given_by%2Cgiven_at&$key',
+      'GET /rest/v1/treatment_doses?select=given_by%2Cgiven_at%2Csitter&$key',
       'DELETE /rest/v1/treatment_doses?$key',
     ]);
     // The database adds who and when.
@@ -320,6 +321,7 @@ void main() {
           (day: DateTime(2026, 12, 24), number: 0): (
             by: 'u2',
             at: DateTime.utc(2026, 12, 24, 7, 12).toLocal(),
+            sitter: null,
           ),
         },
       ),
@@ -334,6 +336,7 @@ void main() {
       'number': 0,
       'given_by': 'u2',
       'given_at': '2026-12-24T07:12:00.000Z',
+      'sitter': null,
     });
   });
 

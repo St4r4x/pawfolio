@@ -34,7 +34,7 @@ class RemindersRepository {
       'courses',
       () => _client
           .from('treatments')
-          .select('*, treatment_doses(day, number, given_by, given_at)')
+          .select('*, treatment_doses(day, number, given_by, given_at, sitter)')
           .or('dose_times.not.is.null,spaced_times.not.is.null')
           .or('last_day.is.null,last_day.gte.$yesterday')
           .gte('treatment_doses.day', yesterday),

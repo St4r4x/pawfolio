@@ -22,7 +22,7 @@ class TreatmentsRepository {
       'treatments/$petId',
       () => _client
           .from('treatments')
-          .select('*, treatment_doses(day, number, given_by, given_at)')
+          .select('*, treatment_doses(day, number, given_by, given_at, sitter)')
           .eq('pet_id', petId)
           .gte('treatment_doses.day', dateOnly(DateTime(now.year, now.month, now.day - 1)))
           .order('date_given', ascending: false),
@@ -38,7 +38,11 @@ class TreatmentsRepository {
         await _save(
           Change.give(
             _doseKey(treatment.id, dose.day, dose.number),
-            tick: {'given_by': tick.by, 'given_at': tick.at?.toUtc().toIso8601String()},
+            tick: {
+              'given_by': tick.by,
+              'given_at': tick.at?.toUtc().toIso8601String(),
+              'sitter': tick.sitter,
+            },
           ),
         );
       }

@@ -10,24 +10,37 @@ Future<DateTime?> pickDate(
   DateTime? firstDate,
   DateTime? lastDate,
   String? helpText,
-}) => showDatePicker(
-  context: context,
-  initialDate: initial ?? DateTime.now(),
-  firstDate: firstDate ?? DateTime(2000),
-  lastDate: lastDate ?? DateTime(2100),
-  helpText: helpText,
-);
+}) {
+  _leaveTextField();
+  return showDatePicker(
+    context: context,
+    initialDate: initial ?? DateTime.now(),
+    firstDate: firstDate ?? DateTime(2000),
+    lastDate: lastDate ?? DateTime(2100),
+    helpText: helpText,
+  );
+}
 
-Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) => showTimePicker(
-  context: context,
-  initialTime: initial,
-  // The app speaks French whatever the phone's language. On a phone set to 12 hours,
-  // the clock would refuse "20" without asking for AM or PM.
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-    child: child!,
-  ),
-);
+Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) {
+  _leaveTextField();
+  return showTimePicker(
+    context: context,
+    initialTime: initial,
+    // The app speaks French whatever the phone's language. On a phone set to 12 hours,
+    // the clock would refuse "20" without asking for AM or PM.
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: child!,
+    ),
+  );
+}
+
+/// Puts the keyboard away for good: it would come back once the choice is made, over the rest
+/// of the form. Anything else keeps the focus, for whoever goes through it with a keyboard.
+void _leaveTextField() {
+  final focus = FocusManager.instance.primaryFocus;
+  if (focus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) focus!.unfocus();
+}
 
 /// A date, shown in full and changed in the calendar.
 class DateField extends StatelessWidget {
@@ -170,6 +183,7 @@ class NoticeLine extends StatelessWidget {
 }
 
 enum _Due {
+  advised(null),
   oneMonth(1),
   threeMonths(3),
   oneYear(12),
@@ -206,8 +220,13 @@ class DueDateField extends StatelessWidget {
     required this.dueDate,
     required this.onChanged,
     this.startsOver = false,
+    this.advice,
     super.key,
   });
+
+  /// A better day than the usual intervals, and why. Only offered: someone else, a vet most
+  /// often, has the last word.
+  final ({DateTime date, String why})? advice;
 
   /// Whether this is when to start a treatment over several days again. It announces
   /// its own doses in the meantime: "pas de rappel" would be wrong.
@@ -219,6 +238,8 @@ class DueDateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dueDate = this.dueDate;
+    final due = _Due.of(dueDate, from);
+    final advised = advice?.date;
     return LabeledField(
       label: startsOver ? 'À refaire' : 'Prochain rappel',
       child: Column(
@@ -226,17 +247,24 @@ class DueDateField extends StatelessWidget {
         children: [
           ChoiceChips<_Due>(
             options: {
+              // Once is enough, for a day that one of the others says too.
+              if (advised != null && _Due.of(advised, from) == _Due.other)
+                _Due.advised: 'Vers le ${dayMonth(advised)}',
               _Due.oneMonth: '1 mois',
               _Due.threeMonths: '3 mois',
               _Due.oneYear: '1 an',
               _Due.other: 'Autre date',
               _Due.none: startsOver ? 'Non' : 'Aucun',
             },
-            value: _Due.of(dueDate, from),
+            value: due == _Due.other && DateUtils.isSameDay(dueDate, advised)
+                ? _Due.advised
+                : due,
             onChanged: (due) async {
               switch (due) {
                 case _Due.none:
                   onChanged(null);
+                case _Due.advised:
+                  onChanged(advised);
                 case _Due.other:
                   final picked = await pickDate(context, dueDate);
                   if (picked != null) onChanged(picked);
@@ -249,6 +277,7 @@ class DueDateField extends StatelessWidget {
             NoticeLine('Le ${shortDate(dueDate)}')
           else if (!startsOver)
             const NoticeLine('Pas de rappel', icon: Icons.notifications_off_outlined),
+          if (advice != null) NoticeLine(advice!.why, icon: Icons.info_outline),
         ],
       ),
     );

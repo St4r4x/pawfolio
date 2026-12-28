@@ -9,6 +9,8 @@ import '../../../models/pet.dart';
 import '../../../pet_tag.dart';
 import '../../../providers/clock_provider.dart';
 import '../../../providers/pet_records_provider.dart';
+import '../../../providers/sittings_provider.dart';
+import '../../../sittings.dart';
 import '../../../spending.dart';
 import '../../../travel.dart';
 import '../../../widgets/app_form_sheet.dart';
@@ -39,7 +41,14 @@ class PetTools extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void open(String path) => context.push('/pets/${pet.id}/$path');
-    final spending = spendingOf(records, now: ref.watch(clockProvider)());
+    final now = ref.watch(clockProvider)();
+    final spending = spendingOf(records, now: now);
+    // Out of reach, there is still a new one to prepare.
+    final sitting = sittingsOf(
+      ref.watch(sittingsProvider).value ?? const [],
+      pet.id,
+      now: now,
+    ).firstOrNull;
     // Their question marks stay with the last word: alone on a line, one would look lost.
     final tools = <_Tool>[
       (
@@ -79,9 +88,12 @@ class PetTools extends ConsumerWidget {
         (
           icon: Icons.house_outlined,
           label: 'Faire garder',
-          detail: null,
+          detail: switch (sitting) {
+            null => null,
+            final sitting => sitting.statusLabel(now: now),
+          },
           opensPage: false,
-          open: () => showFormSheet(context, CareSheetForm(pet: pet)),
+          open: () => showFormSheet(context, CareSheetForm(pet: pet, sitting: sitting)),
         ),
       if (canCheckTravel(pet))
         (

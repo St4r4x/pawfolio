@@ -129,8 +129,8 @@ extension Course on Treatment {
 /// "noté par Alix à 8 h 12", with what to call each person by id. Someone who left the
 /// household has no name any more. Null when nothing is known.
 String? tickLabel(DoseTick tick, Map<String, String> names, {DateTime? now}) {
-  final DoseTick(:by, :at) = tick;
-  final name = names[by];
+  final DoseTick(:by, :at, :sitter) = tick;
+  final name = names[by] ?? sitter;
   if (name == null && at == null) return null;
   return [
     'noté',

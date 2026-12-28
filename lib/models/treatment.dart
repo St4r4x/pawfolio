@@ -6,8 +6,9 @@ import '../date_only.dart';
 typedef GivenDose = ({DateTime day, int number});
 
 /// Who ticked a dose, by user id, and when. Unknown for the oldest ones, and for someone
-/// who deleted their account.
-typedef DoseTick = ({String? by, DateTime? at});
+/// who deleted their account. Whoever looks after the pet for a while has none: only what they
+/// are called is kept, in [sitter].
+typedef DoseTick = ({String? by, DateTime? at, String? sitter});
 
 DoseTick doseTickFromJson(Map<String, dynamic> json) => (
   by: json['given_by'] as String?,
@@ -15,6 +16,7 @@ DoseTick doseTickFromJson(Map<String, dynamic> json) => (
     final String at => DateTime.parse(at).toLocal(),
     _ => null,
   },
+  sitter: json['sitter'] as String?,
 );
 
 class Treatment {
