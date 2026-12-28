@@ -10,24 +10,37 @@ Future<DateTime?> pickDate(
   DateTime? firstDate,
   DateTime? lastDate,
   String? helpText,
-}) => showDatePicker(
-  context: context,
-  initialDate: initial ?? DateTime.now(),
-  firstDate: firstDate ?? DateTime(2000),
-  lastDate: lastDate ?? DateTime(2100),
-  helpText: helpText,
-);
+}) {
+  _leaveTextField();
+  return showDatePicker(
+    context: context,
+    initialDate: initial ?? DateTime.now(),
+    firstDate: firstDate ?? DateTime(2000),
+    lastDate: lastDate ?? DateTime(2100),
+    helpText: helpText,
+  );
+}
 
-Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) => showTimePicker(
-  context: context,
-  initialTime: initial,
-  // The app speaks French whatever the phone's language. On a phone set to 12 hours,
-  // the clock would refuse "20" without asking for AM or PM.
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-    child: child!,
-  ),
-);
+Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) {
+  _leaveTextField();
+  return showTimePicker(
+    context: context,
+    initialTime: initial,
+    // The app speaks French whatever the phone's language. On a phone set to 12 hours,
+    // the clock would refuse "20" without asking for AM or PM.
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: child!,
+    ),
+  );
+}
+
+/// Puts the keyboard away for good: it would come back once the choice is made, over the rest
+/// of the form. Anything else keeps the focus, for whoever goes through it with a keyboard.
+void _leaveTextField() {
+  final focus = FocusManager.instance.primaryFocus;
+  if (focus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) focus!.unfocus();
+}
 
 /// A date, shown in full and changed in the calendar.
 class DateField extends StatelessWidget {

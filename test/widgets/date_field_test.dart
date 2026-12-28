@@ -103,6 +103,31 @@ void main() {
   });
 
   // Tests, like a phone in English, are set to 12 hours.
+  testWidgets('the keyboard stays away once a date is chosen', (tester) async {
+    DateTime? chosen;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const TextField(),
+              DateField(label: 'Départ', date: from, onChanged: (date) => chosen = date),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.showKeyboard(find.byType(TextField));
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(chosen, from);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
   testWidgets('hours are typed on 24 hours, whatever the phone is set to', (tester) async {
     TimeOfDay? time = const TimeOfDay(hour: 18, minute: 0);
     await tester.pumpWidget(

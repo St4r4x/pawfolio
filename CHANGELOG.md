@@ -26,6 +26,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In a browser, a text to send, such as the code of a household, can be copied when there is
   nothing to share it with.
 
+### Fixed
+- The keyboard came back over the form once a date or a time was chosen.
+
 ## [1.15.0] - 2026-12-27
 
 ### Added
