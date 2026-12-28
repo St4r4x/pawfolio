@@ -282,7 +282,12 @@ class _MilestoneTile extends StatelessWidget {
                           fontWeight: done ? null : FontWeight.w600,
                         ),
                       ),
-                      if (details != null) Text(details, style: theme.textTheme.bodyMedium),
+                      if (details != null)
+                        // Narrow as it is, the column would start lines with a colon.
+                        Text(
+                          details.replaceAllMapped(RegExp(' ([:?])'), (it) => '\u00a0${it[1]}'),
+                          style: theme.textTheme.bodyMedium,
+                        ),
                     ],
                   ),
                 ),
